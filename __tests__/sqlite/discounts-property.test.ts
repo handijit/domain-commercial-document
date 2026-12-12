@@ -193,5 +193,6 @@ describe("amount discounts on the chain, at random", () => {
         });
       }
     }
-  });
+    // 60 SQLite worlds: well under a second locally, several seconds on a shared CI runner.
+  }, 60_000);
 });
