@@ -1,0 +1,175 @@
+import type { TemplateDefinition } from "@handijitcom/doc-template";
+
+import type { DocumentRole } from "../../types/model";
+import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
+import type { CommercialDocumentTexts } from "../texts";
+
+/** The printed layouts by what they print. */
+type CommercialDocumentLayout = "invoice" | "offer" | "dispatch" | "receipt";
+
+/** The key each layout is installed under in the program's template store. */
+const COMMERCIAL_DOCUMENT_TEMPLATE_KEYS: Readonly<
+  Record<CommercialDocumentLayout, string>
+> = Object.freeze({
+  invoice: "commercialdocument.invoice",
+  offer: "commercialdocument.offer",
+  dispatch: "commercialdocument.dispatch",
+  receipt: "commercialdocument.receipt",
+});
+
+/**
+ * The layout a role prints with: `invoice` (an invoice, a return, a freelance receipt, an
+ * expense voucher), `offer` (a quote, a proforma, an order), `dispatch` (goods and their
+ * shipment, no prices) and `receipt` (what was received, in figures and words).
+ */
+const layoutOf = (role: DocumentRole): CommercialDocumentLayout =>
+  role === "dispatch"
+    ? "dispatch"
+    : role === "receipt"
+      ? "receipt"
+      : role === "invoice" || role === "return"
+        ? "invoice"
+        : "offer";
+
+// A label goes into the template's text: written as HTML, and never read as a tag of the
+// template language.
+const text = (value: string): string =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\{\{/g, "\\{{");
+
+/**
+ * The layouts of the commercial documents for `@handijitcom/doc-template` (A4, the theme's
+ * letterhead, field boxes, line table, totals block, signature boxes and footer; no look of
+ * their own, D29): install them in the program's template store and render a document's
+ * `commercialDocumentPrintData` with the one `layoutOf` its role names. The headings are the
+ * texts' (`COMMERCIAL_DOCUMENT_TEXTS.print.labels` by default); a user may change an installed
+ * template like any other.
+ */
+const commercialDocumentTemplates = (
+  texts: CommercialDocumentTexts = COMMERCIAL_DOCUMENT_TEXTS
+): Readonly<Record<CommercialDocumentLayout, TemplateDefinition>> => {
+  const l = texts.print.labels;
+  const typeName = (id: string): string => texts.types[id] ?? id;
+  const field = (label: string, value: string, span = ""): string =>
+    `<div class="hd-field${span}"><span class="hd-field__label">${text(label)}</span><span class="hd-field__value">${value}</span></div>`;
+  const head = `{{> letterhead}}
+<div class="hd-boxes">
+${field(l.party, '{{#if party}}<span class="hd-text">{{party.name}}</span>{{/if}}', " hd-field--2")}
+${field(l.date, "{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}")}
+${field(l.taxNumber, `{{#if party}}{{party.taxOffice | default:""}} {{party.taxNumber | default:""}}{{/if}}`)}
+${field(l.address, "{{partyAddress}}", " hd-field--2")}
+{{#if facts.dueDate}}${field(l.dueDate, "{{facts.dueDate | day}}")}{{/if}}
+{{#if facts.validUntil}}${field(l.validUntil, "{{facts.validUntil | day}}")}{{/if}}
+{{#if facts.deliveryDate}}${field(l.deliveryDate, "{{facts.deliveryDate | day}}")}{{/if}}
+{{#if facts.revisionNo}}${field(l.revision, "{{facts.revisionNo}}")}{{/if}}
+{{#unless facts.isLira}}${field(l.rate, "{{facts.rate | rate}} {{facts.currency}}")}{{/unless}}
+</div>`;
+  const name = `{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class="hd-muted">${text(l.lot)}: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class="hd-muted">${text(l.serial)}: <span class="hd-mono">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class="hd-muted">{{line.note}}</span>{{/if}}`;
+  const pricedLines = `<table class="hd-table">
+<thead><tr><th>#</th><th>${text(l.code)}</th><th>${text(l.description)}</th><th class="num">${text(l.quantity)}</th><th class="num">${text(l.unitPrice)}</th><th class="num">${text(l.discount)}</th><th class="num">${text(l.vatRate)}</th><th class="num">${text(l.amount)}</th></tr></thead>
+<tbody>
+{{#each lines as line}}
+<tr><td>{{line.number}}</td><td>{{line.code | default:""}}</td><td>${name}</td><td class="num">{{line.quantity | quantity:4:line.unit}}</td><td class="num">{{line.unitPrice | price:facts.currency}}</td><td class="num">{{#each line.discountRates as rate}}{{rate | pct}} {{/each}}</td><td class="num">{{line.vatRate | pct}}</td><td class="num">{{#if line.excluded}}${text(l.excluded)}{{else}}{{line.amount | money:facts.currency}}{{/if}}</td></tr>
+{{/each}}
+</tbody>
+</table>`;
+  const totals = `<div class="hd-summary">
+<div>
+{{#if facts.isLira}}<p class="hd-note">${text(l.inWords)} {{totals.payable | words}}</p>{{/if}}
+{{#if facts.paymentMethod}}<p class="hd-note">${text(l.payment)}: {{facts.paymentMethod}}</p>{{/if}}
+{{#if facts.deliveryTerms}}<p class="hd-note">${text(l.deliveryTerms)}: {{facts.deliveryTerms}}</p>{{/if}}
+{{#if facts.note}}<p class="hd-note hd-text">{{facts.note}}</p>{{/if}}
+</div>
+<table class="hd-totals">
+<tr><td>${text(l.lineTotal)}</td><td>{{totals.lineTotal | money:facts.currency}}</td></tr>
+{{#if totals.discountTotal}}<tr><td>${text(l.discountTotal)}</td><td>{{totals.discountTotal | money:facts.currency}}</td></tr>{{/if}}
+{{#each taxes as tax}}<tr><td>{{tax.label}}{{#if tax.rate}} {{tax.rate | pct}}{{/if}}{{#if tax.share}} ({{tax.share}}){{/if}}{{#if tax.exemptionCode}} (${text(l.exemption)} {{tax.exemptionCode}}){{/if}}</td><td>{{tax.amount | money:facts.currency}}</td></tr>{{/each}}
+{{#if baseTotals}}<tr><td>${text(l.inBase)}</td><td>{{baseTotals.payable | money}}</td></tr>{{/if}}
+{{#if facts.withheld}}<tr><td>${text(l.grandTotal)}</td><td>{{totals.grandTotal | money:facts.currency}}</td></tr>
+<tr><td>${text(l.payable)}</td><td>{{totals.payable | money:facts.currency}}</td></tr>{{else}}<tr><td>${text(l.grandTotal)}</td><td>{{totals.grandTotal | money:facts.currency}}</td></tr>{{/if}}
+</table>
+</div>`;
+  const options = `{{#if options}}
+<table class="hd-table">
+<thead><tr><th>${text(l.options)}</th><th class="num">${text(l.grandTotal)}</th></tr></thead>
+<tbody>
+{{#each options as option}}<tr><td>{{option.name}}</td><td class="num">{{option.totals.grandTotal | money:facts.currency}}</td></tr>{{/each}}
+</tbody>
+</table>
+{{/if}}`;
+  const signs = `<div class="hd-signs"><div><span class="hd-sign__title">${text(l.deliveredBy)}</span></div><div><span class="hd-sign__title">${text(l.receivedBy)}</span></div></div>`;
+  const definition = (
+    layout: CommercialDocumentLayout,
+    name: string,
+    kind: string,
+    body: string
+  ): TemplateDefinition => ({
+    key: COMMERCIAL_DOCUMENT_TEMPLATE_KEYS[layout],
+    name,
+    kind,
+    source: `${head}\n${body}\n{{> footer}}`,
+    paper: "A4",
+  });
+  return Object.freeze({
+    invoice: definition(
+      "invoice",
+      typeName("sales_invoice"),
+      "invoice",
+      `${pricedLines}\n${totals}`
+    ),
+    offer: definition(
+      "offer",
+      typeName("quote"),
+      "quote",
+      `${pricedLines}\n${options}\n${totals}`
+    ),
+    dispatch: definition(
+      "dispatch",
+      typeName("sales_dispatch"),
+      "dispatch",
+      `{{#if shipment}}<div class="hd-boxes">
+${field(l.plate, '<span class="hd-mono">{{shipment.plate | default:""}}</span>')}
+${field(l.driver, `{{shipment.driverName | default:""}}`)}
+${field(l.carrier, `{{shipment.carrier | default:""}}`)}
+${field(l.shippedAt, "{{shipment.shippedAt | datetime}}")}
+</div>{{/if}}
+<table class="hd-table">
+<thead><tr><th>#</th><th>${text(l.code)}</th><th>${text(l.description)}</th><th class="num">${text(l.quantity)}</th><th>${text(l.deliveryDate)}</th></tr></thead>
+<tbody>
+{{#each lines as line}}
+<tr><td>{{line.number}}</td><td>{{line.code | default:""}}</td><td>${name}</td><td class="num">{{line.quantity | quantity:4:line.unit}}</td><td>{{line.deliveryDate | day}}</td></tr>
+{{/each}}
+</tbody>
+</table>
+{{#if facts.deliveryTerms}}<p class="hd-note">${text(l.deliveryTerms)}: {{facts.deliveryTerms}}</p>{{/if}}
+{{#if facts.note}}<p class="hd-note hd-text">{{facts.note}}</p>{{/if}}
+${signs}`
+    ),
+    receipt: definition(
+      "receipt",
+      typeName("receipt"),
+      "receipt",
+      `<table class="hd-table">
+<thead><tr><th>${text(l.description)}</th><th class="num">${text(l.amount)}</th></tr></thead>
+<tbody>
+{{#each lines as line}}<tr><td>${name}</td><td class="num">{{line.total | money:facts.currency}}</td></tr>{{/each}}
+</tbody>
+</table>
+<div class="hd-summary">
+<div>{{#if facts.isLira}}<p class="hd-note">${text(l.inWords)} {{totals.payable | words}}</p>{{/if}}{{#if facts.note}}<p class="hd-note hd-text">{{facts.note}}</p>{{/if}}</div>
+<table class="hd-totals"><tr><td>${text(l.total)}</td><td>{{totals.payable | money:facts.currency}}</td></tr></table>
+</div>
+${signs}`
+    ),
+  });
+};
+
+export {
+  COMMERCIAL_DOCUMENT_TEMPLATE_KEYS,
+  commercialDocumentTemplates,
+  layoutOf,
+};
+export type { CommercialDocumentLayout };

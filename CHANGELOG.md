@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package follows
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-12
+
+First release under the `@handijitcom` scope: previously `@handijit/domain-commercial-document`
+0.5.2, unpublished. With the archive's names mapped to the new ones, the archive build and this
+one answer 38,805 random calls of the pure entry and 150 random SQLite scenarios (1,226 service
+calls: drafts, partial dispatches, invoices, collections, returns, cancellations, quotes with
+options, decisions and revisions) alike, money totals to the kuruş, apart from the fixes below and
+`@handijitcom/domain-tax` 1.0's own decisions (`EXEMPTION_WITH_VAT`; a date that is no calendar
+day is a `TypeError` of the calculation). [The README's migration
+table](./README.md#migrating-from-handijitdomain-commercial-document) lists every rename.
+
+### Changed
+
+- **Renamed** to `@handijitcom/domain-commercial-document`; the entries import each other by the
+  new name.
+- **English names** (ORTAK §2): tables `commercialdocument_*` (module `commercialdocument`),
+  `account_id` and `movement_id` referring to domain-party's `party_account` and
+  `party_movement`, JSON columns with `_json`, record types and event names
+  `commercialdocument.*`, `cari*` fields `account*`. Turkish texts stay.
+- **One schema step** (`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` 1): 0.5.2's two steps folded into one;
+  `COMMERCIAL_DOCUMENT_MODULE` declares it after `party`.
+- **Refusals** follow ORTAK §10: `CommercialDocumentError` (data's `ServiceError`) with code
+  `INVALID`, `NOT_FOUND`, `CONFLICT`, `WRONG_STATUS`, `BLOCKED` or `LIMIT_REACHED` and the
+  former code in `details.reason`. It moved to the pure entry so a screen can check it.
+- **Printed layouts** are `@handijitcom/doc-template` templates (`commercialDocumentTemplates`) in
+  `@handijitcom/document-theme`'s classes (letterhead, field boxes, table, totals, signatures,
+  footer), their headings from the texts; the `./print` entry and its own layouts are gone.
+- **The React entry** is built on app-kit's `DocumentEditor` and ui's components; the package's
+  own grid, number cell, buttons and their stylesheet are gone.
+- Common code is not copied: `fillText` and `mergeTexts` from app-kit, `daysBetween` from
+  `@handijitcom/date`, Turkish lower case from `@handijitcom/tr`, a driver card sorted by
+  `sortKeyTr` (`name_sort`).
+- Peers: `@handijitcom/data` ^2.1, `date` ^1, `decimal` ^1, `domain-tax` ^1, `domain-party` ^1
+  (types only), `doc-template` ^1 and `document-theme` ^1.2 (types only), `tr` ^1.1, `tr-codes`
+  ^1, `app-kit` ^1, `ui` ^3.20.
+
+### Removed
+
+- A line's measures (`measure`, `measure_json`) and section heading (`section`), and an order's
+  production stage (`setStage`, `stage`, `list({ stage })`, the `stage` event): the service
+  engine's Ek A (measure-schema quote line, manufacturing order) and the package's plan row.
+- `program-tools`' contract step and the e2e tests.
+
+### Fixed
+
+- **The optimistic lock covers a draft's lines:** a change of the lines alone left the document's
+  `version` as it was, so a second editor holding the old version wrote over it. The lines' writes
+  now move the version (`lines_version`).
+- **A cancellation or rejection on a day that is no calendar day** (`2026-02-30`) was written to
+  a document without a ledger posting; it is refused (`INVALID_INPUT`) before anything is
+  written.
+- **An option line's tax issue** named the document's line in `line` but the option part's line
+  in `field` (`lines[1]` for line 2); both name the document's line.
+- **An ÖTV rate above 100 %**, which domain-tax allows, broke the line's `CHECK` constraint; it is
+  stored.

@@ -1,0 +1,327 @@
+import { mergeTexts } from "@handijitcom/app-kit";
+import { TAX_TEXTS } from "@handijitcom/domain-tax";
+
+import type {
+  DocumentIssueCode,
+  DocumentStatus,
+  HoldReason,
+  QuoteDecision,
+  QuoteOutcome,
+} from "../types/model";
+
+/**
+ * Every sentence the package shows a user, in Turkish, in one place. A program passes its own
+ * words for any of them (`texts` of the service and of `validateDocument`); programmer errors
+ * (a fraction where a quantity belongs, a malformed type) stay English and are thrown.
+ */
+const COMMERCIAL_DOCUMENT_TEXTS = {
+  types: {
+    quote: "Teklif",
+    proforma: "Proforma fatura",
+    sales_order: "Satış siparişi",
+    purchase_order: "Alış siparişi",
+    sales_dispatch: "Satış irsaliyesi",
+    purchase_dispatch: "Alış irsaliyesi",
+    sales_invoice: "Satış faturası",
+    purchase_invoice: "Alış faturası",
+    sales_return: "Satış iade faturası",
+    purchase_return: "Alış iade faturası",
+    receipt: "Makbuz",
+    freelance_receipt: "Serbest meslek makbuzu",
+    expense_voucher: "Gider pusulası",
+  } as Readonly<Record<string, string>>,
+  statuses: {
+    draft: "Taslak",
+    needs_fix: "Düzeltilecek",
+    pending_approval: "Onay bekliyor",
+    approved: "Onaylandı",
+    final: "Kesinleşti",
+    closed: "Kapandı",
+    cancelled: "İptal",
+    rejected: "Reddedildi",
+  } satisfies Record<DocumentStatus, string>,
+  outcomes: {
+    accepted: "Kabul edildi",
+    rejected: "Reddedildi",
+    lost: "Kaybedildi",
+    superseded: "Yeni sürümü var",
+    converted: "Siparişe dönüştü",
+  } satisfies Record<QuoteOutcome, string>,
+  decisions: {
+    accepted: "Onay",
+    rejected: "Ret",
+    considering: "Düşünüyor",
+    lost: "Kaybedildi",
+  } satisfies Record<QuoteDecision, string>,
+  holds: {
+    payment_pending: "Tahsilat bekleniyor",
+  } satisfies Record<HoldReason, string>,
+  issues: {
+    ...TAX_TEXTS.issues,
+    TYPE_UNKNOWN: "Belge türü tanınmıyor.",
+    DATE_INVALID: "Belge tarihini GG.AA.YYYY biçiminde girin.",
+    DUE_BEFORE_DATE: "Vade tarihi belge tarihinden önce olamaz.",
+    VALID_UNTIL_BEFORE_DATE: "Geçerlilik tarihi belge tarihinden önce olamaz.",
+    ACCOUNT_REQUIRED: "Bu belge türü için cari hesap seçin.",
+    PARTY_REQUIRED: "Belgenin kime düzenlendiğini (unvan) girin.",
+    LINES_REQUIRED: "Belgeye en az bir satır girin.",
+    LINE_DESCRIPTION_REQUIRED: "Satıra bir açıklama girin.",
+    LINE_QUANTITY_ZERO: "Satır miktarı sıfırdan büyük olmalı.",
+    UNIT_UNKNOWN: "Birim kodu GİB birim listesinde yok.",
+    STOCK_ITEM_REQUIRED: "Stoklu satıra bir kalem (ürün) seçin.",
+    DELIVERY_BEFORE_DATE: "Teslim tarihi belge tarihinden önce olamaz.",
+    SERIAL_COUNT_MISMATCH:
+      "Seri numarası sayısı satırın miktarıyla aynı olmalı (her birime bir seri numarası).",
+    SERIAL_DUPLICATE: "Aynı seri numarası belgede birden çok kez yazılmış.",
+  } satisfies Record<DocumentIssueCode, string>,
+  errors: {
+    INVALID_INPUT: "Girilen bilgilerde düzeltilecek alanlar var.",
+    NOT_FOUND: "Belge bulunamadı.",
+    LINE_NOT_FOUND: "Belge satırı bulunamadı.",
+    TYPE_UNKNOWN: "Belge türü tanınmıyor: {type}.",
+    NOT_DRAFT: "Yalnız taslak belge değiştirilebilir; bu belge {status}.",
+    NOT_FINAL: "Bu işlem yalnız kesinleşmiş belgede yapılır.",
+    ALREADY_CANCELLED: "Belge zaten iptal edilmiş.",
+    DOCUMENT_INVALID:
+      "Belge kesinleşemez: {count} sorun var. İlk sorun: {first}",
+    APPROVAL_REQUIRED:
+      "Bu belge onaya tabi: kesinleşmeden önce onaya gönderin.",
+    NOT_PENDING: "Belge onay beklemiyor.",
+    SERIES_REQUIRED:
+      "Bu belge türü için bu bilgisayarda varsayılan numara serisi yok; bir seri seçin.",
+    SERIES_NOT_FOUND: "Numara serisi bulunamadı.",
+    SERIES_INACTIVE: "Numara serisi kullanımda değil: {prefix}.",
+    SERIES_TYPE_MISMATCH: "{prefix} serisi bu belge türü için değil.",
+    SERIES_OTHER_NODE:
+      '{prefix} serisi başka bir bilgisayarın; numarayı o bilgisayar verir. Seriyi bu bilgisayara almak için "Seriyi devral" kullanın.',
+    SERIES_PREFIX_TAKEN: "{prefix} öneki başka bir seride kullanılıyor.",
+    SERIES_IN_USE:
+      "{prefix} serisiyle numaralanmış belgeler var; seri silinemez, kullanımdan kaldırılabilir.",
+    NODE_PREFIX_MISMATCH:
+      "Bu bilgisayarın numara öneki {nodePrefix}; serinin öneki onunla başlamalı.",
+    NUMBER_INVALID:
+      "Belge numarası 16 karakter olmalı: serinin öneki ({prefix}), 4 haneli yıl ({year}), 9 haneli sıra.",
+    NUMBER_TAKEN: "{number} numaralı başka bir belge var.",
+    NUMBER_ALREADY_ASSIGNED: "Belgenin numarası zaten verilmiş: {number}.",
+    NOT_INTEGRATOR_SERIES:
+      "Bu belgenin numarasını kendi serisi veriyor; entegratör numarası yazılamaz.",
+    SERIES_NOT_USED:
+      "{type} numarasını kendi sahibi verir (makbuz: kasa modülünün makbuz numarası); bu tür için seri açılmaz.",
+    NUMBER_REQUIRED:
+      "Bu belgenin numarası sahibinden gelir (makbuz: kasa modülünün makbuz numarası); kesinleştirirken numarayı verin.",
+    NUMBER_FROM_SERIES:
+      "Bu belge türünün numarasını seri verir; kesinleştirirken numara yazılamaz.",
+    SERIES_FULL:
+      "{prefix} serisinde {year} yılı için numara kalmadı (999.999.999).",
+    LEDGER_MISSING: "Cari hesaba işleyen belge için cari modülü bağlı değil.",
+    ACCOUNT_NOT_FOUND: "Cari hesap bulunamadı.",
+    CURRENCY_MISMATCH:
+      "Belgenin para birimi ({currency}) cari hesabınkiyle ({accountCurrency}) aynı olmalı ya da hesap TL olmalı.",
+    ITEM_NOT_FOUND: "Kalem bulunamadı: {item}.",
+    CONVERSION_NOT_ALLOWED:
+      "{source} belgesi {target} belgesine dönüştürülemez.",
+    SOURCE_NOT_FINAL:
+      "Kaynak belge kesinleşmemiş ya da iptal edilmiş; satırı aktarılamaz.",
+    SOURCE_CLOSED:
+      "{document} elle kapatılmış; satırları aktarılamaz. Aktarmak için önce belgeyi yeniden açın.",
+    QUOTE_NOT_CURRENT:
+      "{document} teklifi artık geçerli değil ({outcome}); ondan belge düzenlenemez.",
+    SOURCE_MIXED:
+      "Aktarılan belgelerin cari hesabı aynı olmalı; para birimi ve fiyatların KDV dahil ya da hariç oluşu da aktarıldıkları belgedeki gibi olmalı.",
+    NOTHING_REMAINING: "Kaynak belgelerde aktarılacak miktar kalmadı.",
+    QUANTITY_EXCEEDS_REMAINING:
+      "{line}. satırın miktarı kaynak satırda kalan miktarı aşıyor (kalan {remaining}).",
+    HAS_SUCCESSORS:
+      "Bu belgeden düzenlenmiş kesin belgeler var; önce onları iptal edin.",
+    CANCEL_REASON_REQUIRED: "İptal için bir gerekçe yazın.",
+    NOT_REVISABLE: "Bu belge türünün sürümü olmaz.",
+    REVISION_CLOSED:
+      "Sonuçlanmış ya da yeni sürümü olan teklifin sürümü açılamaz.",
+    REVISION_EXISTS: "Bu teklifin açık bir taslak sürümü zaten var.",
+    NOT_CLOSABLE: "Bu belge elle kapatılamaz.",
+    NOT_CLOSED: "Belge elle kapatılmamış.",
+    OUTCOME_NOT_ALLOWED: "Yalnız kesinleşmiş ve açık teklif sonuçlandırılır.",
+    LINK_SELF: "Bir belge kendisine bağlanamaz.",
+    ALREADY_REJECTED: "Belge alıcı tarafından reddedilmiş.",
+    REJECT_NOT_ALLOWED: "Yalnız fatura ve iade faturası reddedilir.",
+    REASON_REQUIRED: "Bir gerekçe yazın.",
+    DOCUMENT_HELD:
+      "Taslak bekletiliyor ({reason}); kesinleştirmek için önce bekletmeyi kaldırın.",
+    NEEDS_FIX:
+      "Taslak hazırlayana düzeltmeye geri gönderilmiş; kesinleştirmek için önce düzeltip kaydedin.",
+    OPTION_REQUIRED: "Teklifin seçenekleri var; işlem için bir seçenek seçin.",
+    OPTION_UNKNOWN: "Teklifte böyle bir seçenek yok: {option}.",
+    UNDELIVERED_NOT_ALLOWED:
+      "Teslim edilmeyen miktar yalnız kesinleşmiş irsaliyeye yazılır.",
+    VEHICLE_NOT_FOUND: "Araç bulunamadı.",
+    VEHICLE_PLATE_TAKEN: "{plate} plakalı başka bir araç var.",
+    DRIVER_NOT_FOUND: "Şoför bulunamadı.",
+    DRIVER_TCKN_TAKEN: "Bu T.C. kimlik numarasıyla başka bir şoför var.",
+  },
+  print: {
+    /** The subtitle under the document's name: its number. */
+    number: "No: {number}",
+    /** Stamped on a document that is not final yet, or cancelled. */
+    draft: "TASLAK",
+    cancelled: "İPTAL EDİLDİ",
+    /** The headings and words of the printed layouts. */
+    labels: {
+      party: "Sayın",
+      taxNumber: "Vergi dairesi / no",
+      address: "Adres",
+      date: "Tarih",
+      dueDate: "Vade",
+      validUntil: "Geçerlilik",
+      deliveryDate: "Teslim tarihi",
+      revision: "Sürüm",
+      rate: "Kur",
+      code: "Kod",
+      description: "Açıklama",
+      quantity: "Miktar",
+      unitPrice: "Birim fiyat",
+      discount: "İskonto",
+      vatRate: "KDV",
+      amount: "Tutar",
+      excluded: "Hariç",
+      lot: "Lot",
+      serial: "Seri",
+      lineTotal: "Mal / hizmet toplamı",
+      discountTotal: "İskonto",
+      exemption: "istisna",
+      grandTotal: "Genel toplam",
+      payable: "Ödenecek tutar",
+      inBase: "TL karşılığı",
+      inWords: "Yalnız",
+      payment: "Ödeme",
+      deliveryTerms: "Teslim şartı",
+      options: "Seçenekler",
+      plate: "Plaka",
+      driver: "Sürücü",
+      carrier: "Taşıyıcı",
+      shippedAt: "Fiili sevk",
+      total: "Toplam",
+      deliveredBy: "Teslim eden",
+      receivedBy: "Teslim alan",
+    },
+    /** The breakdown's rows by kind. */
+    taxes: {
+      kdv: "KDV",
+      otv: "ÖTV",
+      diger: "Diğer vergi",
+      tevkifat: "KDV tevkifatı",
+      stopaj: "Gelir vergisi stopajı",
+    },
+    /** GİB's unit codes as a printed page writes them; any other code is printed as it is. */
+    units: {
+      C62: "adet",
+      KGM: "kg",
+      GRM: "g",
+      TNE: "ton",
+      LTR: "lt",
+      MTR: "m",
+      MTK: "m²",
+      MTQ: "m³",
+      HUR: "saat",
+      DAY: "gün",
+      MON: "ay",
+      ANN: "yıl",
+      BX: "kutu",
+      PA: "paket",
+      SET: "set",
+      PR: "çift",
+    } as Readonly<Record<string, string>>,
+  },
+  editor: {
+    /** The grid's columns. */
+    description: "Açıklama",
+    quantity: "Miktar",
+    unit: "Birim",
+    unitPrice: "Birim fiyat",
+    discount: "İskonto %",
+    vatRate: "KDV %",
+    amount: "Tutar",
+    /** A cell whose text is not a number. */
+    notNumber: "Sayı girin (örnek: 12,5).",
+    /** The totals beside the grid. */
+    lineTotal: "Mal / hizmet toplamı",
+    discountTotal: "İskonto",
+    grandTotal: "Genel toplam",
+    payable: "Ödenecek tutar",
+    payableBase: "TL karşılığı",
+    issues: "Düzeltilecekler",
+    noIssues: "Belge kesinleşmeye hazır.",
+    /** An issue of a line: "2. satır: …". */
+    lineIssue: "{line}. satır: {message}",
+    submit: "Kaydet",
+  },
+  validation: {
+    required: "Bu alanı doldurun.",
+    date: "Tarihi GG.AA.YYYY biçiminde girin.",
+    time: "Saati SS:DD biçiminde girin.",
+    currency: "Para birimi tanınmıyor.",
+    prefix: "Seri öneki 3 büyük harf ya da rakam olmalı (örnek: ABC).",
+    tooManyDiscounts: "Bir satıra en fazla 3 iskonto oranı girilir.",
+    recordRef: 'Kayıt türü "paket.varlık" biçiminde olmalı.',
+    numbering: 'Numaralandırma "local" ya da "integrator" olmalı.',
+    reason: "Bir gerekçe yazın.",
+    serial: "Seri numaraları boş olmayan metinlerden oluşmalı.",
+    plate: "Plakayı 34 ABC 123 biçiminde girin.",
+    tckn: "T.C. kimlik numarası 11 haneli ve geçerli olmalı.",
+    taxNumber: "VKN 10, T.C. kimlik numarası 11 haneli ve geçerli olmalı.",
+    tooLong: "Bu alan çok uzun.",
+    tooManyOptions: "Bir teklifte en fazla 4 seçenek olur.",
+    optionKey:
+      "Seçenek anahtarı harf, rakam, _ ya da - olmalı (en fazla 20) ve teklifte bir kez geçmeli.",
+    optionOnlyQuote: "Seçenek yalnız teklifte olur.",
+    excludedOnlyOffer: "Hariç satır yalnız teklif ve proformada olur.",
+    inclusion: 'Satır "included" (dahil) ya da "excluded" (hariç) olmalı.',
+    holdReason: "Bekletme nedeni tanınmıyor.",
+    issues: "Düzeltilecek en az bir alan yazın.",
+    quantity: "Miktar sıfırdan büyük olmalı.",
+  },
+};
+
+/** The package's sentences. */
+type CommercialDocumentTexts = typeof COMMERCIAL_DOCUMENT_TEXTS;
+
+/** A program's words over some of the sentences: any group, any sentence. */
+type CommercialDocumentTextOverrides = {
+  readonly [Group in Exclude<keyof CommercialDocumentTexts, "print">]?: Partial<
+    CommercialDocumentTexts[Group]
+  >;
+} & {
+  readonly print?: Partial<
+    Omit<CommercialDocumentTexts["print"], "taxes" | "units">
+  > & {
+    readonly taxes?: Partial<CommercialDocumentTexts["print"]["taxes"]>;
+    readonly units?: Readonly<Record<string, string>>;
+  };
+};
+
+/**
+ * The package's sentences with a program's words over them (`@handijitcom/app-kit`'s
+ * `mergeTexts`, group by group). The type names and the printed unit names also take keys the
+ * defaults lack: a sector package's document type, a unit code of its own.
+ */
+const mergeCommercialDocumentTexts = (
+  overrides: CommercialDocumentTextOverrides = {}
+): CommercialDocumentTexts => {
+  const merged = mergeTexts(COMMERCIAL_DOCUMENT_TEXTS, overrides);
+  return {
+    ...merged,
+    types: {
+      ...COMMERCIAL_DOCUMENT_TEXTS.types,
+      ...(overrides.types as Readonly<Record<string, string>> | undefined),
+    },
+    print: {
+      ...merged.print,
+      units: {
+        ...COMMERCIAL_DOCUMENT_TEXTS.print.units,
+        ...overrides.print?.units,
+      },
+    },
+  };
+};
+
+export { COMMERCIAL_DOCUMENT_TEXTS, mergeCommercialDocumentTexts };
+export type { CommercialDocumentTextOverrides, CommercialDocumentTexts };

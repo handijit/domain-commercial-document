@@ -1,0 +1,443 @@
+import { searchWords } from "@handijitcom/data";
+import type { SqlValue } from "@handijitcom/data/sqlite";
+import type { Kurus, Qty4 } from "@handijitcom/decimal";
+import {
+  calculateCommercialDocument,
+  effectiveOption,
+  resolveState,
+} from "@handijitcom/domain-commercial-document";
+import type {
+  CommercialDocument,
+  DocumentDirection,
+  DocumentLine,
+  DocumentQuery,
+  DocumentStatus,
+  DocumentSummary,
+  HoldReason,
+  LineProgress,
+  QuoteDecision,
+  QuoteOption,
+  StoredStatus,
+} from "@handijitcom/domain-commercial-document";
+
+import type { Context } from "./context";
+import type { DocumentRow, LineRow, TaxRow } from "./rows";
+import {
+  ref,
+  toBaseTotals,
+  toDiscount,
+  toFixIssues,
+  toInternetSale,
+  toLine,
+  toOptions,
+  toParty,
+  toRate,
+  toShipment,
+  toTax,
+  toTotals,
+  toVatRounding,
+} from "./rows";
+
+type EventRow = {
+  kind: string;
+  number: string | null;
+  reason: string | null;
+  option_key: string | null;
+  value: string | null;
+  created_at: string;
+};
+
+/**
+ * The SQL condition of a document that is final, not cancelled and not rejected by its receiver
+ * (alias `d`). A quote's rejection is a decision, but a quote is never a later document.
+ */
+const LIVE_FINAL = `d.status = 'final' AND d.deleted_at IS NULL AND NOT EXISTS (
+  SELECT 1 FROM commercialdocument_event c WHERE c.document_id = d.id AND c.kind IN ('cancelled', 'rejected'))`;
+
+/** What the receiver did not take of a dispatch line (Σ `despatch_undelivered`). */
+const undeliveredOf = (ctx: Context, lineId: string): number =>
+  (
+    ctx.get<{ total: number }>(
+      "SELECT COALESCE(SUM(quantity), 0) AS total FROM commercialdocument_event WHERE line_id = ? AND kind = 'despatch_undelivered'",
+      lineId
+    ) as { total: number }
+  ).total;
+
+/** The progress of a line: what the final lines from it delivered, invoiced and returned. */
+const progressOf = (ctx: Context, line: LineRow): LineProgress => {
+  const row = ctx.get<{
+    delivered_quantity: number;
+    invoiced_quantity: number;
+    returned_quantity: number;
+  }>(
+    "SELECT * FROM commercialdocument_line_progress WHERE line_id = ?",
+    line.id
+  );
+  const undelivered = undeliveredOf(ctx, line.id);
+  return {
+    lineId: line.id,
+    quantity: line.quantity as Qty4,
+    delivered: (row?.delivered_quantity ?? 0) as Qty4,
+    invoiced: (row?.invoiced_quantity ?? 0) as Qty4,
+    returned: (row?.returned_quantity ?? 0) as Qty4,
+    ...(undelivered > 0 ? { undelivered: undelivered as Qty4 } : {}),
+  };
+};
+
+/** Whether a final document is closed by hand now: its last close or reopen is a close. */
+const closedByHand = (ctx: Context, documentId: string): boolean =>
+  ctx.get<{ kind: string }>(
+    `SELECT kind FROM commercialdocument_event WHERE document_id = ? AND kind IN ('closed', 'reopened')
+      ORDER BY created_at DESC, id DESC LIMIT 1`,
+    documentId
+  )?.kind === "closed";
+
+/**
+ * The number of a document as SQL (alias `alias`): its own, or the integrator's from the ledger
+ * (a final document never changes, so `assignNumber` writes it there).
+ */
+const numberSql = (alias: string): string =>
+  `COALESCE(${alias}.number, (SELECT e.number FROM commercialdocument_event e
+    WHERE e.document_id = ${alias}.id AND e.kind = 'number_assigned'))`;
+
+/** Whether a final document is cancelled. */
+const isCancelled = (ctx: Context, documentId: string): boolean =>
+  ctx.get<{ one: number }>(
+    "SELECT 1 AS one FROM commercialdocument_event WHERE document_id = ? AND kind = 'cancelled'",
+    documentId
+  ) !== undefined;
+
+/** Whether a final document's receiver rejected it (a quote's rejection is a decision). */
+const isRejected = (ctx: Context, documentId: string): boolean => {
+  const row = ctx.get<{ type: string }>(
+    `SELECT d.type FROM commercialdocument_event e JOIN commercialdocument_document d ON d.id = e.document_id
+      WHERE e.document_id = ? AND e.kind = 'rejected'`,
+    documentId
+  );
+  return row !== undefined && ctx.types.get(row.type)?.role !== "quote";
+};
+
+/** Whether a final document no longer stands: cancelled, or rejected by its receiver. */
+const isVoid = (ctx: Context, documentId: string): boolean =>
+  isCancelled(ctx, documentId) || isRejected(ctx, documentId);
+
+/** The document as the API gives it, its state worked out from its ledgers and its chain. */
+const readDocument = (
+  ctx: Context,
+  row: DocumentRow,
+  { withLines }: { withLines: boolean }
+): CommercialDocument => {
+  const type = ctx.types.get(row.type);
+  const role = type?.role ?? "receipt";
+  const events = ctx.all<EventRow>(
+    "SELECT kind, number, reason, option_key, value, created_at FROM commercialdocument_event WHERE document_id = ? ORDER BY created_at, id",
+    row.id
+  );
+  const cancelled = events.find((event) => event.kind === "cancelled") ?? null;
+  const manual =
+    events
+      .filter((event) => event.kind === "closed" || event.kind === "reopened")
+      .at(-1)?.kind ?? null;
+  const decisions = events.filter((event) =>
+    ["accepted", "rejected", "lost", "considering"].includes(event.kind)
+  );
+  const lastDecision = role === "quote" ? (decisions.at(-1) ?? null) : null;
+  const rejection =
+    role === "quote"
+      ? null
+      : (events.find((event) => event.kind === "rejected") ?? null);
+  const assigned =
+    events.find((event) => event.kind === "number_assigned")?.number ?? null;
+  const last = (kind: string) =>
+    events.filter((event) => event.kind === kind).at(-1) ?? null;
+  const fixIssues = toFixIssues(row);
+  const lineRows = ctx.linesOf(row.id);
+  const final = row.status === "final";
+  const progress = final ? lineRows.map((line) => progressOf(ctx, line)) : [];
+  const counted = progress.filter((line) => line.quantity > 0);
+  const converted =
+    role === "quote" &&
+    final &&
+    ctx
+      .all<{ type: string }>(
+        `SELECT d.type FROM commercialdocument_link k JOIN commercialdocument_document d ON d.id = k.target_id
+          WHERE k.source_id = ? AND k.kind = 'conversion' AND ${LIVE_FINAL}`,
+        row.id
+      )
+      .some((target) => {
+        const targetRole = ctx.types.get(target.type)?.role;
+        return targetRole === "order" || targetRole === "invoice";
+      });
+  const ledger = ctx.ledger();
+  const openAmount =
+    final &&
+    cancelled === null &&
+    rejection === null &&
+    row.movement_id !== null &&
+    ledger !== null
+      ? (ledger.get(row.movement_id as never)?.openAmount ?? null)
+      : null;
+  const state = resolveState({
+    storedStatus: row.status as StoredStatus,
+    role,
+    cancelled: cancelled !== null,
+    manual: manual as "closed" | "reopened" | null,
+    decision: (lastDecision?.kind ?? null) as QuoteDecision | null,
+    rejected: rejection !== null,
+    needsFix: fixIssues !== null,
+    superseded: events.some((event) => event.kind === "superseded"),
+    converted,
+    delivered:
+      counted.length > 0 &&
+      counted.every((line) => line.delivered >= line.quantity),
+    invoiced:
+      counted.length > 0 &&
+      counted.every(
+        (line) => line.invoiced + (line.undelivered ?? 0) >= line.quantity
+      ),
+    openAmount,
+  });
+  const lines: DocumentLine[] = lineRows.map(toLine);
+  let totals = toTotals(row);
+  let baseTotals = toBaseTotals(row);
+  let taxes = final
+    ? ctx
+        .all<TaxRow>(
+          "SELECT * FROM commercialdocument_tax WHERE document_id = ? ORDER BY position",
+          row.id
+        )
+        .map(toTax)
+    : [];
+  const optionInputs = toOptions(row);
+  // A quote's chosen option: the accepted one, else the selected; null when none is chosen, as
+  // `setOutcome` and `convert` see it (they refuse OPTION_REQUIRED then).
+  const accepted =
+    lastDecision?.kind === "accepted" ? lastDecision.option_key : null;
+  const chosen = accepted ?? row.selected_option;
+  const selectedOption = optionInputs.some((option) => option.key === chosen)
+    ? chosen
+    : null;
+  // The option the totals are of: the chosen one, else the first. A final quote stored those of
+  // the option selected when it was made final; an option accepted since is worked out.
+  const pricedOption = effectiveOption(optionInputs, chosen);
+  const repriced =
+    !final ||
+    pricedOption !== effectiveOption(optionInputs, row.selected_option);
+  let options: QuoteOption[] = [];
+  if ((!final && withLines) || optionInputs.length > 0) {
+    // A draft's breakdown and lira totals are worked out, never stored; so are a final quote's
+    // when its accepted option is not the one stored.
+    const calculation = calculateCommercialDocument({
+      date: row.date,
+      currency: row.currency,
+      rate: toRate(row),
+      pricesIncludeVat: row.prices_include_vat === 1,
+      vatRounding: toVatRounding(row),
+      documentDiscount: toDiscount(row),
+      lines,
+      options: optionInputs,
+      selectedOption: pricedOption,
+    });
+    if (repriced) {
+      taxes = [...calculation.result.taxes];
+      totals = calculation.totals;
+      baseTotals = calculation.baseTotals;
+    }
+    const discussed = new Set(
+      events
+        .filter((event) => event.kind === "option_discussed")
+        .map((event) => event.option_key)
+    );
+    options = optionInputs.map((option, index) => ({
+      key: option.key,
+      name: option.name,
+      discussed: option.discussed === true || discussed.has(option.key),
+      selected: option.key === selectedOption,
+      totals: (calculation.options[index] as { totals: typeof totals }).totals,
+    }));
+  }
+  return {
+    id: row.id,
+    version: row.version,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    type: row.type,
+    role,
+    direction: row.direction as DocumentDirection,
+    status: state.status,
+    storedStatus: row.status as StoredStatus,
+    seriesId: row.series_id,
+    number: row.number ?? assigned,
+    revisionNo: row.revision_no,
+    revisionOf: row.revision_of,
+    date: row.date,
+    time: row.time,
+    dueDate: row.due_date,
+    accountId: row.account_id,
+    party: toParty(row),
+    currency: row.currency,
+    rate: toRate(row),
+    rateDate: row.rate_date,
+    pricesIncludeVat: row.prices_include_vat === 1,
+    vatRounding: toVatRounding(row),
+    documentDiscountInput: toDiscount(row),
+    invoiceKind: row.invoice_kind,
+    scenario: row.scenario,
+    validUntil: row.valid_until,
+    deliveryDate: row.delivery_date,
+    deliveryTerms: row.delivery_terms,
+    paymentMethod: row.payment_method,
+    channel: row.channel,
+    channelOrderNo: row.channel_order_no,
+    shipment: toShipment(row),
+    scopeId: row.scope_id,
+    origin: ref(row.origin_type, row.origin_id),
+    externalRef: row.external_ref,
+    note: row.note,
+    totals,
+    baseTotals,
+    lines: withLines ? lines : [],
+    taxes: withLines ? taxes : [],
+    movementId: row.movement_id,
+    openAmount: openAmount as Kurus | null,
+    finalizedAt: row.finalized_at,
+    outcome: state.outcome,
+    closedBy: state.closedBy,
+    cancelledAt: cancelled?.created_at ?? null,
+    cancelReason: cancelled?.reason ?? null,
+    createdBy: row.created_by,
+    internetSale: toInternetSale(row),
+    templateId: row.template_id,
+    holdReason: row.hold_reason as HoldReason | null,
+    fixIssues,
+    options,
+    selectedOption,
+    pricedOption,
+    decision: (lastDecision?.kind ?? null) as QuoteDecision | null,
+    decisionReason: lastDecision?.reason ?? null,
+    sentAt: last("sent")?.created_at ?? null,
+    exportExcluded: events.some((event) => event.kind === "export_excluded"),
+    rejectedAt: rejection?.created_at ?? null,
+    rejectReason: rejection?.reason ?? null,
+  };
+};
+
+/** A live document by id, whole. */
+const getDocument = (ctx: Context, id: string): CommercialDocument | null => {
+  const row = ctx.get<DocumentRow>(
+    "SELECT * FROM commercialdocument_document WHERE id = ? AND deleted_at IS NULL",
+    id
+  );
+  return row === undefined ? null : readDocument(ctx, row, { withLines: true });
+};
+
+/** A document without its lines and breakdown: a row of the list. */
+const summaryOf = (document: CommercialDocument): DocumentSummary => {
+  const { lines, taxes, ...summary } = document;
+  void lines;
+  void taxes;
+  return summary;
+};
+
+/** The state a row stores for each state a user sees. */
+const STORED_OF: Readonly<Record<DocumentStatus, StoredStatus>> = {
+  draft: "draft",
+  needs_fix: "draft",
+  pending_approval: "pending_approval",
+  approved: "approved",
+  final: "final",
+  closed: "final",
+  cancelled: "final",
+  rejected: "final",
+};
+
+/**
+ * The live documents a query asks for, newest first (date, then number). Filters on the row
+ * run in SQL; the closed and cancelled states follow from the ledgers, so a status filter is
+ * applied to the rows read.
+ */
+const listDocuments = (
+  ctx: Context,
+  query: DocumentQuery = {}
+): { rows: DocumentSummary[]; total: number } => {
+  const where = ["deleted_at IS NULL"];
+  const params: SqlValue[] = [];
+  if (query.types !== undefined && query.types.length > 0) {
+    where.push(`type IN (${query.types.map(() => "?").join(", ")})`);
+    params.push(...query.types);
+  }
+  if (query.direction !== undefined) {
+    where.push("direction = ?");
+    params.push(query.direction);
+  }
+  if (query.accountId !== undefined) {
+    where.push("account_id = ?");
+    params.push(query.accountId);
+  }
+  if (query.dateFrom !== undefined) {
+    where.push("date >= ?");
+    params.push(query.dateFrom);
+  }
+  if (query.dateTo !== undefined) {
+    where.push("date <= ?");
+    params.push(query.dateTo);
+  }
+  if (query.origin !== undefined) {
+    where.push(`((origin_type = ? AND origin_id = ?) OR EXISTS (SELECT 1 FROM commercialdocument_line o
+      WHERE o.document_id = d.id AND o.deleted_at IS NULL AND o.origin_type = ? AND o.origin_id = ?))`);
+    params.push(
+      query.origin.type,
+      query.origin.id,
+      query.origin.type,
+      query.origin.id
+    );
+  }
+  for (const word of searchWords(query.search ?? "", 8)) {
+    // The integrator's number is in the ledger, not in the row's folded words.
+    where.push(
+      `((' ' || search) LIKE ? OR EXISTS (SELECT 1 FROM commercialdocument_event e
+        WHERE e.document_id = d.id AND e.kind = 'number_assigned' AND lower(e.number) LIKE ?))`
+    );
+    params.push(`% ${word}%`, `${word}%`);
+  }
+  if (query.holdReason !== undefined) {
+    where.push("hold_reason = ?");
+    params.push(query.holdReason);
+  }
+  const statuses = query.status ?? [];
+  if (statuses.length > 0) {
+    const stored = [...new Set(statuses.map((status) => STORED_OF[status]))];
+    where.push(`status IN (${stored.map(() => "?").join(", ")})`);
+    params.push(...stored);
+  }
+  const rows = ctx
+    .all<DocumentRow>(
+      `SELECT * FROM commercialdocument_document d WHERE ${where.join(" AND ")}
+        ORDER BY date DESC, ${numberSql("d")} DESC, created_at DESC`,
+      ...params
+    )
+    .map((row) => readDocument(ctx, row, { withLines: false }))
+    .filter(
+      (document) => statuses.length === 0 || statuses.includes(document.status)
+    );
+  const offset = Math.max(0, query.offset ?? 0);
+  const limit = Math.max(0, query.limit ?? 200);
+  return {
+    rows: rows.slice(offset, offset + limit).map(summaryOf),
+    total: rows.length,
+  };
+};
+
+export {
+  closedByHand,
+  getDocument,
+  isCancelled,
+  isRejected,
+  isVoid,
+  LIVE_FINAL,
+  listDocuments,
+  numberSql,
+  progressOf,
+  readDocument,
+  undeliveredOf,
+};

@@ -1,0 +1,232 @@
+import { fillText } from "@handijitcom/app-kit";
+import { BASE_CURRENCY } from "@handijitcom/decimal";
+import type { Kurus, Pct2, Price4, Qty4, Rate6 } from "@handijitcom/decimal";
+import type { DocumentCompany } from "@handijitcom/document-theme";
+
+import type {
+  BaseTotals,
+  CommercialDocument,
+  DocumentRole,
+  DocumentTotals,
+  InternetSale,
+  Party,
+  QuoteOption,
+  Shipment,
+} from "../../types/model";
+import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
+import type { CommercialDocumentTexts } from "../texts";
+
+/** A line as a template reads it (`lines[]`). */
+type PrintLine = {
+  /** From 1. */
+  readonly number: number;
+  readonly code: string | null;
+  readonly name: string;
+  readonly quantity: Qty4;
+  /** The unit as a page writes it (`adet`, `kg`), or the code. */
+  readonly unit: string;
+  readonly unitPrice: Price4;
+  readonly discountRates: readonly Pct2[];
+  /** What the line's own discounts took. */
+  readonly discount: Kurus;
+  readonly vatRate: Pct2;
+  readonly vat: Kurus;
+  /** The line's base (`matrah`): what it costs before its taxes. */
+  readonly amount: Kurus;
+  readonly total: Kurus;
+  readonly lotCode: string | null;
+  /** The serial numbers, comma separated; null when none. */
+  readonly serials: string | null;
+  readonly deliveryDate: string | null;
+  readonly note: string | null;
+  /** The quote option's name the line belongs to, or null for a line every option shares. */
+  readonly option: string | null;
+  /** Listed outside the offer's price (hariç): it has no amount. */
+  readonly excluded: boolean;
+};
+
+/** A row of the breakdown as a template reads it (`taxes[]`). */
+type PrintTax = {
+  readonly label: string;
+  readonly code: string | null;
+  readonly rate: Pct2 | null;
+  /** A withholding's share (`4/10`), else null. */
+  readonly share: string | null;
+  readonly exemptionCode: string | null;
+  readonly base: Kurus;
+  readonly amount: Kurus;
+};
+
+/** What the templates read (`commercialDocumentTemplates`); a program's own template too. */
+type CommercialDocumentPrintData = {
+  /** For the theme's letterhead (`{{> letterhead}}`): the program's own company only (D30). */
+  readonly company: DocumentCompany;
+  /** For the letterhead: the type's name, and the number with a draft's or a void stamp. */
+  readonly document: { readonly title: string; readonly subtitle: string };
+  readonly facts: {
+    readonly id: string;
+    readonly type: string;
+    readonly role: DocumentRole;
+    readonly typeLabel: string;
+    readonly number: string | null;
+    readonly revisionNo: number;
+    readonly date: string;
+    readonly time: string | null;
+    readonly dueDate: string | null;
+    readonly validUntil: string | null;
+    readonly deliveryDate: string | null;
+    readonly deliveryTerms: string | null;
+    readonly paymentMethod: string | null;
+    readonly currency: string;
+    /** Whether the amounts are lira (the amount in words is printed then). */
+    readonly isLira: boolean;
+    readonly rate: Rate6 | null;
+    readonly scenario: string | null;
+    readonly invoiceKind: string | null;
+    readonly note: string | null;
+    /** Whether withholding or stopaj leaves less to pay than the total. */
+    readonly withheld: boolean;
+    /** A draft's or a cancelled document's stamp; null when final. */
+    readonly stamp: string | null;
+  };
+  readonly party: Party | null;
+  /** The party's address in one line (address, district, city). */
+  readonly partyAddress: string;
+  readonly shipment: Shipment | null;
+  /** An e-Arşiv invoice's internet sale fields, or null. */
+  readonly internetSale: InternetSale | null;
+  /** A quote's options side by side, each with its totals; empty when it has none. */
+  readonly options: readonly QuoteOption[];
+  readonly lines: readonly PrintLine[];
+  readonly taxes: readonly PrintTax[];
+  readonly totals: DocumentTotals;
+  /** The lira totals of a foreign document; null for a lira one. */
+  readonly baseTotals: BaseTotals | null;
+};
+
+/** What `commercialDocumentPrintData` takes besides the document. */
+type PrintDataOptions = {
+  /** The program's own company (`data_company`), for the letterhead and the footer (D30). */
+  readonly company: DocumentCompany;
+  /** The program's words (`mergeCommercialDocumentTexts`); default the Turkish ones. */
+  readonly texts?: CommercialDocumentTexts;
+};
+
+/**
+ * A document as the data its template reads (`@handijitcom/doc-template`): plain values at the
+ * data contract's scales, which the template's formats write (`money`, `quantity`, `pct`, `day`).
+ * The document is read whole (`get`), its lines and breakdown included.
+ */
+const commercialDocumentPrintData = (
+  document: CommercialDocument,
+  { company, texts = COMMERCIAL_DOCUMENT_TEXTS }: PrintDataOptions
+): CommercialDocumentPrintData => {
+  // A sector package's type is named in the program's texts (`mergeCommercialDocumentTexts`).
+  const label = texts.types[document.type] ?? document.type;
+  const stamp =
+    document.status === "cancelled"
+      ? texts.print.cancelled
+      : document.storedStatus === "final"
+        ? null
+        : texts.print.draft;
+  const optionName = new Map(
+    document.options.map((option) => [option.key, option.name])
+  );
+  const lines = document.lines.map((line): PrintLine => ({
+    number: line.position,
+    code: line.itemCode,
+    name: line.description,
+    quantity: line.quantity,
+    unit:
+      line.unitCode === null
+        ? ""
+        : (texts.print.units[line.unitCode] ?? line.unitCode),
+    unitPrice: line.unitPrice,
+    discountRates: line.discountRates,
+    discount: line.lineDiscount,
+    vatRate: line.vatRate,
+    vat: line.vatAmount,
+    amount: line.baseAmount,
+    total: line.lineTotal,
+    lotCode: line.lotCode,
+    serials:
+      line.serialNumbers.length === 0 ? null : line.serialNumbers.join(", "),
+    deliveryDate: line.deliveryDate,
+    note: line.note,
+    option:
+      line.option === null
+        ? null
+        : (optionName.get(line.option) ?? line.option),
+    excluded: line.inclusion === "excluded",
+  }));
+  const taxes = document.taxes.map((tax): PrintTax => ({
+    label: texts.print.taxes[tax.type],
+    code: tax.code,
+    rate: tax.rate,
+    share:
+      tax.numerator === null || tax.denominator === null
+        ? null
+        : `${String(tax.numerator)}/${String(tax.denominator)}`,
+    exemptionCode: tax.exemptionCode,
+    base: tax.base,
+    amount: tax.amount,
+  }));
+  const isLira = document.currency === BASE_CURRENCY;
+  const number =
+    document.number === null
+      ? ""
+      : fillText(texts.print.number, { number: document.number });
+  const party = document.party;
+  return {
+    company,
+    document: {
+      title: label,
+      subtitle: [number, stamp ?? ""].filter((part) => part !== "").join(" · "),
+    },
+    facts: {
+      id: document.id,
+      type: document.type,
+      role: document.role,
+      typeLabel: label,
+      number: document.number,
+      revisionNo: document.revisionNo,
+      date: document.date,
+      time: document.time,
+      dueDate: document.dueDate,
+      validUntil: document.validUntil,
+      deliveryDate: document.deliveryDate,
+      deliveryTerms: document.deliveryTerms,
+      paymentMethod: document.paymentMethod,
+      currency: document.currency,
+      isLira,
+      rate: isLira ? null : document.rate,
+      scenario: document.scenario,
+      invoiceKind: document.invoiceKind,
+      note: document.note,
+      withheld: document.totals.payable !== document.totals.grandTotal,
+      stamp,
+    },
+    party,
+    partyAddress:
+      party === null
+        ? ""
+        : [party.address, party.district, party.city]
+            .filter((part): part is string => part !== null && part !== "")
+            .join(", "),
+    shipment: document.shipment,
+    internetSale: document.internetSale,
+    options: document.options,
+    lines,
+    taxes,
+    totals: document.totals,
+    baseTotals: isLira ? null : document.baseTotals,
+  };
+};
+
+export { commercialDocumentPrintData };
+export type {
+  CommercialDocumentPrintData,
+  PrintDataOptions,
+  PrintLine,
+  PrintTax,
+};

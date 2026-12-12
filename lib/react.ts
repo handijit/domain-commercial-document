@@ -1,0 +1,24 @@
+// The React entry: the document editor on app-kit's DocumentEditor, its issues and its texts.
+export {
+  CommercialDocumentEditor,
+  documentTotals,
+} from "./react/document-editor";
+export type { CommercialDocumentEditorProps } from "./react/document-editor";
+export { IssueList } from "./react/issue-list";
+export type { IssueListProps } from "./react/issue-list";
+export {
+  CommercialDocumentTextsProvider,
+  useCommercialDocumentTexts,
+} from "./react/texts-context";
+export type { CommercialDocumentTextsProviderProps } from "./react/texts-context";
+export {
+  columnOf,
+  EDITOR_COLUMNS,
+  useDocumentEditor,
+} from "./react/use-document-editor";
+export type {
+  DocumentEditorOptions,
+  DocumentEditorState,
+  EditorColumn,
+  EditorRow,
+} from "./react/use-document-editor";

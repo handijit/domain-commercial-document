@@ -1,0 +1,274 @@
+import { AppKitProvider } from "@handijitcom/app-kit/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { useState } from "react";
+import type { ReactElement } from "react";
+import { describe, expect, test, vi } from "vitest";
+
+import { BUILT_IN_DOCUMENT_TYPES } from "../../lib/index";
+import type { DocumentTypeDefinition, DraftInput } from "../../lib/index";
+import {
+  CommercialDocumentEditor,
+  CommercialDocumentTextsProvider,
+  columnOf,
+  documentTotals,
+  useCommercialDocumentTexts,
+} from "../../lib/react";
+import type { CommercialDocumentEditorProps } from "../../lib/react";
+import { violationsInBothThemes } from "../support/dom";
+import { p, pct, q } from "../support/units";
+
+const invoiceType = BUILT_IN_DOCUMENT_TYPES.find(
+  (each) => each.id === "sales_invoice"
+) as DocumentTypeDefinition;
+
+const START: DraftInput = {
+  type: "sales_invoice",
+  date: "2026-11-10",
+  accountId: "a1",
+  party: { name: "Ada" },
+  lines: [
+    {
+      id: "l1",
+      description: "Vida",
+      quantity: q(2),
+      unitCode: "C62",
+      unitPrice: p(100),
+      vatRate: pct(20),
+      discountRates: [pct(10)],
+    },
+  ],
+};
+
+/** The editor over a draft it holds, as a host would. */
+const Host = (
+  props: Partial<CommercialDocumentEditorProps> & {
+    start?: DraftInput;
+    seen?: (value: DraftInput) => void;
+  }
+): ReactElement => {
+  const { start = START, seen, ...rest } = props;
+  const [value, setValue] = useState(start);
+  return (
+    <AppKitProvider>
+      <CommercialDocumentEditor
+        value={value}
+        onChange={(next) => {
+          seen?.(next);
+          setValue(next);
+        }}
+        type={invoiceType}
+        {...rest}
+      />
+    </AppKitProvider>
+  );
+};
+
+const cell = (row: number, column: number): HTMLElement =>
+  document.querySelector(
+    `[data-cell="${String(row)}:${String(column)}"]`
+  ) as HTMLElement;
+
+/** Types a value into a grid cell and commits it with Tab; the grid hands it on a tick later. */
+const type = async (
+  row: number,
+  column: number,
+  text: string
+): Promise<void> => {
+  const target = cell(row, column);
+  fireEvent.click(target);
+  fireEvent.keyDown(target, { key: "F2" });
+  const input = target.querySelector("input") as HTMLInputElement;
+  fireEvent.change(input, { target: { value: text } });
+  fireEvent.keyDown(input, { key: "Tab" });
+  await act(async () => {
+    await Promise.resolve();
+  });
+};
+
+describe("the document editor", () => {
+  test("shows the lines, the live totals and that the draft is ready; accessible", async () => {
+    const onSubmit = vi.fn();
+    // The program puts the editor in its page's main landmark.
+    render(
+      <main>
+        <Host onSubmit={onSubmit} />
+      </main>
+    );
+    expect(
+      screen.getByRole("heading", { name: "Satış faturası" })
+    ).toBeTruthy();
+    expect(await screen.findByText("Belge kesinleşmeye hazır.")).toBeTruthy();
+    expect(screen.getByText("Genel toplam")).toBeTruthy();
+    expect(screen.getAllByText(/^KDV %/)).toHaveLength(2);
+    expect(await violationsInBothThemes()).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /Kaydet/ }));
+    expect(onSubmit).toHaveBeenCalledWith(START);
+  });
+
+  test("cells edited from the keyboard; a cell that is no number refused", async () => {
+    const seen = vi.fn();
+    render(<Host seen={seen} />);
+    await type(0, 1, "3");
+    expect(seen.mock.lastCall?.[0].lines[0].quantity).toBe(q(3));
+    await type(0, 0, "Somun");
+    await type(0, 2, "kgm");
+    await type(0, 3, "12,5");
+    await type(0, 4, "");
+    expect(seen.mock.lastCall?.[0].lines[0]).toMatchObject({
+      description: "Somun",
+      unitCode: "KGM",
+      unitPrice: p(12.5),
+      discountRates: [],
+    });
+    await type(0, 4, "5");
+    await type(0, 5, "10");
+    await type(0, 2, "");
+    expect(seen.mock.lastCall?.[0].lines[0]).toMatchObject({
+      discountRates: [pct(5)],
+      vatRate: pct(10),
+      unitCode: null,
+    });
+    await type(0, 1, "abc");
+    expect(await screen.findByText(/Sayı girin/)).toBeTruthy();
+  });
+
+  test("lines added and removed; issues take the user to the cell or the header", async () => {
+    const onHeaderIssue = vi.fn();
+    const onSubmit = vi.fn();
+    render(
+      <Host
+        start={{ ...START, party: null, lines: [] }}
+        onHeaderIssue={onHeaderIssue}
+        onSubmit={onSubmit}
+        title="Fatura"
+        header={<p>Başlık</p>}
+        problem="Kaydedilemedi."
+      />
+    );
+    expect(screen.getByText("Başlık")).toBeTruthy();
+    expect(screen.getByText("Kaydedilemedi.")).toBeTruthy();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /Satır ekle/ })[0] as HTMLElement
+    );
+    expect(
+      await screen.findByText(/1\. satır: Satıra bir açıklama girin\./)
+    ).toBeTruthy();
+    const issues = screen.getByRole("region", { name: "Düzeltilecekler" });
+    fireEvent.click(
+      within(issues).getAllByRole("button", {
+        name: /1\. satır/,
+      })[0] as HTMLElement
+    );
+    expect(document.activeElement).toBe(cell(0, 0));
+    fireEvent.click(within(issues).getByRole("button", { name: /unvan/ }));
+    expect(onHeaderIssue).toHaveBeenCalledWith(
+      expect.objectContaining({ code: "PARTY_REQUIRED" })
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Kaydet/ }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Satır ekle/ }));
+    expect(document.querySelectorAll('[data-cell$=":0"]')).toHaveLength(2);
+    fireEvent.click(cell(1, 0));
+    fireEvent.keyDown(cell(1, 0), { key: "Backspace", ctrlKey: true });
+    expect(document.querySelectorAll('[data-cell$=":0"]')).toHaveLength(1);
+  });
+
+  test("lines the host adds or removes keep their keys; without a type or a submit", async () => {
+    const Outer = (): ReactElement => {
+      const [value, setValue] = useState<DraftInput>({ ...START, lines: [] });
+      return (
+        <AppKitProvider>
+          <button
+            type="button"
+            onClick={() =>
+              setValue((v) => ({
+                ...v,
+                lines: [...v.lines, { quantity: q(1) }],
+              }))
+            }
+          >
+            ekle
+          </button>
+          <button
+            type="button"
+            onClick={() => setValue((v) => ({ ...v, lines: v.lines.slice(1) }))}
+          >
+            çıkar
+          </button>
+          <CommercialDocumentEditor
+            value={value}
+            onChange={setValue}
+            type={null}
+          />
+        </AppKitProvider>
+      );
+    };
+    render(<Outer />);
+    fireEvent.click(screen.getByText("ekle"));
+    fireEvent.click(screen.getByText("ekle"));
+    expect(document.querySelectorAll('[data-cell$=":0"]')).toHaveLength(2);
+    fireEvent.click(screen.getByText("çıkar"));
+    expect(document.querySelectorAll('[data-cell$=":0"]')).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Kaydet/ })).toBeNull();
+    expect(await screen.findByText(/Belge türü tanınmıyor/)).toBeTruthy();
+    await type(0, 4, "");
+    expect(cell(0, 4).textContent).toBe("");
+    await type(0, 4, "5");
+    expect(cell(0, 4).textContent).toContain("5");
+    await type(0, 2, "");
+    await type(0, 0, "Yeni");
+    expect(cell(0, 0).textContent).toBe("Yeni");
+  });
+
+  test("a foreign draft's totals with its lira payable and withholding; the program's words", async () => {
+    const texts = useCommercialDocumentTexts;
+    void texts;
+    render(
+      <CommercialDocumentTextsProvider texts={{ editor: { submit: "Sakla" } }}>
+        <Host
+          onSubmit={() => undefined}
+          start={{
+            ...START,
+            currency: "USD",
+            rate: 35_000_000 as never,
+            lines: [
+              {
+                description: "Hizmet",
+                quantity: q(1),
+                unitPrice: p(100),
+                vatRate: pct(20),
+                withholding: { code: "616", numerator: 5, denominator: 10 },
+                discountAmount: 100 as never,
+              },
+            ],
+          }}
+        />
+      </CommercialDocumentTextsProvider>
+    );
+    expect(await screen.findByText("Ödenecek tutar")).toBeTruthy();
+    expect(screen.getByText("TL karşılığı")).toBeTruthy();
+    expect(screen.getByText(/\(5\/10\)/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Sakla/ })).toBeTruthy();
+  });
+
+  test("a sector's type is named by its label", () => {
+    const sector = { ...invoiceType, id: "hakedis", label: "Hakediş" };
+    render(<Host type={sector} />);
+    expect(screen.getByRole("heading", { name: "Hakediş" })).toBeTruthy();
+  });
+
+  test("the column of an issue's field; totals as a list", () => {
+    expect(
+      [
+        "lines[0].discountAmount",
+        "discountRates",
+        "exemptionCode",
+        "quantity",
+        "note",
+      ].map(columnOf)
+    ).toEqual(["discount", "discount", "vatRate", "quantity", "description"]);
+    act(() => undefined);
+  });
+});
+
+void documentTotals;
