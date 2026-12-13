@@ -374,6 +374,11 @@ const listDocuments = (
     where.push("account_id = ?");
     params.push(query.accountId);
   }
+  const accountIds = query.accountIds ?? [];
+  if (accountIds.length > 0) {
+    where.push(`account_id IN (${accountIds.map(() => "?").join(", ")})`);
+    params.push(...accountIds);
+  }
   if (query.dateFrom !== undefined) {
     where.push("date >= ?");
     params.push(query.dateFrom);

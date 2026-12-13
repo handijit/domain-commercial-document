@@ -526,6 +526,9 @@ type DocumentQuery = {
   readonly direction?: DocumentDirection;
   readonly status?: readonly DocumentStatus[];
   readonly accountId?: string;
+  /** Documents of any of these accounts; none (or an empty list) is every account. Taken
+   * together with `accountId` when both are given. */
+  readonly accountIds?: readonly string[];
   readonly dateFrom?: string;
   readonly dateTo?: string;
   /** Folded words matched at the start of the number's, the party's and the note's words. */

@@ -535,6 +535,12 @@ describe("links, close and reopen, references", () => {
     ]);
     service.createDraft({ ...invoice(supplier), type: "purchase_order" });
     expect(service.list({ direction: "purchase" }).total).toBe(1);
+    expect(service.list({ accountIds: [ali, supplier] }).total).toBe(2);
+    expect(service.list({ accountIds: [supplier] }).total).toBe(1);
+    expect(service.list({ accountIds: [] }).total).toBe(2);
+    expect(service.list({ accountId: ali, accountIds: [supplier] }).total).toBe(
+      0
+    );
     expect(
       service.list({
         accountId: ali,

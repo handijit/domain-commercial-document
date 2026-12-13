@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
+### Added
+
+- `list({ accountIds })`: the documents of several accounts at once; none or an empty list is
+  every account. `accountId` (one account) works as before; given both, both apply.
+
 ## [1.0.0] - 2026-12-12
 
 First release under the `@handijitcom` scope: previously `@handijit/domain-commercial-document`
