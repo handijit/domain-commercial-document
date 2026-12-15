@@ -46,6 +46,13 @@ type CommercialDocumentServiceOptions = {
   /** Document types a sector package adds (`defineDocumentType`). */
   types?: readonly DocumentTypeDefinition[];
   /**
+   * Types whose final documents post nothing to the ledger although the type posts: an engine
+   * whose debt comes from its own records (ORTAK §17: a work order's lines are the debt, its
+   * invoice is a document of that work and never adds the debt again). Their documents have no
+   * movement and no open amount. Default none.
+   */
+  unpostedTypes?: readonly string[];
+  /**
    * Whether a draft must be approved before it is final (the host asks `domain-approval`'s rules).
    * Default: never.
    */
@@ -83,6 +90,8 @@ type Context = {
   requiresApproval: (document: CommercialDocument) => boolean;
   /** The ledger, or null when none is wired. */
   ledger: () => LedgerService | null;
+  /** Whether a final document of this type posts (its type posts and the host keeps it on). */
+  posts: (type: DocumentTypeDefinition) => boolean;
   emit: (event: CommercialDocumentEvent) => void;
   fail: (
     reason: CommercialDocumentRefusal,
@@ -184,6 +193,9 @@ const createContext = (
     partyOf: options.partyOf ?? null,
     requiresApproval: options.requiresApproval ?? (() => false),
     ledger,
+    posts: (type) =>
+      type.account !== "none" &&
+      !(options.unpostedTypes ?? []).includes(type.id),
     emit: (event) => options.onEvent?.(event),
     fail,
     type,

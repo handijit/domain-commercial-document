@@ -18,7 +18,11 @@ import type {
   QuoteDecision,
   StockLine,
 } from "@handijitcom/domain-commercial-document";
-import type { AccountId, MovementId } from "@handijitcom/domain-party";
+import type {
+  AccountId,
+  MovementId,
+  MovementSide,
+} from "@handijitcom/domain-party";
 import { isDay } from "@handijitcom/domain-tax";
 import type { DocumentLineResult } from "@handijitcom/domain-tax";
 
@@ -259,7 +263,7 @@ const seriesFor = (
  * Posts a final document to its cari account through the ledger (data contract §7.2,
  * `source_type = 'commercialdocument.document'`): the payable, in the account's currency, the document's
  * own when they match, its lira amount on a TRY account. Answers the movement's id, or null when
- * the type posts nothing or nothing is payable.
+ * the type posts nothing (or the host keeps it off the ledger) or nothing is payable.
  */
 const postToLedger = (
   ctx: Context,
@@ -269,8 +273,7 @@ const postToLedger = (
   payable: number,
   payableBase: number
 ): string | null => {
-  if (type.account === "none" || payable <= 0 || row.account_id === null)
-    return null;
+  if (!ctx.posts(type) || payable <= 0 || row.account_id === null) return null;
   const ledger = ctx.ledger() ?? ctx.fail("LEDGER_MISSING");
   const account =
     ledger.account(row.account_id as AccountId) ??
@@ -287,7 +290,8 @@ const postToLedger = (
     date: row.date,
     ...(row.due_date === null ? {} : { dueDate: row.due_date }),
     kind: type.movementKind as string,
-    side: type.account,
+    // `posts` said the type posts: its side is debit or credit.
+    side: type.account as MovementSide,
     amount: (same ? payable : payableBase) as Kurus,
     ...(foreign
       ? {

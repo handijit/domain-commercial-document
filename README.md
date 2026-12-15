@@ -164,7 +164,9 @@ integrator series leaves the number to the e-document add-on, which writes it wi
 
 `createCommercialDocumentService(data, options)` answers `CommercialDocumentService`. Options:
 `ledger` (domain-party's `LedgerService`, or a function giving it), `partyOf(accountId)`, `items`
-(item sources by `<package>.<entity>`), `types`, `requiresApproval(document)`, `texts`, `onEvent`.
+(item sources by `<package>.<entity>`), `types`, `unpostedTypes` (types whose final documents post nothing, for an engine whose
+debt comes from its own records: ORTAK §17, a work order's invoice), `requiresApproval(document)`,
+`texts`, `onEvent`.
 
 | Group    | Operations                                                                                                                                                                |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

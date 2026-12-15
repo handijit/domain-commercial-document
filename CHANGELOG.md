@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-15
+
+### Added
+
+- `unpostedTypes` option of `createCommercialDocumentService`: the types whose final documents
+  post nothing to the ledger although the type posts (ORTAK §17, D40: a work order's lines are
+  the customer's debt and its invoice is a document of that work, never the debt again). Such a
+  document has no movement and no open amount; cancelling it reverses nothing.
+
 ## [1.3.1] - 2026-12-15
 
 ### Changed

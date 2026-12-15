@@ -413,6 +413,26 @@ describe("the service's options and ports", () => {
     ).toThrow(refusal("LEDGER_MISSING"));
   });
 
+  test("an unposted type: final without a movement, cancelled without a reversal", () => {
+    const world = setup();
+    const service = world.make({ unpostedTypes: ["sales_invoice"] });
+    const draft = service.createDraft({
+      type: "sales_invoice",
+      date: "2026-11-10",
+      accountId: world.ali,
+      lines: [product("vida", 1)],
+    });
+    const final = service.finalize(draft.id, draft.version);
+    expect(final.movementId).toBeNull();
+    expect(final.openAmount).toBeNull();
+    expect(
+      world.party.ledger.findBySource("commercialdocument.document", final.id)
+    ).toBeNull();
+    expect(
+      service.cancel(final.id, { reason: "x", date: "2026-11-11" }).status
+    ).toBe("cancelled");
+  });
+
   test("a sector type without words: posted and refused under its label", () => {
     const world = setup();
     const service = world.make({
