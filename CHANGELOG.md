@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Changed
+
+- Accepts the new majors; tests and the smoke test run against ui 4 and app-kit 2. Peers:
+  `@handijitcom/ui` `^3.20.0 || ^4.0.0` and `@handijitcom/app-kit` `^1.0.0 || ^2.0.0`.
+
 ## [1.1.0] - 2026-12-13
 
 ### Added
