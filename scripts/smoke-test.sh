@@ -27,7 +27,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createDataContext, migrateDataTables } from "@handijitcom/data/sqlite";
 import { renderDocument } from "@handijitcom/doc-template";
 import { createPartyStore, migratePartySchema } from "@handijitcom/domain-party/sqlite";
-import { commercialDocumentPrintData, commercialDocumentTemplates, isCommercialDocumentError, layoutOf } from "@handijitcom/domain-commercial-document";
+import { commercialDocumentPrintData, commercialDocumentTemplates, eInvoiceXml, isCommercialDocumentError, layoutOf } from "@handijitcom/domain-commercial-document";
 import { createCommercialDocumentService, migrateCommercialDocumentSchema } from "@handijitcom/domain-commercial-document/sqlite";
 
 const db = new DatabaseSync(":memory:");
@@ -47,6 +47,12 @@ if (invoice.number !== "SFT2026000000001" || invoice.totals.payable !== 30_120 |
 const page = renderDocument(commercialDocumentTemplates()[layoutOf(invoice.role)].source,
   commercialDocumentPrintData(invoice, { company: { name: "Han Ticaret" } }), { title: "Fatura", stylesheet: "" });
 if (!page.html.includes("SFT2026000000001")) throw new Error("ESM: the printed layout is broken");
+const file = eInvoiceXml(invoice, {
+  supplier: { name: "Han Ticaret", taxNumber: "1234567890", taxOffice: "Pendik", address: null, district: "Pendik", city: "İstanbul" },
+  buyer: { eInvoice: false, party: { name: "Ada Gıda", district: "Tuzla", city: "İstanbul" }, firstName: "Ada", lastName: "Gıda" },
+});
+if (file.fileName !== "SFT2026000000001.xml" || !file.xml.includes("<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>"))
+  throw new Error("ESM: the e-invoice file is broken");
 try {
   service.removeDraft(invoice.id, invoice.version);
   throw new Error("ESM: a final document went");
@@ -67,7 +73,7 @@ const { CommercialDocumentEditor } = require("@handijitcom/domain-commercial-doc
 const value = { type: "quote", date: "2026-11-10", lines: [{ description: "Vida", quantity: 10_000, unitPrice: 1_000_000, vatRate: 2000 }] };
 if (calculateCommercialDocument(value).totals.grandTotal !== 12_000 || COMMERCIAL_DOCUMENT_TEXTS.types.quote !== "Teklif")
   throw new Error("CJS: the pure entry is broken");
-if (COMMERCIAL_DOCUMENT_SCHEMA_VERSION !== 1) throw new Error("CJS: the sqlite entry is broken");
+if (COMMERCIAL_DOCUMENT_SCHEMA_VERSION !== 2) throw new Error("CJS: the sqlite entry is broken");
 const html = renderToStaticMarkup(createElement(AppKitProvider, null,
   createElement(CommercialDocumentEditor, { value, onChange: () => undefined, type: null })));
 if (!html.includes("Vida")) throw new Error("CJS: the react entry is broken");

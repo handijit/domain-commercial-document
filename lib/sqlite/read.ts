@@ -308,6 +308,8 @@ const readDocument = (
     exportExcluded: events.some((event) => event.kind === "export_excluded"),
     rejectedAt: rejection?.created_at ?? null,
     rejectReason: rejection?.reason ?? null,
+    eDocumentNumber: row.edocument_number,
+    eDocumentUuid: row.edocument_uuid,
   };
 };
 

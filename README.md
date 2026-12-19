@@ -16,12 +16,16 @@ sector package adds. Every amount comes from `@handijitcom/domain-tax`'s one cal
 dispatches; **16-character number series** are bound to a node, which gives their numbers; a
 draft is made **final in one transaction** that posts to `@handijitcom/domain-party`'s ledger
 and hands the stock lines to the engine's hook; a final document is cancelled by reversal.
-Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/document-theme`'s look.
+A final sales invoice is written as **GİB's UBL-TR e-invoice file** (e-Fatura or e-Arşiv, by the
+buyer) for the user's integrator, and the e-document issued for it is recorded beside it.
+Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/document-theme`'s look;
+the invoice's says it is not the e-document.
 
 - No runtime dependency of its own: every import is a `@handijitcom` peer.
-- Three entries: pure (`.`, 16.0 kB gzip), SQLite (`/sqlite`, 35.0 kB) and React (`/react`,
+- Three entries: pure (`.`, 24.6 kB gzip), SQLite (`/sqlite`, 34.9 kB) and React (`/react`,
   4.0 kB); ESM and CommonJS with types for both.
-- 118 tests, 100 % statements, branches, functions and lines.
+- 206 tests, 100 % statements, branches, functions and lines; the e-invoice files are checked
+  against GİB's own schema and schematron.
 - Node 24+, Electron's main and utility processes, any evergreen browser for the pure and React
   entries.
 
@@ -33,6 +37,7 @@ Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/docum
 - [When to use it](#when-to-use-it)
 - [Concepts](#concepts)
 - [API reference](#api-reference)
+- [E-invoice file](#e-invoice-file)
 - [Tables](#tables)
 - [Refusals](#refusals)
 - [Migrating from @handijit/domain-commercial-document](#migrating-from-handijitdomain-commercial-document)
@@ -119,8 +124,9 @@ party.ledger.balance(accountId).balance; // 30_120
 Use it for every document a program issues or receives: quotes, orders, dispatches, invoices,
 returns and receipts. It holds no product, stock or cash table: products come through an **item
 source** (`items` option), stock moves in the engine's hook (`onEvent`), collections in
-`@handijitcom/domain-treasury`. It embeds no e-Fatura or e-Arşiv integration: every series
-numbers its documents itself.
+`@handijitcom/domain-treasury`. It connects to no e-Fatura or e-Arşiv service: every series
+numbers its documents itself, and `eInvoiceXml` writes a final sales invoice as a file the user
+uploads to his own integrator ([E-invoice file](#e-invoice-file)).
 
 ## Concepts
 
@@ -156,6 +162,7 @@ numbers its documents itself.
 | `progressFieldsOf`, `limitFieldOf`, `remainingOf`, `carriedShares`, `stockLinesOf`, `resolveState`, `compareRevisions` | The chain's rules and a document's state.                                                                                                                                                    |
 | `commercialDocumentPrintData`, `commercialDocumentTemplates`, `layoutOf`, `COMMERCIAL_DOCUMENT_TEMPLATE_KEYS`          | A document as a template's data, and the `invoice`, `offer`, `dispatch` and `receipt` templates to install in the program's doc-template store. Only the program's company is printed (D30). |
 | `CommercialDocumentError`, `isCommercialDocumentError`, `commercialDocumentError`, `COMMERCIAL_DOCUMENT_REFUSAL_CODES` | The refusals (see [Refusals](#refusals)).                                                                                                                                                    |
+| `eInvoiceXml(document, options)`, `eInvoiceIssues(document, options)`                                                  | A final sales invoice or return as GİB's UBL-TR e-invoice file, and what stops one ([E-invoice file](#e-invoice-file)).                                                                      |
 | `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`                                                            | Every Turkish sentence; a program's words over them.                                                                                                                                         |
 | `COMMERCIAL_DOCUMENT_RECORD_TYPES`                                                                                     | The polymorphic record types.                                                                                                                                                                |
 
@@ -167,17 +174,18 @@ numbers its documents itself.
 debt comes from its own records: ORTAK §17, a work order's invoice), `requiresApproval(document)`,
 `texts`, `onEvent`.
 
-| Group    | Operations                                                                                                                                                |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                      |
-| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                            |
-| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport` |
-| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                   |
-| Reads    | `get`, `list`, `events`, `types`                                                                                                                          |
-| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                     |
+| Group    | Operations                                                                                                                                                                   |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                         |
+| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                                               |
+| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport`, `recordEDocument` |
+| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                                      |
+| Reads    | `get`, `list`, `events`, `types`                                                                                                                                             |
+| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                        |
 
 The schema: `migrateCommercialDocumentSchema(db, { transaction? })` after `migratePartySchema`,
-one step (`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` 1), `COMMERCIAL_DOCUMENT_MODULE` for an engine's
+two steps (`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` 2: the second adds the recorded e-document's
+number and ETTN), `COMMERCIAL_DOCUMENT_MODULE` for an engine's
 chain, `COMMERCIAL_DOCUMENT_TABLES`, `COMMERCIAL_DOCUMENT_SCHEMA_SQL`.
 
 ### Screens (`@handijitcom/domain-commercial-document/react`)
@@ -189,19 +197,60 @@ user to their cell or to the host's header (`onHeaderIssue`), and ⌘S to submit
 `CommercialDocumentTextsProvider` and `useCommercialDocumentTexts`. Import
 `@handijitcom/domain-commercial-document/styles.css` after app-kit's.
 
+## E-invoice file
+
+`eInvoiceXml(document, { supplier, buyer, returned?, timeZone?, texts? })` writes a final sales
+invoice or sales return as GİB's UBL-TR 1.2 invoice (UBL 2.1): an unsigned UTF-8 XML file the user
+uploads to his own private integrator, who signs it and sends it to GİB. The package connects to
+neither.
+
+- **e-Fatura or e-Arşiv, by the buyer:** a customer registered in GİB's e-Fatura users list
+  (`buyer.eInvoice`, the user's mark on the customer) gets an e-Fatura (`TEMELFATURA`, or
+  `TICARIFATURA` when the document's `scenario` says so; a return never `TICARIFATURA`), anyone
+  else an e-Arşiv invoice (`EARSIVFATURA`). A final consumer who gives no TCKN is written with
+  `11111111111`, on an e-Arşiv invoice only (GİB's notice of 1 August 2018).
+- **The invoice type from the lines:** `SATIS`; `TEVKIFAT` with VAT withholding (each line's code
+  and share); `ISTISNA` with a code of GİB's exemption list (351 and 555 stay a sale); `IADE` for
+  a return, naming the invoices it gives back (`returned`).
+- **Number and ETTN:** the document's number (`ABC2026000000001`) and its id in capitals; the same
+  document always gives the same bytes.
+- **Totals** as "UBL-TR Ortak Elemanlar" §2.2.37 defines them: `LineExtensionAmount` the quantity ×
+  price total, `AllowanceTotalAmount` every discount (each line carries its own and its share of
+  the document discount), `TaxExclusiveAmount` the base, `TaxInclusiveAmount` with the taxes,
+  `PayableAmount` less the withheld VAT; two decimals.
+- **The parties:** the company's VKN (or a sole proprietor's TCKN with the owner's names), tax
+  office, district and province; the buyer from `buyer.party` (the customer's current card) or the
+  document's party.
+- **Not written** (an issue instead): prices with VAT inside, ÖTV, other taxes, stopaj, an
+  internet sale, a special base, a registered export, a withholding return, a buyer abroad, a
+  currency with more than two decimals.
+
+`eInvoiceIssues(document, options)` lists what stops a document, as Turkish sentences with the
+field to correct (a missing district or province, tax office, a person's names…); `eInvoiceXml`
+refuses such a document (`INVALID`, `details.reason` `E_INVOICE_INVALID`, `details.issues`). The
+schema requires one element in `ext:ExtensionContent`: the file carries the placeholder GİB's
+sample invoices carry, and the signer puts its signature there. The tests check every kind of
+file against GİB's schema (UBL-TR 1.2.1 package) and schematron (e-Fatura package, both checks
+`efatura` and `earchive`), vendored with their sources in `__tests__/fixtures/ubl-tr`.
+
+The service's `recordEDocument(id, { number, uuid })` records the e-document issued for a final
+sales invoice or return (on GİB's portal or through an integrator), so the two are matched:
+`eDocumentNumber` and `eDocumentUuid` come with the document and its list row, and the printed
+invoice names them.
+
 ## Tables
 
-| Table                                                     | Class        | What it holds                                 |
-| --------------------------------------------------------- | ------------ | --------------------------------------------- |
-| `commercialdocument_series`                               | main         | A number series bound to a node.              |
-| `commercialdocument_document`                             | document (B) | A document; final once `finalized_at` is set. |
-| `commercialdocument_line`                                 | document (B) | Its lines with their calculated amounts.      |
-| `commercialdocument_tax`                                  | ledger       | A final document's breakdown.                 |
-| `commercialdocument_link`                                 | ledger       | Conversions, returns, revisions, references.  |
-| `commercialdocument_event`                                | ledger       | What happened to a document afterwards.       |
-| `commercialdocument_vehicle`, `commercialdocument_driver` | main         | A dispatch's vehicle and driver cards.        |
-| `commercialdocument_line_progress`                        | derived      | Delivered, invoiced and returned quantities.  |
-| `commercialdocument_schema`                               | auxiliary    | The module's schema version.                  |
+| Table                                                     | Class        | What it holds                                                                                                 |
+| --------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `commercialdocument_series`                               | main         | A number series bound to a node.                                                                              |
+| `commercialdocument_document`                             | document (B) | A document; final once `finalized_at` is set; the recorded e-document's number and ETTN are its bond columns. |
+| `commercialdocument_line`                                 | document (B) | Its lines with their calculated amounts.                                                                      |
+| `commercialdocument_tax`                                  | ledger       | A final document's breakdown.                                                                                 |
+| `commercialdocument_link`                                 | ledger       | Conversions, returns, revisions, references.                                                                  |
+| `commercialdocument_event`                                | ledger       | What happened to a document afterwards.                                                                       |
+| `commercialdocument_vehicle`, `commercialdocument_driver` | main         | A dispatch's vehicle and driver cards.                                                                        |
+| `commercialdocument_line_progress`                        | derived      | Delivered, invoiced and returned quantities.                                                                  |
+| `commercialdocument_schema`                               | auxiliary    | The module's schema version.                                                                                  |
 
 ## Refusals
 
@@ -240,8 +289,8 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
-| `build/index.mjs`  | 16.01 kB | 17.70 kB |
-| `build/sqlite.mjs` | 35.03 kB | 38.60 kB |
+| `build/index.mjs`  | 24.62 kB | 27.10 kB |
+| `build/sqlite.mjs` | 34.87 kB | 38.60 kB |
 | `build/react.mjs`  | 3.95 kB  | 4.40 kB  |
 | `build/styles.css` | 0.28 kB  | 0.40 kB  |
 

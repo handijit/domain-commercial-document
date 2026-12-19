@@ -514,6 +514,13 @@ type CommercialDocument = {
   /** When the receiver rejected the document (e-document commercial rejection), and why. */
   readonly rejectedAt: string | null;
   readonly rejectReason: string | null;
+  /**
+   * The number of the e-Fatura or e-Arşiv invoice issued for this document (on GİB's portal or
+   * through an integrator), as the user recorded it (`recordEDocument`), or null.
+   */
+  readonly eDocumentNumber: string | null;
+  /** The ETTN (UUID) of that e-document, in capitals, or null. */
+  readonly eDocumentUuid: string | null;
 };
 /** A row of the document list. */
 type DocumentSummary = Omit<CommercialDocument, "lines" | "taxes">;

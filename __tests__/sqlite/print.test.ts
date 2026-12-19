@@ -98,6 +98,25 @@ describe("printed through @handijitcom/doc-template", () => {
     expect(page.html).toContain("Han Ticaret");
     expect(page.html).toContain("Yalnız");
     expect(page.html).not.toContain("TASLAK");
+    // The printout says it is not the e-document, and names it once it is recorded.
+    expect(page.html).toContain(
+      "Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez."
+    );
+    expect(page.html).not.toContain("e-Belge no");
+    const recorded = service.recordEDocument(invoice.id, {
+      number: "GIB2026000000007",
+      uuid: "F47AC10B-58CC-4372-A567-0E02B2C3D479",
+    });
+    expect(
+      commercialDocumentPrintData(recorded, { company }).facts
+    ).toMatchObject({
+      eDocumentNumber: "GIB2026000000007",
+      eDocumentUuid: "F47AC10B-58CC-4372-A567-0E02B2C3D479",
+    });
+    const named = render(recorded);
+    expect(named.missing).toEqual([]);
+    expect(named.html).toContain("GIB2026000000007");
+    expect(named.html).toContain("F47AC10B-58CC-4372-A567-0E02B2C3D479");
     const cancelled = service.cancel(invoice.id, {
       reason: "Hatalı",
       date: "2026-11-11",
@@ -130,6 +149,8 @@ describe("printed through @handijitcom/doc-template", () => {
     const dispatchData = commercialDocumentPrintData(dispatch, { company });
     expect(dispatchData.partyAddress).toBe("Cumhuriyet Cad. 5, Konak, İzmir");
     expect(render(dispatch).html).toContain("35 B 1000");
+    // Only an invoice's layout carries the e-document notice.
+    expect(render(dispatch).html).not.toContain("e-Arşiv fatura değildir");
     const receipt = service.createDraft({
       type: "receipt",
       date: "2026-11-10",

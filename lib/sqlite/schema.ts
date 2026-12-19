@@ -324,9 +324,22 @@ CREATE TABLE commercialdocument_line_progress (
 );
 `;
 
+/**
+ * Step 2: the e-document issued for a final invoice (on GİB's portal or through an integrator),
+ * recorded by the user so the program's invoice is matched to it: its 16-character number and
+ * its ETTN. Bond columns of the document: written after it is final, never by a draft.
+ */
+const E_DOCUMENT_STEP = `
+ALTER TABLE commercialdocument_document ADD COLUMN edocument_number TEXT
+  CHECK (edocument_number IS NULL OR length(edocument_number) = 16);
+ALTER TABLE commercialdocument_document ADD COLUMN edocument_uuid TEXT
+  CHECK (edocument_uuid IS NULL OR length(edocument_uuid) = 36);
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
+  E_DOCUMENT_STEP,
 ]);
 
 /** The version this package's service expects. */

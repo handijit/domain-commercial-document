@@ -6,6 +6,32 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-20
+
+### Added
+
+- `eInvoiceXml(document, options)`: a final sales invoice or sales return as GİB's UBL-TR 1.2
+  invoice, an unsigned XML file for the user's own integrator. An e-Fatura (`TEMELFATURA`, or
+  `TICARIFATURA` when the document's scenario says so) to a buyer registered in GİB's e-Fatura
+  users list, an e-Arşiv invoice (`EARSIVFATURA`) to anyone else; `SATIS`, `TEVKIFAT`, `ISTISNA`
+  and `IADE` invoices; the document's number, its id as the ETTN, the same bytes for the same
+  document. Checked in the tests against GİB's schema and schematron, vendored with their sources.
+- `eInvoiceIssues(document, options)`: what stops a document from being written, as Turkish
+  sentences with the field to correct; `texts.eInvoice`, the refusal `E_INVOICE_INVALID`.
+- The service's `recordEDocument(id, { number, uuid })`: the e-Fatura or e-Arşiv invoice issued
+  for a final sales invoice or return, recorded to match the two; `eDocumentNumber` and
+  `eDocumentUuid` on the document and its list row; the refusal `E_DOCUMENT_NOT_ALLOWED`.
+- Schema step 2: the bond columns `edocument_number` and `edocument_uuid` of
+  `commercialdocument_document` (`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` 2).
+- The invoice layout says first that the printout is not an e-Fatura or e-Arşiv invoice and does
+  not replace one, and names the recorded e-document (`print.labels.eDocument`, `notEDocument`,
+  `eDocumentNumber`, `eDocumentUuid`; print data `facts.eDocumentNumber`, `facts.eDocumentUuid`).
+
+### Changed
+
+- Tested with `@handijitcom/tr-codes` 1.1 and `@handijitcom/domain-tax` 1.1; the pure entry's
+  gzip budget follows the e-invoice code.
+
 ## [2.0.0] - 2026-12-19
 
 ### Removed

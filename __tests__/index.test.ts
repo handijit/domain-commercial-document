@@ -23,6 +23,8 @@ const PURE_EXPORTS = [
   "compareRevisions",
   "createTypeRegistry",
   "defineDocumentType",
+  "eInvoiceIssues",
+  "eInvoiceXml",
   "effectiveOption",
   "formatDocumentNumber",
   "isCommercialDocumentError",

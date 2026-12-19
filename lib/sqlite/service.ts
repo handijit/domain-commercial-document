@@ -37,6 +37,8 @@ import { createDriverApi, createVehicleApi } from "./cards";
 import type { DriverApi, VehicleApi } from "./cards";
 import { createContext } from "./context";
 import type { CommercialDocumentServiceOptions } from "./context";
+import { recordEDocument } from "./e-document";
+import type { EDocumentInput } from "./e-document";
 import {
   createDraft,
   issuesOf,
@@ -211,6 +213,14 @@ type CommercialDocumentService = {
   ) => CommercialDocument;
   /** A document's event ledger, oldest first. */
   readonly events: (id: string) => DocumentEventRecord[];
+  /**
+   * Records the e-Fatura or e-Arşiv invoice a final sales invoice or return was issued as (its
+   * 16-character number and its ETTN, a blank one cleared), so the two are matched.
+   */
+  readonly recordEDocument: (
+    id: string,
+    input: EDocumentInput
+  ) => CommercialDocument;
 };
 
 /**
@@ -283,6 +293,7 @@ const createCommercialDocumentService = (
     excludeFromExport: (id, reason = null) =>
       excludeFromExport(ctx, id, reason),
     events: (id) => eventsOf(ctx, id),
+    recordEDocument: (id, input) => recordEDocument(ctx, id, input),
   };
 };
 

@@ -1,7 +1,7 @@
 // The pure entry: the document types, the 16-character numbers, the calculation (every amount
 // from `@handijitcom/domain-tax`'s one `calculateDocument`), the validation, the chain's rules, the
-// state of a document, revision comparison, the refusals, the texts and the printed layouts for
-// `@handijitcom/doc-template`. It holds no tables and no Node module, so it loads in Electron's
+// state of a document, revision comparison, the e-invoice file (GİB's UBL-TR), the refusals, the
+// texts and the printed layouts for `@handijitcom/doc-template`. It holds no tables and no Node module, so it loads in Electron's
 // main process, the data process, a renderer and a worker alike. This file holds no logic.
 export {
   calculateCommercialDocument,
@@ -26,6 +26,7 @@ export {
 export type { ProgressField, StateFacts, StockPlanLine } from "./shared/chain";
 export { compareRevisions } from "./shared/compare";
 export type { ComparedLine } from "./shared/compare";
+export { eInvoiceIssues, eInvoiceXml } from "./shared/e-invoice/e-invoice";
 export {
   COMMERCIAL_DOCUMENT_REFUSAL_CODES,
   CommercialDocumentError,
@@ -71,6 +72,17 @@ export {
   defineDocumentType,
 } from "./shared/types";
 export type { DocumentTypeRegistry } from "./shared/types";
+export type {
+  EInvoiceBuyer,
+  EInvoiceFile,
+  EInvoiceIssue,
+  EInvoiceIssueCode,
+  EInvoiceOptions,
+  EInvoiceProfile,
+  EInvoiceReturned,
+  EInvoiceSupplier,
+  EInvoiceType,
+} from "./types/e-invoice";
 export type {
   CommercialDocumentEvent,
   CommercialDocumentEventType,

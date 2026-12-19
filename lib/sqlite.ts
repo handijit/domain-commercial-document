@@ -1,4 +1,4 @@
-// The SQLite entry: the module's table declarations and one-step migration (a step of the host's
+// The SQLite entry: the module's table declarations and migration steps (steps of the host's
 // chain, on @handijitcom/data's module migration) and the document service over the host's data
 // context: drafts, approval, finalization that posts to @handijitcom/domain-party's ledger and
 // hands the stock lines to the engine's hook, cancellation by reversal, the chain, the series and
@@ -6,6 +6,7 @@
 export type { CardApi, CardQuery, DriverApi, VehicleApi } from "./sqlite/cards";
 export type { ConvertOptions, UninvoicedQuery } from "./sqlite/chain";
 export type { CommercialDocumentServiceOptions } from "./sqlite/context";
+export type { EDocumentInput } from "./sqlite/e-document";
 export type { UndeliveredInput, UndeliveredQuery } from "./sqlite/events";
 export {
   COMMERCIAL_DOCUMENT_MODULE,

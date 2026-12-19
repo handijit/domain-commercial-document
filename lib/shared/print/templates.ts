@@ -100,6 +100,12 @@ ${field(l.address, "{{partyAddress}}", " hd-field--2")}
 </tbody>
 </table>
 {{/if}}`;
+  // Every invoice layout says first that the printout is not the e-document (an e-Fatura or
+  // e-Arşiv invoice is issued on GİB's portal or through an integrator), with the e-document's
+  // number and ETTN once the user recorded them.
+  const notEDocument = `<div class="hd-boxes">
+${field(l.eDocument, `${text(l.notEDocument)}{{#if facts.eDocumentNumber}}<br>${text(l.eDocumentNumber)}: <span class="hd-mono">{{facts.eDocumentNumber}}</span>{{/if}}{{#if facts.eDocumentUuid}}<br>${text(l.eDocumentUuid)}: <span class="hd-mono">{{facts.eDocumentUuid}}</span>{{/if}}`, " hd-field--4 hd-field--accent")}
+</div>`;
   const signs = `<div class="hd-signs"><div><span class="hd-sign__title">${text(l.deliveredBy)}</span></div><div><span class="hd-sign__title">${text(l.receivedBy)}</span></div></div>`;
   const definition = (
     layout: CommercialDocumentLayout,
@@ -118,7 +124,7 @@ ${field(l.address, "{{partyAddress}}", " hd-field--2")}
       "invoice",
       typeName("sales_invoice"),
       "invoice",
-      `${pricedLines}\n${totals}`
+      `${notEDocument}\n${pricedLines}\n${totals}`
     ),
     offer: definition(
       "offer",

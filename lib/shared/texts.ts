@@ -74,6 +74,57 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "Seri numarası sayısı satırın miktarıyla aynı olmalı (her birime bir seri numarası).",
     SERIAL_DUPLICATE: "Aynı seri numarası belgede birden çok kez yazılmış.",
   } satisfies Record<DocumentIssueCode, string>,
+  /** What stops a final invoice from being written as an e-invoice file (`eInvoiceIssues`). */
+  eInvoice: {
+    NOT_FINAL: "Yalnız kesinleşmiş fatura e-belge dosyası olarak kaydedilir.",
+    CANCELLED:
+      "İptal edilmiş ya da alıcının reddettiği fatura e-belge dosyası olarak kaydedilmez.",
+    NOT_SALES_INVOICE:
+      "Yalnız satış faturası ve satış iade faturası e-belge dosyası olarak kaydedilir.",
+    PRICES_INCLUDE_VAT:
+      "Fiyatları KDV dahil girilmiş fatura e-belge dosyası olarak kaydedilmez.",
+    INTERNET_SALE:
+      "İnternet satışı bilgisi olan fatura e-belge dosyası olarak kaydedilmez.",
+    CURRENCY_DIGITS:
+      "{currency} tutarları ikiden çok ondalıkla yazılır; GİB tutarları en çok iki ondalıkla alır.",
+    RATE_REQUIRED: "Döviz faturasında kur gerekir.",
+    TAX_NOT_SUPPORTED:
+      "{tax} içeren fatura e-belge dosyası olarak kaydedilmez.",
+    INVOICE_TYPE_NOT_SUPPORTED:
+      "{type} tipindeki fatura e-belge dosyası olarak kaydedilmez.",
+    EXEMPTION_NOT_SUPPORTED:
+      "{code} kodlu istisna içeren fatura e-belge dosyası olarak kaydedilmez.",
+    INVOICE_TYPE_MIXED:
+      "Tevkifatlı ve istisnalı satırlar aynı faturada olmaz; bunları ayrı faturalarla kesin.",
+    INVOICE_TYPE_MISMATCH:
+      "Faturanın tipi ({given}) satırlarına uymuyor; satırlara göre tipi {expected}.",
+    RETURNED_REQUIRED:
+      "İade faturasında iade edilen faturanın numarası ve tarihi gerekir.",
+    RETURNED_INVALID:
+      "İade edilen faturanın numarası ABC2026000000001 biçiminde 16 karakter, tarihi geçerli bir gün olmalı.",
+    SUPPLIER_TAX_NUMBER:
+      "Firmanın vergi numarası (10 haneli VKN ya da 11 haneli T.C. kimlik no) eksik ya da hatalı.",
+    SUPPLIER_NAME: "Firmanın unvanı eksik.",
+    SUPPLIER_TAX_OFFICE: "Firmanın vergi dairesi eksik.",
+    SUPPLIER_ADDRESS: "Firmanın adresinde ilçe ya da il eksik.",
+    SUPPLIER_PERSON:
+      "T.C. kimlik numarasıyla fatura kesen firmada sahibinin adı ve soyadı gerekir.",
+    BUYER_NAME: "Müşterinin adı ya da unvanı eksik.",
+    BUYER_TAX_NUMBER:
+      "Müşterinin vergi numarası (10 haneli VKN ya da 11 haneli T.C. kimlik no) eksik ya da hatalı.",
+    BUYER_PERSON:
+      "T.C. kimlik numaralı müşteride ad ve soyad ayrı ayrı gerekir.",
+    BUYER_ADDRESS: "Müşterinin adresinde ilçe ya da il eksik.",
+    BUYER_FOREIGN:
+      "Yurt dışındaki müşterinin faturası e-belge dosyası olarak kaydedilmez.",
+    LINE_UNIT: "Satırın birimi yok.",
+    /** A line's issue: "2. satır: …". */
+    lineIssue: "{line}. satır: {message}",
+    /** The tax kinds the export does not write. */
+    otv: "ÖTV",
+    otherTax: "Başka vergi",
+    stopaj: "Stopaj",
+  },
   errors: {
     INVALID_INPUT: "Girilen bilgilerde düzeltilecek alanlar var.",
     NOT_FOUND: "Belge bulunamadı.",
@@ -152,6 +203,10 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     VEHICLE_PLATE_TAKEN: "{plate} plakalı başka bir araç var.",
     DRIVER_NOT_FOUND: "Şoför bulunamadı.",
     DRIVER_TCKN_TAKEN: "Bu T.C. kimlik numarasıyla başka bir şoför var.",
+    E_INVOICE_INVALID:
+      "Fatura e-belge dosyası olarak kaydedilemez: {count} sorun var. İlk sorun: {first}",
+    E_DOCUMENT_NOT_ALLOWED:
+      "e-Belge bilgisi yalnız satış faturasına ve satış iade faturasına yazılır.",
   },
   print: {
     /** The subtitle under the document's name: its number. */
@@ -197,6 +252,11 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       total: "Toplam",
       deliveredBy: "Teslim eden",
       receivedBy: "Teslim alan",
+      eDocument: "e-Belge",
+      notEDocument:
+        "Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.",
+      eDocumentNumber: "e-Belge no",
+      eDocumentUuid: "ETTN",
     },
     /** The breakdown's rows by kind. */
     taxes: {
@@ -272,6 +332,10 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     holdReason: "Bekletme nedeni tanınmıyor.",
     issues: "Düzeltilecek en az bir alan yazın.",
     quantity: "Miktar sıfırdan büyük olmalı.",
+    eDocumentNumber:
+      "e-Belge numarası ABC2026000000001 biçiminde 16 karakter olmalı.",
+    eDocumentUuid:
+      "ETTN 8-4-4-4-12 biçiminde 36 karakter olmalı (F47AC10B-58CC-4372-A567-0E02B2C3D479 gibi).",
   },
 };
 

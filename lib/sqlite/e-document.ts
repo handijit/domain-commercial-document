@@ -1,0 +1,62 @@
+import { isDocumentNumber } from "@handijitcom/domain-commercial-document";
+import type { CommercialDocument } from "@handijitcom/domain-commercial-document";
+
+import { finalRow } from "./chain";
+import type { Context } from "./context";
+import { getDocument } from "./read";
+
+// The e-document a final sales invoice was issued as (an e-Fatura or e-Arşiv invoice on GİB's
+// portal or through an integrator), recorded by the user so the program's invoice and the
+// e-document are matched: its number and its ETTN, written on the document's bond columns.
+
+/** GİB's ETTN: a UUID written 8-4-4-4-12 (`UUIDCheck` of GİB's schematron). */
+const UUID = /^[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}$/;
+
+/** What `recordEDocument` takes: the e-document's number and ETTN; null (or blank) clears one. */
+type EDocumentInput = {
+  readonly number: string | null;
+  readonly uuid: string | null;
+};
+
+/** A typed value without spaces, in capitals; null when none is written. */
+const cleaned = (value: string | null): string | null => {
+  const text = (value ?? "").replace(/\s+/g, "").toUpperCase();
+  return text === "" ? null : text;
+};
+
+/**
+ * Records the e-document of a final sales invoice or sales return (not cancelled or rejected):
+ * its 16-character number (`ABC2026000000001`) and its ETTN. A blank value clears one; the same
+ * values again change nothing.
+ */
+const recordEDocument = (
+  ctx: Context,
+  id: string,
+  input: EDocumentInput
+): CommercialDocument =>
+  ctx.data.transaction(() => {
+    const row = finalRow(ctx, id);
+    const type = ctx.type(row.type);
+    if (
+      type.direction !== "sales" ||
+      (type.role !== "invoice" && type.role !== "return")
+    )
+      ctx.fail("E_DOCUMENT_NOT_ALLOWED");
+    const number = cleaned(input.number);
+    const uuid = cleaned(input.uuid);
+    const fields = [
+      ...(number === null || isDocumentNumber(number)
+        ? []
+        : [{ field: "number", message: ctx.texts.validation.eDocumentNumber }]),
+      ...(uuid === null || UUID.test(uuid)
+        ? []
+        : [{ field: "uuid", message: ctx.texts.validation.eDocumentUuid }]),
+    ];
+    if (fields.length > 0) ctx.fail("INVALID_INPUT", {}, fields);
+    ctx.stores.document.link(id, "edocument_number", number);
+    ctx.stores.document.link(id, "edocument_uuid", uuid);
+    return getDocument(ctx, id) as CommercialDocument;
+  });
+
+export { recordEDocument };
+export type { EDocumentInput };

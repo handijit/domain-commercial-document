@@ -159,6 +159,10 @@ const documentTable = {
     options_json: { type: "json", nullable: true },
     selected_option: { type: "text", nullable: true },
     lines_version: { type: "integer" },
+    // The e-document issued for a final invoice, as the user recorded it (`recordEDocument`):
+    // bond columns, the only ones written after the document is final.
+    edocument_number: { type: "text", nullable: true, link: true },
+    edocument_uuid: { type: "text", nullable: true, link: true },
   },
   search: [
     "number",

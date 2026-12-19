@@ -88,6 +88,9 @@ type CommercialDocumentPrintData = {
     readonly withheld: boolean;
     /** A draft's or a cancelled document's stamp; null when final. */
     readonly stamp: string | null;
+    /** The recorded e-document's number and ETTN (`recordEDocument`), or null. */
+    readonly eDocumentNumber: string | null;
+    readonly eDocumentUuid: string | null;
   };
   readonly party: Party | null;
   /** The party's address in one line (address, district, city). */
@@ -205,6 +208,8 @@ const commercialDocumentPrintData = (
       note: document.note,
       withheld: document.totals.payable !== document.totals.grandTotal,
       stamp,
+      eDocumentNumber: document.eDocumentNumber,
+      eDocumentUuid: document.eDocumentUuid,
     },
     party,
     partyAddress:

@@ -117,6 +117,8 @@ type DocumentRow = {
   options_json: string | null;
   selected_option: string | null;
   lines_version: number;
+  edocument_number: string | null;
+  edocument_uuid: string | null;
 };
 
 type LineRow = {
