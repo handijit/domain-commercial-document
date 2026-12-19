@@ -59,7 +59,7 @@ type PrintTax = {
 
 /** What the templates read (`commercialDocumentTemplates`); a program's own template too. */
 type CommercialDocumentPrintData = {
-  /** For the theme's letterhead (`{{> letterhead}}`): the program's own company only (D30). */
+  /** For the theme's letterhead (`{{> letterhead}}`): the program's own company only (ORTAK §15). */
   readonly company: DocumentCompany;
   /** For the letterhead: the type's name, and the number with a draft's or a void stamp. */
   readonly document: { readonly title: string; readonly subtitle: string };
@@ -106,7 +106,7 @@ type CommercialDocumentPrintData = {
 
 /** What `commercialDocumentPrintData` takes besides the document. */
 type PrintDataOptions = {
-  /** The program's own company (`data_company`), for the letterhead and the footer (D30). */
+  /** The program's own company (`data_company`), for the letterhead and the footer. */
   readonly company: DocumentCompany;
   /** The program's words (`mergeCommercialDocumentTexts`); default the Turkish ones. */
   readonly texts?: CommercialDocumentTexts;

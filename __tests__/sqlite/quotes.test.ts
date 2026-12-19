@@ -19,7 +19,7 @@ const fieldsOf = (run: () => unknown): string[] => {
   throw new Error("expected a refusal");
 };
 
-// The service engine's quote (E5, K4, K9): options with their own lines, lines outside the price, the decision and its reason, the discussed option, the
+// The service engine's quote (E5): options with their own lines, lines outside the price, the decision and its reason, the discussed option, the
 // accepted option's lines on the order.
 
 /** A PVC quote of two options: shared fitting, a glazing per option. */

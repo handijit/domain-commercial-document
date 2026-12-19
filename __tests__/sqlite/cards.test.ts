@@ -4,7 +4,7 @@ import { MISSING, setup, refusal } from "../support/world";
 
 const code = refusal;
 
-// The vehicle and driver cards of a dispatch (bookkeeping §3.3, K10: e-İrsaliye in two engines).
+// The vehicle and driver cards of a dispatch (bookkeeping §3.3; two engines send e-İrsaliye).
 
 describe("vehicle cards", () => {
   test("a plate is written one way and is unique among live cards, however it is spaced", () => {

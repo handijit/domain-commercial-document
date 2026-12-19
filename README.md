@@ -234,7 +234,7 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 | record types `belge.document`, `belge.line`, `belge.series`                                                          | `commercialdocument.document`, `.line`, `.series`                                                                                       |
 | `./print` entry: `renderBelge`, `BELGE_TEMPLATES`, `belgePrintData`                                                  | pure entry: `commercialDocumentTemplates` (doc-template `TemplateDefinition`s), `commercialDocumentPrintData`; render with doc-template |
 | `BelgeEditor`, `LineGrid`, `NumberCell`, `TaxBreakdown`, `useBelgeEditor`, `focusCell`                               | `CommercialDocumentEditor` on app-kit's `DocumentEditor`, `useDocumentEditor`, `documentTotals`                                         |
-| line `measure`, line `section`; `setStage`, `stage`, `list({ stage })`                                               | removed (service engine Ek A)                                                                                                           |
+| line `measure`, line `section`; `setStage`, `stage`, `list({ stage })`                                               | removed (not in the service engine's scope)                                                                                             |
 
 ## Bundle size
 

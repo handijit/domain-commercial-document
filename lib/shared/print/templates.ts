@@ -43,7 +43,7 @@ const text = (value: string): string =>
 /**
  * The layouts of the commercial documents for `@handijitcom/doc-template` (A4, the theme's
  * letterhead, field boxes, line table, totals block, signature boxes and footer; no look of
- * their own, D29): install them in the program's template store and render a document's
+ * their own): install them in the program's template store and render a document's
  * `commercialDocumentPrintData` with the one `layoutOf` its role names. The headings are the
  * texts' (`COMMERCIAL_DOCUMENT_TEXTS.print.labels` by default); a user may change an installed
  * template like any other.

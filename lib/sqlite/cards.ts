@@ -8,7 +8,7 @@ import type { Context } from "./context";
 import type { CommercialDocumentRefusal } from "@handijitcom/domain-commercial-document";
 
 // The vehicle and driver cards of a dispatch (e-İrsaliye: the plate it is driven under and the
-// driver's name and TCKN), kept here because two engines send dispatches (bookkeeping §11 K10).
+// driver's name and TCKN), kept here because two engines send dispatches.
 // A dispatch's shipment copies the plate and the driver as they were (`sevk_bilgisi`).
 
 /** What a card list takes: folded words matched at the start of the card's words, a page. */
