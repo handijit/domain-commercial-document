@@ -99,12 +99,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "{prefix} serisiyle numaralanmış belgeler var; seri silinemez, kullanımdan kaldırılabilir.",
     NODE_PREFIX_MISMATCH:
       "Bu bilgisayarın numara öneki {nodePrefix}; serinin öneki onunla başlamalı.",
-    NUMBER_INVALID:
-      "Belge numarası 16 karakter olmalı: serinin öneki ({prefix}), 4 haneli yıl ({year}), 9 haneli sıra.",
     NUMBER_TAKEN: "{number} numaralı başka bir belge var.",
-    NUMBER_ALREADY_ASSIGNED: "Belgenin numarası zaten verilmiş: {number}.",
-    NOT_INTEGRATOR_SERIES:
-      "Bu belgenin numarasını kendi serisi veriyor; entegratör numarası yazılamaz.",
     SERIES_NOT_USED:
       "{type} numarasını kendi sahibi verir (makbuz: kasa modülünün makbuz numarası); bu tür için seri açılmaz.",
     NUMBER_REQUIRED:
@@ -262,7 +257,6 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     prefix: "Seri öneki 3 büyük harf ya da rakam olmalı (örnek: ABC).",
     tooManyDiscounts: "Bir satıra en fazla 3 iskonto oranı girilir.",
     recordRef: 'Kayıt türü "paket.varlık" biçiminde olmalı.',
-    numbering: 'Numaralandırma "local" ya da "integrator" olmalı.',
     reason: "Bir gerekçe yazın.",
     serial: "Seri numaraları boş olmayan metinlerden oluşmalı.",
     plate: "Plakayı 34 ABC 123 biçiminde girin.",

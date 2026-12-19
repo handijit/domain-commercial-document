@@ -60,7 +60,6 @@ import {
 import type { UndeliveredInput, UndeliveredQuery } from "./events";
 import {
   addReference,
-  assignNumber,
   cancel,
   finalize,
   reject,
@@ -143,8 +142,6 @@ type CommercialDocumentService = {
     reason?: string | null,
     option?: string | null
   ) => CommercialDocument;
-  /** Writes the integrator's number on a final document of an integrator series. */
-  readonly assignNumber: (id: string, number: string) => CommercialDocument;
   /** Links two final documents for reference. */
   readonly addReference: (sourceId: string, targetId: string) => void;
   readonly get: (id: string) => CommercialDocument | null;
@@ -262,7 +259,6 @@ const createCommercialDocumentService = (
     reopen: (id) => setClosed(ctx, id, false, null),
     setOutcome: (id, outcome, reason = null, option = null) =>
       setOutcome(ctx, id, outcome, reason, option),
-    assignNumber: (id, number) => assignNumber(ctx, id, number),
     addReference: (sourceId, targetId) => {
       addReference(ctx, sourceId, targetId);
     },

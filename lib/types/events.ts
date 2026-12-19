@@ -58,10 +58,6 @@ type CommercialDocumentEvent =
       }[];
     }
   | {
-      readonly type: "commercialdocument.numbered";
-      readonly document: CommercialDocument;
-    }
-  | {
       readonly type: "commercialdocument.decided";
       readonly document: CommercialDocument;
       readonly outcome: QuoteDecision;

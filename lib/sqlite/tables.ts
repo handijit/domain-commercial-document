@@ -8,7 +8,7 @@ const PREFIX = "commercialdocument_";
 // `search`. The store, the sync, the export archive and the contract gate read these
 // declarations; `COMMERCIAL_DOCUMENT_SCHEMA_SQL` makes the same tables. A draft document and its lines are
 // `document` rows, final once `finalized_at` is set; what happens to a final document later (its
-// breakdown, its links, its cancellation, a closing, the integrator's number) is added to
+// breakdown, its links, its cancellation, a closing) is added to
 // ledgers, never written on it. An account reference is `@handijitcom/domain-party`'s, in the
 // dependency's direction; a warehouse, an item and an origin are polymorphic (§3.2).
 
@@ -26,7 +26,6 @@ const series = defineTable({
     prefix: { type: "text", businessKey: true, specName: "on_ek" },
     name: { type: "text", specName: "ad" },
     document_type: { type: "text", specName: "belge_turu" },
-    numbering: { type: "text", specName: "numaralandirma" },
     edocument_type: { type: "text", nullable: true, specName: "ebelge_turu" },
     channel: { type: "text", nullable: true, specName: "kanal" },
     scope_id: { type: "text", nullable: true, specName: "birim_id" },
@@ -341,7 +340,6 @@ const event = defineTable({
   columns: {
     document_id: { type: "id", references: "commercialdocument_document" },
     kind: { type: "text" },
-    number: { type: "text", nullable: true },
     reason: { type: "text", nullable: true, specName: "gerekce" },
     date: { type: "date", nullable: true },
     created_by: { type: "text", nullable: true },
@@ -356,7 +354,7 @@ const event = defineTable({
     event_key: { type: "text", nullable: true },
   },
   description:
-    "What happened to a document: cancelled, closed, reopened, a quote's decision, superseded, the integrator's number, rejected by its receiver, a dispatch line not delivered, sent, followed up, a draft held, released or given back to its preparer, taken out of the accounting export.",
+    "What happened to a document: cancelled, closed, reopened, a quote's decision, superseded, rejected by its receiver, a dispatch line not delivered, sent, followed up, a draft held, released or given back to its preparer, taken out of the accounting export.",
 });
 
 const vehicle = defineTable({

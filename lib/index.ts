@@ -109,7 +109,6 @@ export type {
   LineProgress,
   LinkKind,
   NumberedBy,
-  Numbering,
   Party,
   PartyInput,
   QuoteDecision,

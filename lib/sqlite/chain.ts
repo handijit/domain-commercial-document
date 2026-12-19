@@ -23,7 +23,6 @@ import {
   isCancelled,
   isRejected,
   LIVE_FINAL,
-  numberSql,
   progressOf,
   readDocument,
   undeliveredOf,
@@ -170,9 +169,7 @@ const finalRow = (ctx: Context, id: string): DocumentRow => {
  */
 const checkOpenSource = (ctx: Context, row: DocumentRow): void => {
   const current = readDocument(ctx, row, { withLines: false });
-  // A document of an integrator series may still wait for its number: its type names it.
-  const name =
-    current.number ?? ctx.texts.types[row.type] ?? ctx.type(row.type).label;
+  const name = current.number as string;
   if (current.outcome === "superseded" || current.outcome === "rejected")
     ctx.fail("QUOTE_NOT_CURRENT", {
       document: name,
@@ -420,7 +417,7 @@ const uninvoicedDispatches = (
   const rows = ctx.all<DocumentRow>(
     `SELECT d.* FROM commercialdocument_document d
       WHERE d.type IN (${dispatchTypes.map(() => "?").join(", ")}) AND ${LIVE_FINAL}
-      ORDER BY d.date, ${numberSql("d")}`,
+      ORDER BY d.date, d.number`,
     ...dispatchTypes
   );
   return rows.flatMap((row) => {

@@ -7,13 +7,11 @@ import {
   MAX_RUNNING_NUMBER,
 } from "@handijitcom/domain-commercial-document";
 import type {
-  Numbering,
   Series,
   SeriesInput,
 } from "@handijitcom/domain-commercial-document";
 
 import type { Context } from "./context";
-import { numberSql } from "./read";
 import type { SeriesRow } from "./rows";
 import { toSeries } from "./rows";
 
@@ -22,11 +20,6 @@ import { toSeries } from "./rows";
 // made it (data contract §11.5): only that node gives its numbers, so two branches never give
 // the same one; the node's number prefix, when it has one, starts the series' prefix.
 
-const NUMBERINGS: ReadonlySet<string> = new Set<Numbering>([
-  "local",
-  "integrator",
-]);
-
 /** A live series by id, refused when there is none. */
 const findSeries = (ctx: Context, id: string): SeriesRow =>
   ctx.get<SeriesRow>(
@@ -34,10 +27,7 @@ const findSeries = (ctx: Context, id: string): SeriesRow =>
     id
   ) ?? ctx.fail("SERIES_NOT_FOUND");
 
-/**
- * The highest running number given with a series' prefix in a year (0 for none): its own and
- * the integrator's written with it (`assignNumber`), never given again when it numbers locally.
- */
+/** The highest running number given with a series' prefix in a year (0 for none). */
 const highestGiven = (
   ctx: Context,
   series: SeriesRow,
@@ -45,11 +35,9 @@ const highestGiven = (
 ): number => {
   const pattern = `${series.prefix}${String(year)}%`;
   const { number } = ctx.get<{ number: string | null }>(
-    `SELECT MAX(number) AS number FROM (SELECT number FROM commercialdocument_document WHERE series_id = ?
-      AND number LIKE ? AND revision_no = 0 UNION ALL SELECT number FROM commercialdocument_event
-      WHERE kind = 'number_assigned' AND number LIKE ?)`,
+    `SELECT MAX(number) AS number FROM commercialdocument_document WHERE series_id = ?
+      AND number LIKE ? AND revision_no = 0`,
     series.id,
-    pattern,
     pattern
   ) as { number: string | null };
   return number === null ? 0 : Number(number.slice(7));
@@ -72,8 +60,6 @@ const checkSeries = (
     fields.push({ field: "prefix", message: validation.prefix });
   if (input.name !== undefined && input.name.trim() === "")
     fields.push({ field: "name", message: validation.required });
-  if (input.numbering !== undefined && !NUMBERINGS.has(input.numbering))
-    fields.push({ field: "numbering", message: validation.numbering });
   if (fields.length > 0) ctx.fail("INVALID_INPUT", {}, fields);
   const type =
     input.documentType === undefined ? null : ctx.type(input.documentType);
@@ -113,7 +99,6 @@ const valuesOf = (input: Partial<SeriesInput>): Record<string, unknown> => ({
   ...(input.documentType === undefined
     ? {}
     : { document_type: input.documentType }),
-  ...(input.numbering === undefined ? {} : { numbering: input.numbering }),
   ...(input.eDocumentType === undefined
     ? {}
     : { edocument_type: input.eDocumentType }),
@@ -132,9 +117,7 @@ type SeriesApi = {
   /** A new series, bound to this node. */
   readonly create: (input: SeriesInput) => Series;
   /**
-   * Changes a series; its prefix stays once a final document carries a number of it (an
-   * integrator series' is put right while its documents wait for their numbers), its type once
-   * a final document is bound to it.
+   * Changes a series; its prefix and its type stay once a final document is numbered from it.
    */
   readonly update: (
     id: string,
@@ -168,7 +151,6 @@ const createSeriesApi = (ctx: Context): SeriesApi => {
             prefix: input.prefix,
             name: input.name.trim(),
             document_type: input.documentType,
-            numbering: input.numbering ?? "local",
             edocument_type: input.eDocumentType ?? null,
             channel: input.channel ?? null,
             scope_id: input.scopeId ?? null,
@@ -188,14 +170,9 @@ const createSeriesApi = (ctx: Context): SeriesApi => {
         const row = findSeries(ctx, id);
         checkSeries(ctx, patch, id);
         if (
-          patch.prefix !== undefined &&
-          patch.prefix !== row.prefix &&
-          numberedFrom(ctx, id)
-        )
-          ctx.fail("SERIES_IN_USE", { prefix: row.prefix });
-        if (
-          patch.documentType !== undefined &&
-          patch.documentType !== row.document_type &&
+          ((patch.prefix !== undefined && patch.prefix !== row.prefix) ||
+            (patch.documentType !== undefined &&
+              patch.documentType !== row.document_type)) &&
           usedBy(ctx, id)
         )
           ctx.fail("SERIES_IN_USE", { prefix: row.prefix });
@@ -252,21 +229,10 @@ const createSeriesApi = (ctx: Context): SeriesApi => {
   };
 };
 
-/** Whether any document is numbered from (or bound to) the series. */
+/** Whether any final document is numbered from the series. */
 const usedBy = (ctx: Context, id: string): boolean =>
   ctx.get<{ one: number }>(
     "SELECT 1 AS one FROM commercialdocument_document WHERE series_id = ? AND status = 'final' LIMIT 1",
-    id
-  ) !== undefined;
-
-/**
- * Whether a final document carries a number of the series: until then an integrator series'
- * prefix may be put right (to the integrator account's, whose numbers `assignNumber` refuses).
- */
-const numberedFrom = (ctx: Context, id: string): boolean =>
-  ctx.get<{ one: number }>(
-    `SELECT 1 AS one FROM commercialdocument_document d WHERE d.series_id = ? AND d.status = 'final'
-       AND ${numberSql("d")} IS NOT NULL LIMIT 1`,
     id
   ) !== undefined;
 

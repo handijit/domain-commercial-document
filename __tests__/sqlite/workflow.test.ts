@@ -262,7 +262,6 @@ describe("a draft given back to its preparer", () => {
         quantity: null,
         option: null,
         key: null,
-        number: null,
         date: null,
       },
     ]);

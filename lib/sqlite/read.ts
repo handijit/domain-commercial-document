@@ -40,7 +40,6 @@ import {
 
 type EventRow = {
   kind: string;
-  number: string | null;
   reason: string | null;
   option_key: string | null;
   value: string | null;
@@ -92,14 +91,6 @@ const closedByHand = (ctx: Context, documentId: string): boolean =>
     documentId
   )?.kind === "closed";
 
-/**
- * The number of a document as SQL (alias `alias`): its own, or the integrator's from the ledger
- * (a final document never changes, so `assignNumber` writes it there).
- */
-const numberSql = (alias: string): string =>
-  `COALESCE(${alias}.number, (SELECT e.number FROM commercialdocument_event e
-    WHERE e.document_id = ${alias}.id AND e.kind = 'number_assigned'))`;
-
 /** Whether a final document is cancelled. */
 const isCancelled = (ctx: Context, documentId: string): boolean =>
   ctx.get<{ one: number }>(
@@ -130,7 +121,7 @@ const readDocument = (
   const type = ctx.types.get(row.type);
   const role = type?.role ?? "receipt";
   const events = ctx.all<EventRow>(
-    "SELECT kind, number, reason, option_key, value, created_at FROM commercialdocument_event WHERE document_id = ? ORDER BY created_at, id",
+    "SELECT kind, reason, option_key, value, created_at FROM commercialdocument_event WHERE document_id = ? ORDER BY created_at, id",
     row.id
   );
   const cancelled = events.find((event) => event.kind === "cancelled") ?? null;
@@ -146,8 +137,6 @@ const readDocument = (
     role === "quote"
       ? null
       : (events.find((event) => event.kind === "rejected") ?? null);
-  const assigned =
-    events.find((event) => event.kind === "number_assigned")?.number ?? null;
   const last = (kind: string) =>
     events.filter((event) => event.kind === kind).at(-1) ?? null;
   const fixIssues = toFixIssues(row);
@@ -267,7 +256,7 @@ const readDocument = (
     status: state.status,
     storedStatus: row.status as StoredStatus,
     seriesId: row.series_id,
-    number: row.number ?? assigned,
+    number: row.number,
     revisionNo: row.revision_no,
     revisionOf: row.revision_of,
     date: row.date,
@@ -398,12 +387,8 @@ const listDocuments = (
     );
   }
   for (const word of searchWords(query.search ?? "", 8)) {
-    // The integrator's number is in the ledger, not in the row's folded words.
-    where.push(
-      `((' ' || search) LIKE ? OR EXISTS (SELECT 1 FROM commercialdocument_event e
-        WHERE e.document_id = d.id AND e.kind = 'number_assigned' AND lower(e.number) LIKE ?))`
-    );
-    params.push(`% ${word}%`, `${word}%`);
+    where.push("(' ' || search) LIKE ?");
+    params.push(`% ${word}%`);
   }
   if (query.holdReason !== undefined) {
     where.push("hold_reason = ?");
@@ -418,7 +403,7 @@ const listDocuments = (
   const rows = ctx
     .all<DocumentRow>(
       `SELECT * FROM commercialdocument_document d WHERE ${where.join(" AND ")}
-        ORDER BY date DESC, ${numberSql("d")} DESC, created_at DESC`,
+        ORDER BY date DESC, d.number DESC, created_at DESC`,
       ...params
     )
     .map((row) => readDocument(ctx, row, { withLines: false }))
@@ -441,7 +426,6 @@ export {
   isVoid,
   LIVE_FINAL,
   listDocuments,
-  numberSql,
   progressOf,
   readDocument,
   undeliveredOf,

@@ -13,9 +13,9 @@ option, decisions and revisions, proformas, sales and purchase **orders**, **dis
 **invoices**, **returns**, **receipts**, freelance receipts and expense vouchers, and the types a
 sector package adds. Every amount comes from `@handijitcom/domain-tax`'s one calculation; the
 **document chain** carries lines on with partial shipments, amount discounts and uninvoiced
-dispatches; **16-character number series** are bound to a node (local, or the e-document add-on's
-number); a draft is made **final in one transaction** that posts to `@handijitcom/domain-party`'s
-ledger and hands the stock lines to the engine's hook; a final document is cancelled by reversal.
+dispatches; **16-character number series** are bound to a node, which gives their numbers; a
+draft is made **final in one transaction** that posts to `@handijitcom/domain-party`'s ledger
+and hands the stock lines to the engine's hook; a final document is cancelled by reversal.
 Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/document-theme`'s look.
 
 - No runtime dependency of its own: every import is a `@handijitcom` peer.
@@ -119,15 +119,14 @@ party.ledger.balance(accountId).balance; // 30_120
 Use it for every document a program issues or receives: quotes, orders, dispatches, invoices,
 returns and receipts. It holds no product, stock or cash table: products come through an **item
 source** (`items` option), stock moves in the engine's hook (`onEvent`), collections in
-`@handijitcom/domain-treasury`. It embeds no e-Fatura or e-Arşiv integration (ORTAK §13): an
-integrator series leaves the number to the e-document add-on, which writes it with
-`assignNumber`.
+`@handijitcom/domain-treasury`. It embeds no e-Fatura or e-Arşiv integration: every series
+numbers its documents itself.
 
 ## Concepts
 
 - **Class B rows** (ORTAK §2): a draft and its lines change freely under the optimistic lock; a
   change of the lines alone moves the document's `version` too. Once final, a document never
-  changes: what follows (its breakdown, links, cancellation, a closing, the integrator's number, a
+  changes: what follows (its breakdown, links, cancellation, a closing, a
   decision, a sending) is added to ledgers (`commercialdocument_tax`, `_link`, `_event`).
 - **Money** is `Kurus` (ORTAK §4); quantities `Qty4`, prices `Price4`, rates `Pct2`, a foreign
   document's rate `Rate6`. A document's lira totals are kept at its fixed rate.
@@ -139,7 +138,7 @@ integrator series leaves the number to the e-document add-on, which writes it wi
   (`setOutcome`), revisions (`revise`, `compareRevisions`), lines outside the price.
 - **Events** (`onEvent`, inside the write's transaction; a throw undoes it):
   `commercialdocument.finalized`, `.cancelled`, `.closed`, `.reopened`, `.rejected`,
-  `.undelivered`, `.numbered`, `.decided`, with the stock lines to move or reverse.
+  `.undelivered`, `.decided`, with the stock lines to move or reverse.
 - **Record types** (`COMMERCIAL_DOCUMENT_RECORD_TYPES`): `commercialdocument.document`,
   `commercialdocument.line`, `commercialdocument.series`.
 
@@ -168,14 +167,14 @@ integrator series leaves the number to the e-document add-on, which writes it wi
 debt comes from its own records: ORTAK §17, a work order's invoice), `requiresApproval(document)`,
 `texts`, `onEvent`.
 
-| Group    | Operations                                                                                                                                                                |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                      |
-| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                                            |
-| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `assignNumber`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport` |
-| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                                   |
-| Reads    | `get`, `list`, `events`, `types`                                                                                                                                          |
-| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                     |
+| Group    | Operations                                                                                                                                                |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                      |
+| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                            |
+| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport` |
+| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                   |
+| Reads    | `get`, `list`, `events`, `types`                                                                                                                          |
+| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                     |
 
 The schema: `migrateCommercialDocumentSchema(db, { transaction? })` after `migratePartySchema`,
 one step (`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` 1), `COMMERCIAL_DOCUMENT_MODULE` for an engine's
@@ -220,22 +219,22 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 (1,226 service calls) alike, money totals to the kuruş, apart from the fixes in the
 [CHANGELOG](./CHANGELOG.md) and domain-tax 1.0's own decisions.
 
-| 0.5.2                                                                                                                                | 1.0.0                                                                                                                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `belge_*` tables, module `belge`                                                                                                     | `commercialdocument_*`, module `commercialdocument`, one schema step                                                                    |
-| `cari_account_id`, `cari_movement_id` (to `cari_account`, `cari_movement`)                                                           | `account_id`, `movement_id` (to `party_account`, `party_movement`)                                                                      |
-| JSON columns `shipment`, `other_taxes`, `serial_numbers`, `internet_sale`, `fix_issues`, `options`                                   | the same with `_json`                                                                                                                   |
-| `cariAccountId`, `cariMovementId`; type `cari`, `cariKind`, `needsCari`; series `ebelgeType`                                         | `accountId`, `movementId`; `account`, `movementKind`, `needsAccount`; `eDocumentType`                                                   |
-| `createBelgeService`, `BelgeHizmeti`, option `cari`                                                                                  | `createCommercialDocumentService`, `CommercialDocumentService`, option `ledger`                                                         |
-| `BelgeError` (codes such as `SERIES_FULL`)                                                                                           | `CommercialDocumentError` (ORTAK §10 code, `details.reason` `SERIES_FULL`)                                                              |
-| `BELGE_TEXTS`, `mergeBelgeTexts`, `fillText`                                                                                         | `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`; `fillText` is app-kit's                                                    |
-| `calculateBelge`, `BelgeCalculation`, `BelgeDocument`, `BelgeIssue`                                                                  | `calculateCommercialDocument`, `DocumentCalculation`, `CommercialDocument`, `DocumentIssue`                                             |
-| issue `CARI_REQUIRED`; errors `CARI_SERVICE_MISSING`, `CARI_ACCOUNT_NOT_FOUND`                                                       | `ACCOUNT_REQUIRED`; `LEDGER_MISSING`, `ACCOUNT_NOT_FOUND`                                                                               |
-| events `belge.kesinlesti`, `.iptal`, `.kapandi`, `.yeniden_acildi`, `.reddedildi`, `.teslim_edilmedi`, `.numaralandi`, `.sonuclandi` | `commercialdocument.finalized`, `.cancelled`, `.closed`, `.reopened`, `.rejected`, `.undelivered`, `.numbered`, `.decided`              |
-| record types `belge.document`, `belge.line`, `belge.series`                                                                          | `commercialdocument.document`, `.line`, `.series`                                                                                       |
-| `./print` entry: `renderBelge`, `BELGE_TEMPLATES`, `belgePrintData`                                                                  | pure entry: `commercialDocumentTemplates` (doc-template `TemplateDefinition`s), `commercialDocumentPrintData`; render with doc-template |
-| `BelgeEditor`, `LineGrid`, `NumberCell`, `TaxBreakdown`, `useBelgeEditor`, `focusCell`                                               | `CommercialDocumentEditor` on app-kit's `DocumentEditor`, `useDocumentEditor`, `documentTotals`                                         |
-| line `measure`, line `section`; `setStage`, `stage`, `list({ stage })`                                                               | removed (service engine Ek A)                                                                                                           |
+| 0.5.2                                                                                                                | 1.0.0                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `belge_*` tables, module `belge`                                                                                     | `commercialdocument_*`, module `commercialdocument`, one schema step                                                                    |
+| `cari_account_id`, `cari_movement_id` (to `cari_account`, `cari_movement`)                                           | `account_id`, `movement_id` (to `party_account`, `party_movement`)                                                                      |
+| JSON columns `shipment`, `other_taxes`, `serial_numbers`, `internet_sale`, `fix_issues`, `options`                   | the same with `_json`                                                                                                                   |
+| `cariAccountId`, `cariMovementId`; type `cari`, `cariKind`, `needsCari`; series `ebelgeType`                         | `accountId`, `movementId`; `account`, `movementKind`, `needsAccount`; `eDocumentType`                                                   |
+| `createBelgeService`, `BelgeHizmeti`, option `cari`                                                                  | `createCommercialDocumentService`, `CommercialDocumentService`, option `ledger`                                                         |
+| `BelgeError` (codes such as `SERIES_FULL`)                                                                           | `CommercialDocumentError` (ORTAK §10 code, `details.reason` `SERIES_FULL`)                                                              |
+| `BELGE_TEXTS`, `mergeBelgeTexts`, `fillText`                                                                         | `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`; `fillText` is app-kit's                                                    |
+| `calculateBelge`, `BelgeCalculation`, `BelgeDocument`, `BelgeIssue`                                                  | `calculateCommercialDocument`, `DocumentCalculation`, `CommercialDocument`, `DocumentIssue`                                             |
+| issue `CARI_REQUIRED`; errors `CARI_SERVICE_MISSING`, `CARI_ACCOUNT_NOT_FOUND`                                       | `ACCOUNT_REQUIRED`; `LEDGER_MISSING`, `ACCOUNT_NOT_FOUND`                                                                               |
+| events `belge.kesinlesti`, `.iptal`, `.kapandi`, `.yeniden_acildi`, `.reddedildi`, `.teslim_edilmedi`, `.sonuclandi` | `commercialdocument.finalized`, `.cancelled`, `.closed`, `.reopened`, `.rejected`, `.undelivered`, `.decided`                           |
+| record types `belge.document`, `belge.line`, `belge.series`                                                          | `commercialdocument.document`, `.line`, `.series`                                                                                       |
+| `./print` entry: `renderBelge`, `BELGE_TEMPLATES`, `belgePrintData`                                                  | pure entry: `commercialDocumentTemplates` (doc-template `TemplateDefinition`s), `commercialDocumentPrintData`; render with doc-template |
+| `BelgeEditor`, `LineGrid`, `NumberCell`, `TaxBreakdown`, `useBelgeEditor`, `focusCell`                               | `CommercialDocumentEditor` on app-kit's `DocumentEditor`, `useDocumentEditor`, `documentTotals`                                         |
+| line `measure`, line `section`; `setStage`, `stage`, `list({ stage })`                                               | removed (service engine Ek A)                                                                                                           |
 
 ## Bundle size
 

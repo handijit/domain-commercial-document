@@ -34,7 +34,6 @@ const EVENT_KINDS = [
   "accepted",
   "rejected",
   "superseded",
-  "number_assigned",
   "considering",
   "lost",
   "option_discussed",
@@ -64,7 +63,7 @@ const EVENT_KINDS = [
  *   lines alone moves the document's `version` (the optimistic lock covers the lines).
  * - `commercialdocument_line`: the document's parts (`ON DELETE CASCADE`, only ever by disposal).
  * - `commercialdocument_tax`, `_link`, `_event`: ledgers added to when a document is final, then
- *   by what happens to it; one cancellation and one integrator number per document.
+ *   by what happens to it; one cancellation per document.
  * - `commercialdocument_vehicle`, `_driver`: the vehicle and driver cards of a dispatch; a plate
  *   (`plate_key`, its folded form) and a TCKN are unique among live cards.
  * - `commercialdocument_line_progress`: derived, rebuilt from the final lines.
@@ -75,7 +74,6 @@ CREATE TABLE commercialdocument_series (
   prefix TEXT NOT NULL CHECK (length(prefix) = 3),
   name TEXT NOT NULL,
   document_type TEXT NOT NULL,
-  numbering TEXT NOT NULL CHECK (numbering IN ('local', 'integrator')),
   edocument_type TEXT,
   channel TEXT,
   scope_id TEXT,
@@ -281,7 +279,6 @@ CREATE TABLE commercialdocument_event (
   ${COMMON_COLUMNS_SQL},
   document_id TEXT NOT NULL REFERENCES commercialdocument_document (id),
   kind TEXT NOT NULL CHECK (kind IN (${EVENT_KINDS})),
-  number TEXT CHECK (number IS NULL OR length(number) = 16),
   reason TEXT,
   ${DAY("date")},
   created_by TEXT,
@@ -290,15 +287,12 @@ CREATE TABLE commercialdocument_event (
   option_key TEXT,
   value TEXT,
   event_key TEXT,
-  CHECK ((kind = 'number_assigned') = (number IS NOT NULL)),
   CHECK ((kind = 'despatch_undelivered') = (line_id IS NOT NULL)),
   CHECK ((kind = 'despatch_undelivered') = (quantity IS NOT NULL))
 );
 CREATE INDEX commercialdocument_event_document_idx ON commercialdocument_event (document_id, created_at);
 CREATE UNIQUE INDEX commercialdocument_event_once_idx ON commercialdocument_event (document_id, kind)
-  WHERE kind IN ('cancelled', 'superseded', 'number_assigned', 'accepted', 'rejected', 'lost', 'export_excluded');
-CREATE UNIQUE INDEX commercialdocument_event_number_idx ON commercialdocument_event (number)
-  WHERE kind = 'number_assigned';
+  WHERE kind IN ('cancelled', 'superseded', 'accepted', 'rejected', 'lost', 'export_excluded');
 CREATE UNIQUE INDEX commercialdocument_event_key_idx ON commercialdocument_event (document_id, kind, event_key)
   WHERE event_key IS NOT NULL;
 CREATE UNIQUE INDEX commercialdocument_event_option_idx ON commercialdocument_event (document_id, option_key)

@@ -1,9 +1,7 @@
-import { fillText } from "@handijitcom/app-kit";
 import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Qty4 } from "@handijitcom/decimal";
 import {
   formatDocumentNumber,
-  isDocumentNumber,
   MAX_RUNNING_NUMBER,
   remainingOf,
   stockLinesOf,
@@ -269,7 +267,7 @@ const postToLedger = (
   ctx: Context,
   type: DocumentTypeDefinition,
   row: DocumentRow,
-  number: string | null,
+  number: string,
   payable: number,
   payableBase: number
 ): string | null => {
@@ -302,7 +300,7 @@ const postToLedger = (
       : {}),
     sourceType: "commercialdocument.document",
     sourceId: row.id,
-    reference: number ?? "",
+    reference: number,
     description: ctx.texts.types[type.id] ?? type.label,
   });
   return movement.id;
@@ -371,10 +369,9 @@ const finalize = (
         { issues }
       );
     checkChain(ctx, type, lines);
-    // The number: a revision keeps its quote's; a local series gives the next one; an
-    // integrator's comes later (`assignNumber`).
+    // The number: a revision keeps its quote's; otherwise the series gives the next one.
     let seriesId: string | null;
-    let number: string | null;
+    let number: string;
     if (type.numberedBy === "owner") {
       // Catalog Ç26: the owner's number (a receipt's makbuz number from domain-treasury).
       seriesId = null;
@@ -386,14 +383,12 @@ const finalize = (
         withLines: false,
       });
       seriesId = first.seriesId as string;
-      number = first.number;
+      // A revised quote is final, so it has its number.
+      number = first.number as string;
     } else {
       const series = seriesFor(ctx, row, options.seriesId);
       seriesId = series.id;
-      number =
-        series.numbering === "local"
-          ? nextNumber(ctx, series, Number(row.date.slice(0, 4)))
-          : null;
+      number = nextNumber(ctx, series, Number(row.date.slice(0, 4)));
     }
     // A foreign document without its rate stopped at the issues: the lira totals are there.
     const totals = calculation.totals;
@@ -495,7 +490,6 @@ const finalize = (
       ctx.stores.event.insert({
         document_id: row.revision_of,
         kind: "superseded",
-        number: null,
         reason: null,
         date: row.date,
         created_by: ctx.data.actor(),
@@ -571,7 +565,6 @@ const takeBack = (
     ctx.stores.event.insert({
       document_id: id,
       kind,
-      number: null,
       reason,
       date: input.date,
       created_by: ctx.data.actor(),
@@ -648,7 +641,6 @@ const setClosed = (
     ctx.stores.event.insert({
       document_id: id,
       kind: closed ? "closed" : "reopened",
-      number: null,
       reason,
       date: null,
       created_by: ctx.data.actor(),
@@ -692,7 +684,6 @@ const setOutcome = (
     ctx.stores.event.insert({
       document_id: id,
       kind: outcome,
-      number: null,
       reason,
       date: null,
       created_by: ctx.data.actor(),
@@ -705,59 +696,6 @@ const setOutcome = (
       outcome,
       option: chosen,
     });
-    return document;
-  });
-
-/**
- * Writes the number the integrator gave a final document of an integrator series (engine
- * specification §4.4 rule 15): GİB's form, the series' prefix and the document's year, used by
- * no other document. Raises `commercialdocument.numbered`.
- */
-const assignNumber = (
-  ctx: Context,
-  id: string,
-  number: string
-): CommercialDocument =>
-  ctx.data.transaction(() => {
-    const row = finalRow(ctx, id);
-    const current = readDocument(ctx, row, { withLines: false });
-    if (current.number !== null)
-      ctx.fail("NUMBER_ALREADY_ASSIGNED", { number: current.number });
-    // Only an owner numbers a document without a series, and an owner's number is given.
-    const series = findSeries(ctx, row.series_id as string);
-    if (series.numbering !== "integrator") ctx.fail("NOT_INTEGRATOR_SERIES");
-    // Another series' prefix: that series would give the number again.
-    const values = { prefix: series.prefix, year: row.date.slice(0, 4) };
-    if (
-      !isDocumentNumber(number) ||
-      number.slice(0, 7) !== `${values.prefix}${values.year}`
-    )
-      ctx.fail("NUMBER_INVALID", values, [
-        {
-          field: "number",
-          message: fillText(ctx.texts.errors.NUMBER_INVALID, values),
-        },
-      ]);
-    const taken =
-      ctx.get<{ one: number }>(
-        "SELECT 1 AS one FROM commercialdocument_document WHERE number = ? AND deleted_at IS NULL",
-        number
-      ) ??
-      ctx.get<{ one: number }>(
-        "SELECT 1 AS one FROM commercialdocument_event WHERE number = ? AND kind = 'number_assigned'",
-        number
-      );
-    if (taken !== undefined) ctx.fail("NUMBER_TAKEN", { number });
-    ctx.stores.event.insert({
-      document_id: id,
-      kind: "number_assigned",
-      number,
-      reason: null,
-      date: null,
-      created_by: ctx.data.actor(),
-    });
-    const document = getDocument(ctx, id) as CommercialDocument;
-    ctx.emit({ type: "commercialdocument.numbered", document });
     return document;
   });
 
@@ -790,7 +728,6 @@ const addReference = (
 
 export {
   addReference,
-  assignNumber,
   cancel,
   finalize,
   nextNumber,

@@ -105,7 +105,7 @@ describe("a type no longer registered", () => {
     expect(plain.remaining(final.id, "sales_invoice")[0]?.remaining).toBeNull();
   });
 
-  test("a manually closed source of an integrator series is named by its type's label", () => {
+  test("a manually closed source is named by its number", () => {
     const world = setup();
     const extra = world.make({
       types: [
@@ -121,7 +121,6 @@ describe("a type no longer registered", () => {
       prefix: "PSP",
       name: "P",
       documentType: "paket_siparis",
-      numbering: "integrator",
     });
     const draft = extra.createDraft({
       type: "paket_siparis",
@@ -135,7 +134,7 @@ describe("a type no longer registered", () => {
       extra.convert([final.id], "sales_invoice", { date: "2026-11-11" })
     ).toThrow(
       expect.objectContaining({
-        message: expect.stringContaining("Paket siparişi"),
+        message: expect.stringContaining(final.number as string),
       })
     );
   });

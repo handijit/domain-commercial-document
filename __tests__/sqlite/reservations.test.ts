@@ -264,14 +264,13 @@ describe("a quote no longer current", () => {
   });
 });
 
-describe("the integrator's number", () => {
-  test("is searched and sorted on like a series' own", () => {
+describe("a document's number", () => {
+  test("is searched and sorted on", () => {
     const { service, ali } = setup();
     const series = service.series.create({
       prefix: "NIL",
-      name: "e-Fatura",
+      name: "Satış",
       documentType: "sales_invoice",
-      numbering: "integrator",
     });
     const make = (date: string) =>
       service.finalize(
@@ -286,29 +285,28 @@ describe("the integrator's number", () => {
       );
     const first = make("2026-11-05");
     const second = make("2026-11-05");
-    const third = make("2026-11-05");
-    service.assignNumber(first.id, "NIL2026000000123");
-    service.assignNumber(second.id, "NIL2026000000124");
+    expect([first.number, second.number]).toEqual([
+      "NIL2026000000001",
+      "NIL2026000000002",
+    ]);
     const ids = (query: Parameters<Service["list"]>[0]) =>
       service.list(query).rows.map((row) => row.id);
-    expect(ids({ search: "NIL2026000000123" })).toEqual([first.id]);
-    expect(ids({ search: "nil2026000000124" })).toEqual([second.id]);
+    expect(ids({ search: "NIL2026000000001" })).toEqual([first.id]);
+    expect(ids({ search: "nil2026000000002" })).toEqual([second.id]);
     expect(ids({ search: "NIL2026" })).toEqual([second.id, first.id]);
-    // The same day: the higher number first; one still without a number last.
-    expect(ids({ types: ["sales_invoice"] })).toEqual([
+    // The same day: the higher number first.
+    expect(ids({ types: ["sales_invoice"] }).slice(0, 2)).toEqual([
       second.id,
       first.id,
-      third.id,
     ]);
-    // An e-İrsaliye series: the uninvoiced dispatches in their numbers' order.
+    // The uninvoiced dispatches in their numbers' order.
     const dispatches = service.series.create({
       prefix: "NIR",
-      name: "e-İrsaliye",
+      name: "İrsaliye",
       documentType: "sales_dispatch",
-      numbering: "integrator",
     });
-    const dispatch = (number: string) => {
-      const final = service.finalize(
+    const dispatch = () =>
+      service.finalize(
         service.createDraft({
           type: "sales_dispatch",
           date: "2026-11-06",
@@ -317,19 +315,16 @@ describe("the integrator's number", () => {
           lines: [product("vida", 1)],
         }).id,
         1
-      );
-      service.assignNumber(final.id, number);
-      return final.id;
-    };
-    const later = dispatch("NIR2026000000009");
-    const earlier = dispatch("NIR2026000000002");
+      ).id;
+    const earlier = dispatch();
+    const later = dispatch();
     expect(
       service
         .uninvoicedDispatches({ asOf: "2026-11-12" })
         .map((each) => [each.documentId, each.number])
     ).toEqual([
-      [earlier, "NIR2026000000002"],
-      [later, "NIR2026000000009"],
+      [earlier, "NIR2026000000001"],
+      [later, "NIR2026000000002"],
     ]);
   });
 });

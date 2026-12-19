@@ -13,7 +13,7 @@ import { isDay } from "@handijitcom/domain-tax";
 import { finalRow, refreshProgress } from "./chain";
 import type { Context } from "./context";
 import { stockOf } from "./finalize";
-import { getDocument, LIVE_FINAL, numberSql, progressOf } from "./read";
+import { getDocument, LIVE_FINAL, progressOf } from "./read";
 import type { DocumentRow } from "./rows";
 import { toOptions } from "./rows";
 
@@ -26,7 +26,6 @@ import { toOptions } from "./rows";
 type EventRow = {
   id: string;
   kind: string;
-  number: string | null;
   reason: string | null;
   date: string | null;
   line_id: string | null;
@@ -56,7 +55,6 @@ const addEvent = (
   ctx.stores.event.insert({
     document_id: documentId,
     kind,
-    number: null,
     reason: values.reason ?? null,
     date: values.date ?? null,
     created_by: ctx.data.actor(),
@@ -225,8 +223,8 @@ const recordFollowUp = (
   });
 
 /**
- * Takes a final document out of the accounting export (aktarımdan çıkar), a cancelled one too
- * (an e-Arşiv invoice cancelled at the integrator). Once; again changes nothing.
+ * Takes a final document out of the accounting export (aktarımdan çıkar), a cancelled one too.
+ * Once; again changes nothing.
  */
 const excludeFromExport = (
   ctx: Context,
@@ -251,7 +249,6 @@ const eventsOf = (ctx: Context, id: string): DocumentEventRecord[] =>
     .map((row) => ({
       id: row.id,
       kind: row.kind as DocumentEventKind,
-      number: row.number,
       reason: row.reason,
       date: row.date,
       lineId: row.line_id,
@@ -402,7 +399,7 @@ const undeliveredLines = (
       reason: string | null;
       recorded_on: string | null;
     }>(
-      `SELECT e.id AS event_id, d.id AS document_id, ${numberSql("d")} AS number, d.date,
+      `SELECT e.id AS event_id, d.id AS document_id, d.number, d.date,
           d.account_id, d.party_name, l.id AS line_id, l.position, l.description, e.quantity,
           e.reason, e.date AS recorded_on
          FROM commercialdocument_event e JOIN commercialdocument_document d ON d.id = e.document_id

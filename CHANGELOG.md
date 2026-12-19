@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-19
+
+### Removed
+
+- The integrator numbering, which existed only for the e-document add-on (D43: no add-ons):
+  `Numbering`, `Series.numbering` and `SeriesInput.numbering`, the service's `assignNumber`, the
+  `commercialdocument.numbered` event, the event kind `number_assigned` and
+  `DocumentEventRecord.number`, the refusals `NUMBER_INVALID`, `NUMBER_ALREADY_ASSIGNED` and
+  `NOT_INTEGRATOR_SERIES` and the `numbering` validation text. Every series numbers its documents
+  at finalize; a final document always has its number.
+- In the one schema step (no installed database exists): `commercialdocument_series.numbering`,
+  `commercialdocument_event.number` and its unique index, and `number_assigned` from the event
+  kinds' CHECK.
+
 ## [1.4.3] - 2026-12-19
 
 ### Changed

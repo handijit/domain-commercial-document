@@ -9,7 +9,6 @@ import type {
   InternetSale,
   LineInclusion,
   LinkKind,
-  Numbering,
   Party,
   QuoteOptionInput,
   RecordRef,
@@ -33,7 +32,6 @@ type SeriesRow = {
   prefix: string;
   name: string;
   document_type: string;
-  numbering: string;
   edocument_type: string | null;
   channel: string | null;
   scope_id: string | null;
@@ -206,7 +204,6 @@ const toSeries = (row: SeriesRow): Series => ({
   prefix: row.prefix,
   name: row.name,
   documentType: row.document_type,
-  numbering: row.numbering as Numbering,
   eDocumentType: row.edocument_type,
   channel: row.channel,
   scopeId: row.scope_id,

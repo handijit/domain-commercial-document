@@ -237,7 +237,6 @@ describe("numbers", () => {
         prefix: "ab",
         name: " ",
         documentType: "sales_invoice",
-        numbering: "x" as never,
       })
     ).toThrow(refusal("INVALID_INPUT"));
     expect(() =>
@@ -273,6 +272,23 @@ describe("numbers", () => {
     ]);
     expect(service.series.list().length).toBeGreaterThan(10);
     expect(service.series.get(MISSING)).toBeNull();
+    // Unused, a series' prefix and type may change; a same value changes nothing.
+    const unused = service.series.create({
+      prefix: "UN1",
+      name: "Boş",
+      documentType: "sales_invoice",
+    });
+    const moved = service.series.update(unused.id, unused.version, {
+      prefix: "UN2",
+      documentType: "quote",
+    });
+    expect(service.series.get(unused.id)).toEqual(moved);
+    expect(
+      service.series.update(unused.id, moved.version, {
+        prefix: "UN2",
+        documentType: "quote",
+      })
+    ).toMatchObject({ prefix: "UN2", documentType: "quote" });
     expect(service.series.peekNext(second.id, 2026)).toBe("SF22026000000001");
     const doc = service.createDraft(invoice(ali));
     expect(service.finalize(doc.id, doc.version).number).toBe(
@@ -293,7 +309,6 @@ describe("numbers", () => {
       name: "Web",
       isActive: false,
       isDefault: false,
-      numbering: "local",
     });
     expect(renamed).toMatchObject({
       name: "Web",
@@ -362,50 +377,6 @@ describe("numbers", () => {
     ).toBe("ZBC");
   });
 
-  test("an integrator series: final without a number, then the integrator's", () => {
-    const { service, ali, events } = setup();
-    const series = service.series.create({
-      prefix: "EAR",
-      name: "e-Arşiv",
-      documentType: "sales_invoice",
-      numbering: "integrator",
-    });
-    const draft = service.createDraft(invoice(ali, { seriesId: series.id }));
-    const final = service.finalize(draft.id, draft.version);
-    expect(final.number).toBeNull();
-    expect(
-      service.series.update(series.id, series.version, { prefix: "EAX" }).prefix
-    ).toBe("EAX");
-    expect(() => service.assignNumber(final.id, "EAR2026000000001")).toThrow(
-      refusal("NUMBER_INVALID")
-    );
-    const numbered = service.assignNumber(final.id, "EAX2026000000007");
-    expect(numbered.number).toBe("EAX2026000000007");
-    expect(events.at(-1)?.type).toBe("commercialdocument.numbered");
-    expect(() => service.assignNumber(final.id, "EAX2026000000008")).toThrow(
-      refusal("NUMBER_ALREADY_ASSIGNED")
-    );
-    const other = service.createDraft(invoice(ali, { seriesId: series.id }));
-    const second = service.finalize(other.id, other.version);
-    expect(() => service.assignNumber(second.id, "EAX2026000000007")).toThrow(
-      refusal("NUMBER_TAKEN")
-    );
-    expect(service.series.peekNext(series.id, 2026)).toBe("EAX2026000000008");
-    const local = service.createDraft(invoice(ali));
-    const localFinal = service.finalize(local.id, local.version);
-    expect(() =>
-      service.assignNumber(localFinal.id, "SFT2026000000009")
-    ).toThrow(refusal("NUMBER_ALREADY_ASSIGNED"));
-    const current = service.series.get(series.id) as { version: number };
-    service.series.update(series.id, current.version, { numbering: "local" });
-    expect(() => service.assignNumber(second.id, "EAX2026000000009")).toThrow(
-      refusal("NOT_INTEGRATOR_SERIES")
-    );
-    expect(
-      service.list({ search: "eax2026000000007" }).rows.map((row) => row.id)
-    ).toEqual([final.id]);
-  });
-
   test("a receipt takes its owner's number; a running number past nine digits is refused", () => {
     const { service, ali, data } = setup();
     const receipt = service.createDraft({
@@ -433,12 +404,16 @@ describe("numbers", () => {
     data.db
       .prepare("UPDATE data_sequence SET value = 999999999 WHERE 1 = 0")
       .run();
-    const full = service.createDraft(invoice(ali));
+    const last = service.createDraft(invoice(ali));
+    const given = service.finalize(last.id, last.version, {
+      seriesId: series.id,
+    });
     data.db
       .prepare(
-        "INSERT INTO commercialdocument_event (id, version, created_at, updated_at, document_id, kind, number) VALUES ('01900000-0000-7000-8000-0000000000ee', 1, '2026-11-01T00:00:00.000Z', '2026-11-01T00:00:00.000Z', ?, 'number_assigned', 'SFT2026999999999')"
+        "UPDATE commercialdocument_document SET number = 'SFT2026999999999' WHERE id = ?"
       )
-      .run(full.id);
+      .run(given.id);
+    const full = service.createDraft(invoice(ali));
     expect(() =>
       service.finalize(full.id, full.version, { seriesId: series.id })
     ).toThrow(refusal("SERIES_FULL"));

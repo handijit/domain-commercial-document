@@ -93,8 +93,6 @@ type DocumentTypeInput = {
   readonly taxDocument?: boolean;
   readonly numberedBy?: NumberedBy;
 };
-/** How a series gets its numbers: here, or from the integrator's answer (e-document). */
-type Numbering = "local" | "integrator";
 /**
  * A document's state as a user sees it (data contract §1 "belge"): a draft changes freely; a
  * final one is numbered and never changes again; closed and cancelled follow from its events,
@@ -136,7 +134,6 @@ type DocumentEventKind =
   | "accepted"
   | "rejected"
   | "superseded"
-  | "number_assigned"
   | "considering"
   | "lost"
   | "option_discussed"
@@ -442,7 +439,7 @@ type CommercialDocument = {
   /** The state the row stores. */
   readonly storedStatus: StoredStatus;
   readonly seriesId: string | null;
-  /** The number: the series' own, or the integrator's once assigned; null until then. */
+  /** The number: the series' (or, for an owner-numbered type, its owner's); null for a draft. */
   readonly number: string | null;
   readonly revisionNo: number;
   /** The revision this one revises, or null. */
@@ -548,7 +545,6 @@ type Series = {
   readonly prefix: string;
   readonly name: string;
   readonly documentType: string;
-  readonly numbering: Numbering;
   /** The e-document kind the series is for (`efatura`, `earsiv`, `eirsaliye`…), or null. */
   readonly eDocumentType: string | null;
   readonly channel: string | null;
@@ -563,7 +559,6 @@ type SeriesInput = {
   readonly prefix: string;
   readonly name: string;
   readonly documentType: string;
-  readonly numbering?: Numbering;
   readonly eDocumentType?: string | null;
   readonly channel?: string | null;
   readonly scopeId?: string | null;
@@ -746,7 +741,6 @@ type UndeliveredLine = {
 type DocumentEventRecord = {
   readonly id: string;
   readonly kind: DocumentEventKind;
-  readonly number: string | null;
   readonly reason: string | null;
   readonly date: string | null;
   readonly lineId: string | null;
@@ -794,7 +788,6 @@ export type {
   LineProgress,
   LinkKind,
   NumberedBy,
-  Numbering,
   Party,
   PartyInput,
   QuoteDecision,
