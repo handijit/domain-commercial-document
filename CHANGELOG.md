@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-20
+
+### Added
+
+- `eArchivePortalSheet(document, options)`: a final sales invoice or return as GİB's e-Arşiv
+  portal form (the portal takes no file), part by part in the order of GİB's guide to its invoice
+  screen, each value as it is typed there: the invoice's fields, the buyer's, each line's, the
+  totals to compare and the note with the exemption and withholding codes. Its issues are the
+  file's without the company's and the address's district and province; a buyer registered as an
+  e-Fatura user is `PORTAL_EINVOICE_BUYER`. Types `EArchivePortalSheet`, `EArchivePortalField`,
+  `EArchivePortalLine`, `EArchivePortalOptions`; texts `eArchivePortal` and
+  `eInvoice.PORTAL_EINVOICE_BUYER`.
+
 ## [2.1.0] - 2026-12-20
 
 ### Added

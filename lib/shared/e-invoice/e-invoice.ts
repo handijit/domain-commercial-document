@@ -121,12 +121,25 @@ type UblParty = {
   readonly email: string | null;
 };
 
+/**
+ * What the document is prepared for: the UBL file (`file`), or GİB's e-Arşiv portal form the user
+ * fills by hand (`portal`), which knows the company already and takes the buyer's address as
+ * free text.
+ */
+type Purpose = "file" | "portal";
+
+/** What `prepare` takes: the file's options; the portal's need no supplier. */
+type PrepareOptions = Omit<EInvoiceOptions, "supplier"> & {
+  readonly supplier?: EInvoiceOptions["supplier"];
+};
+
 /** Everything the file is written from, once the document has no issue. */
 type Plan = {
   readonly profile: EInvoiceProfile;
   readonly invoiceType: EInvoiceType;
   readonly digits: number;
-  readonly supplier: UblParty;
+  /** The company: null for the portal, which knows it. */
+  readonly supplier: UblParty | null;
   readonly buyer: UblParty;
   readonly returned: readonly EInvoiceReturned[];
   readonly timeZone: string;
@@ -260,11 +273,15 @@ const supplierOf = (options: EInvoiceOptions, add: Collector): UblParty => {
   };
 };
 
-/** Who the invoice is issued to as the UBL customer, with what is missing of it. */
+/**
+ * Who the invoice is issued to as the UBL customer, with what is missing of it. The portal takes
+ * the address as free text: a missing district or province is the file's issue only.
+ */
 const buyerOf = (
   document: CommercialDocument,
-  options: EInvoiceOptions,
-  add: Collector
+  options: PrepareOptions,
+  add: Collector,
+  purpose: Purpose
 ): UblParty => {
   const { buyer } = options;
   const party: PartyInput = buyer.party ??
@@ -298,7 +315,7 @@ const buyerOf = (
     );
   const district = textOf(party.district);
   const city = textOf(party.city);
-  if (district === "" || city === "")
+  if (purpose === "file" && (district === "" || city === ""))
     check("BUYER_ADDRESS", district === "" ? "buyer.district" : "buyer.city");
   // A person is named by cac:Person; cac:PartyName then only carries a name of its own (a trade
   // name beside the owner's).
@@ -323,13 +340,15 @@ const buyerOf = (
 };
 
 /**
- * What stops the document from being written, and the plan to write it from: every issue at
- * once, so a user corrects them in one go. A draft, a cancelled document or one that is not a
- * sales invoice or return gives only that issue.
+ * What stops the document from being written (or typed into the portal), and the plan to write
+ * it from: every issue at once, so a user corrects them in one go. A draft, a cancelled document
+ * or one that is not a sales invoice or return gives only that issue. The portal issues no
+ * e-Fatura: a buyer registered as an e-Fatura user is its issue.
  */
 const prepare = (
   document: CommercialDocument,
-  options: EInvoiceOptions
+  options: PrepareOptions,
+  purpose: Purpose = "file"
 ): { issues: EInvoiceIssue[]; plan: Plan | null } => {
   const texts: CommercialDocumentTexts =
     options.texts ?? COMMERCIAL_DOCUMENT_TEXTS;
@@ -387,8 +406,11 @@ const prepare = (
     )
       add("RETURNED_INVALID", "returned");
   }
-  const supplier = supplierOf(options, add);
-  const buyer = buyerOf(document, options, add);
+  const supplier =
+    purpose === "file" ? supplierOf(options as EInvoiceOptions, add) : null;
+  if (purpose === "portal" && options.buyer.eInvoice)
+    add("PORTAL_EINVOICE_BUYER", "buyer.eInvoice");
+  const buyer = buyerOf(document, options, add, purpose);
   for (const line of document.lines)
     if (line.unitCode === null)
       add("LINE_UNIT", "lines.unitCode", {}, line.position);
@@ -496,8 +518,9 @@ const eInvoiceXml = (
         details: { issues },
       }
     );
-  // No issue: the document is a final sales invoice, so it was planned.
+  // No issue: the document is a final sales invoice, so it was planned with its company.
   const plan = prepared.plan as Plan;
+  const supplier = plan.supplier as UblParty;
   const { currency } = document;
   const money = (name: string, value: number): XmlNode =>
     leaf(name, amountOf(value, plan.digits), { currencyID: currency });
@@ -649,16 +672,16 @@ const eInvoiceXml = (
         ])
       ),
       node("cac:Signature", [
-        leaf("cbc:ID", plan.supplier.id, { schemeID: "VKN_TCKN" }),
+        leaf("cbc:ID", supplier.id, { schemeID: "VKN_TCKN" }),
         node("cac:SignatoryParty", [
-          identificationNode(plan.supplier),
-          addressNode(plan.supplier),
+          identificationNode(supplier),
+          addressNode(supplier),
         ]),
         node("cac:DigitalSignatureAttachment", [
           node("cac:ExternalReference", [leaf("cbc:URI", "#Signature")]),
         ]),
       ]),
-      node("cac:AccountingSupplierParty", [partyNode(plan.supplier)]),
+      node("cac:AccountingSupplierParty", [partyNode(supplier)]),
       node("cac:AccountingCustomerParty", [partyNode(plan.buyer)]),
       document.dueDate === null && document.paymentMethod === null
         ? null
@@ -724,4 +747,5 @@ const eInvoiceXml = (
   };
 };
 
-export { eInvoiceIssues, eInvoiceXml };
+export type { PrepareOptions, Purpose, UblParty };
+export { eInvoiceIssues, eInvoiceXml, prepare, UNKNOWN_TCKN };

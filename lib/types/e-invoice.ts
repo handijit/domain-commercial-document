@@ -111,7 +111,8 @@ type EInvoiceIssueCode =
   | "BUYER_PERSON"
   | "BUYER_ADDRESS"
   | "BUYER_FOREIGN"
-  | "LINE_UNIT";
+  | "LINE_UNIT"
+  | "PORTAL_EINVOICE_BUYER";
 
 /** One thing that stops a document from being written as an e-invoice, with a Turkish sentence. */
 type EInvoiceIssue = {
@@ -137,7 +138,46 @@ type EInvoiceFile = {
   readonly uuid: string;
 };
 
+/** What `eArchivePortalSheet` takes besides the document: the file's options without the company. */
+type EArchivePortalOptions = Omit<EInvoiceOptions, "supplier" | "timeZone">;
+
+/** A field of GİB's e-Arşiv portal form: its label on the portal and the value typed there. */
+type EArchivePortalField = {
+  /** What the field is (`invoiceType`, `buyer.taxNumber`, `unitPrice` …). */
+  readonly key: string;
+  readonly label: string;
+  /** The value as it is typed on the portal: amounts in Turkish digits, without the currency. */
+  readonly value: string;
+};
+
+/** A line of the invoice as a row of the portal's Mal Hizmet Bilgileri. */
+type EArchivePortalLine = {
+  /** The line's place from 1. */
+  readonly position: number;
+  readonly fields: readonly EArchivePortalField[];
+};
+
+/**
+ * A final sales invoice as GİB's e-Arşiv portal form, part by part in the form's order: Fatura
+ * Bilgileri, Alıcı Bilgileri, Mal Hizmet Bilgileri, Toplamlar and Not.
+ */
+type EArchivePortalSheet = {
+  /** What keeps the invoice from the portal as it is; empty when nothing does. */
+  readonly issues: readonly EInvoiceIssue[];
+  readonly invoice: readonly EArchivePortalField[];
+  readonly buyer: readonly EArchivePortalField[];
+  readonly lines: readonly EArchivePortalLine[];
+  /** The portal works them out; they are there to compare. */
+  readonly totals: readonly EArchivePortalField[];
+  /** The note: the document's own and the codes the form has no field for; null when none. */
+  readonly note: string | null;
+};
+
 export type {
+  EArchivePortalField,
+  EArchivePortalLine,
+  EArchivePortalOptions,
+  EArchivePortalSheet,
   EInvoiceBuyer,
   EInvoiceFile,
   EInvoiceIssue,

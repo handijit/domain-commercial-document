@@ -118,12 +118,59 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     BUYER_FOREIGN:
       "Yurt dışındaki müşterinin faturası e-belge dosyası olarak kaydedilmez.",
     LINE_UNIT: "Satırın birimi yok.",
+    PORTAL_EINVOICE_BUYER:
+      "Müşteri e-Fatura mükellefi: faturası e-Arşiv portalından değil, e-Fatura olarak kesilir.",
     /** A line's issue: "2. satır: …". */
     lineIssue: "{line}. satır: {message}",
     /** The tax kinds the export does not write. */
     otv: "ÖTV",
     otherTax: "Başka vergi",
     stopaj: "Stopaj",
+  },
+  /**
+   * GİB's e-Arşiv portal form, field by field in its order (`eArchivePortalSheet`): the labels
+   * the user finds on the portal, in sentence case, and the words of its values.
+   */
+  eArchivePortal: {
+    issueDate: "Düzenlenme tarihi",
+    currency: "Para birimi",
+    rate: "Döviz - TL kuru",
+    invoiceType: "Fatura tipi",
+    returnedNumber: "İade edilen fatura no",
+    returnedDate: "İade edilen faturanın tarihi",
+    taxNumber: "VKN/TCKN",
+    name: "Unvan",
+    firstName: "Adı",
+    lastName: "Soyadı",
+    taxOffice: "Vergi dairesi",
+    country: "Ülke",
+    address: "Adres",
+    description: "Mal/hizmet",
+    quantity: "Miktar",
+    unit: "Birim",
+    unitPrice: "Birim fiyat",
+    discount: "İskonto tutarı",
+    amount: "Mal/hizmet tutarı",
+    vatRate: "KDV oranı (%)",
+    vatAmount: "KDV tutarı",
+    lineTotal: "Mal/hizmet toplam tutarı",
+    discountTotal: "Toplam iskonto",
+    vatTotal: "Hesaplanan KDV",
+    grandTotal: "Vergiler dahil toplam tutar",
+    withholdingTotal: "Tevkif edilen KDV",
+    payable: "Ödenecek tutar",
+    home: "Türkiye",
+    lira: "Türk Lirası",
+    /** The portal's invoice types, as its list writes them. */
+    types: {
+      SATIS: "SATIŞ",
+      TEVKIFAT: "TEVKİFAT",
+      ISTISNA: "İSTİSNA",
+      IADE: "İADE",
+    },
+    /** The note's lines for what the portal takes in the note (its form has no code fields). */
+    exemption: "KDV istisnası: {code} {name}",
+    withholding: "KDV tevkifatı: {code} {name} ({share})",
   },
   errors: {
     INVALID_INPUT: "Girilen bilgilerde düzeltilecek alanlar var.",

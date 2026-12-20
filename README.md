@@ -17,7 +17,8 @@ dispatches; **16-character number series** are bound to a node, which gives thei
 draft is made **final in one transaction** that posts to `@handijitcom/domain-party`'s ledger
 and hands the stock lines to the engine's hook; a final document is cancelled by reversal.
 A final sales invoice is written as **GİB's UBL-TR e-invoice file** (e-Fatura or e-Arşiv, by the
-buyer) for the user's integrator, and the e-document issued for it is recorded beside it.
+buyer) for the user's integrator, or laid out as **GİB's e-Arşiv portal form** to copy field by
+field, and the e-document issued for it is recorded beside it.
 Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/document-theme`'s look;
 the invoice's says it is not the e-document.
 
@@ -38,6 +39,7 @@ the invoice's says it is not the e-document.
 - [Concepts](#concepts)
 - [API reference](#api-reference)
 - [E-invoice file](#e-invoice-file)
+- [e-Arşiv portal](#e-arşiv-portal)
 - [Tables](#tables)
 - [Refusals](#refusals)
 - [Migrating from @handijit/domain-commercial-document](#migrating-from-handijitdomain-commercial-document)
@@ -163,6 +165,7 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
 | `commercialDocumentPrintData`, `commercialDocumentTemplates`, `layoutOf`, `COMMERCIAL_DOCUMENT_TEMPLATE_KEYS`          | A document as a template's data, and the `invoice`, `offer`, `dispatch` and `receipt` templates to install in the program's doc-template store. Only the program's company is printed (D30). |
 | `CommercialDocumentError`, `isCommercialDocumentError`, `commercialDocumentError`, `COMMERCIAL_DOCUMENT_REFUSAL_CODES` | The refusals (see [Refusals](#refusals)).                                                                                                                                                    |
 | `eInvoiceXml(document, options)`, `eInvoiceIssues(document, options)`                                                  | A final sales invoice or return as GİB's UBL-TR e-invoice file, and what stops one ([E-invoice file](#e-invoice-file)).                                                                      |
+| `eArchivePortalSheet(document, options)`                                                                               | A final sales invoice or return as GİB's e-Arşiv portal form, in its order, each value as typed there ([e-Arşiv portal](#e-arşiv-portal)).                                                   |
 | `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`                                                            | Every Turkish sentence; a program's words over them.                                                                                                                                         |
 | `COMMERCIAL_DOCUMENT_RECORD_TYPES`                                                                                     | The polymorphic record types.                                                                                                                                                                |
 
@@ -237,6 +240,28 @@ The service's `recordEDocument(id, { number, uuid })` records the e-document iss
 sales invoice or return (on GİB's portal or through an integrator), so the two are matched:
 `eDocumentNumber` and `eDocumentUuid` come with the document and its list row, and the printed
 invoice names them.
+
+## e-Arşiv portal
+
+GİB's free e-Arşiv portal takes no file: each invoice is typed into its form by hand.
+`eArchivePortalSheet(document, { buyer, returned?, texts? })` lays a final sales invoice or
+return out as that form, part by part in the order of GİB's guide to the portal's invoice screen
+("e-Arşiv Fatura uygulamasına dâhil olmayan mükelleflerce … GİB portalinden düzenleme kılavuzu"),
+every value as it is typed there, so a screen shows each with a copy button:
+
+| Part      | Fields                                                                                                                                                          |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `invoice` | Düzenlenme tarihi, Para birimi ("Türk Lirası"), Döviz - TL kuru (a foreign invoice), Fatura tipi (SATIŞ, TEVKİFAT, İSTİSNA, İADE), a return's invoices          |
+| `buyer`   | VKN/TCKN ("11111111111" for a final consumer who gives none), Unvan for a VKN or Adı and Soyadı for a TCKN, Vergi dairesi, Ülke, Adres                          |
+| `lines`   | each line: Mal/hizmet, Miktar, Birim (GİB's unit name: "Adet", "Saat"), Birim fiyat, İskonto tutarı, Mal/hizmet tutarı, KDV oranı, KDV tutarı                   |
+| `totals`  | what the portal works out, to compare: Mal/hizmet toplam tutarı, Toplam iskonto, Hesaplanan KDV, Vergiler dahil toplam tutar, Tevkif edilen KDV, Ödenecek tutar |
+| `note`    | the document's note, then the exemption and withholding codes, which the portal's form takes in its note                                                        |
+
+Amounts are in Turkish digits without the currency (`1.250,00`), quantities and rates as numbers
+(`1,5`, `20`). `issues` are the file's checks without the company's (the portal knows it) and
+without the address's district and province (free text there); a buyer registered as an e-Fatura
+user is `PORTAL_EINVOICE_BUYER`: his invoice is an e-Fatura, not the portal's. The portal gives
+the e-document its own number and ETTN; the host records them with `recordEDocument`.
 
 ## Tables
 
