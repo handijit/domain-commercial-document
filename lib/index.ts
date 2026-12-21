@@ -47,8 +47,12 @@ export {
   MAX_RUNNING_NUMBER,
   parseDocumentNumber,
 } from "./shared/numbers";
-export { commercialDocumentPrintData } from "./shared/print/document-data";
+export {
+  commercialDocumentLiveData,
+  commercialDocumentPrintData,
+} from "./shared/print/document-data";
 export type {
+  CommercialDocumentLiveData,
   CommercialDocumentPrintData,
   PrintDataOptions,
   PrintLine,

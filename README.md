@@ -24,9 +24,9 @@ Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/docum
 the invoice's says it is not the e-document.
 
 - No runtime dependency of its own: every import is a `@handijitcom` peer.
-- Three entries: pure (`.`, 29.3 kB gzip), SQLite (`/sqlite`, 39.5 kB) and React (`/react`,
+- Three entries: pure (`.`, 29.5 kB gzip), SQLite (`/sqlite`, 39.5 kB) and React (`/react`,
   4.0 kB); ESM and CommonJS with types for both.
-- 264 tests, 100 % statements, branches, functions and lines; the e-invoice files are checked
+- 265 tests, 100 % statements, branches, functions and lines; the e-invoice files are checked
   against GİB's own schema and schematron.
 - Node 24+, Electron's main and utility processes, any evergreen browser for the pure and React
   entries.
@@ -40,6 +40,7 @@ the invoice's says it is not the e-document.
 - [Concepts](#concepts)
 - [API reference](#api-reference)
 - [Sales invoices of a program](#sales-invoices-of-a-program)
+- [Printing a final document](#printing-a-final-document)
 - [E-invoice file](#e-invoice-file)
 - [e-Arşiv portal](#e-arşiv-portal)
 - [Tables](#tables)
@@ -163,20 +164,20 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
 
 ### Pure entry (`@handijitcom/domain-commercial-document`)
 
-| Export                                                                                                                 | What it does                                                                                                                                                                                                                                                                                                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `calculateCommercialDocument(input)`                                                                                   | The totals, lira totals, breakdown and each option's totals, from domain-tax's `calculateDocument`.                                                                                                                                                                                                                                                                                                     |
-| `validateDocument(input, type, { texts?, calculation? })`                                                              | What stops a draft from being final, as Turkish sentences; the check `finalize` runs.                                                                                                                                                                                                                                                                                                                   |
-| `effectiveOption`, `storedRate`, `lineVatBase`                                                                         | The option a quote is priced with; the rate a final document stores; the amount a saved line's VAT is taken on.                                                                                                                                                                                                                                                                                         |
-| `BUILT_IN_DOCUMENT_TYPES`, `SALES_INVOICE_TYPES`, `defineDocumentType`, `createTypeRegistry`                           | The built-in types (the sales invoice and its return in `SALES_INVOICE_TYPES`) and a sector package's own.                                                                                                                                                                                                                                                                                              |
-| `formatDocumentNumber`, `parseDocumentNumber`, `isDocumentNumber`, `isSeriesPrefix`, `MAX_RUNNING_NUMBER`              | GİB's 16-character number.                                                                                                                                                                                                                                                                                                                                                                              |
-| `progressFieldsOf`, `limitFieldOf`, `remainingOf`, `carriedShares`, `stockLinesOf`, `resolveState`, `compareRevisions` | The chain's rules and a document's state.                                                                                                                                                                                                                                                                                                                                                               |
-| `commercialDocumentPrintData`, `commercialDocumentTemplates`, `layoutOf`, `COMMERCIAL_DOCUMENT_TEMPLATE_KEYS`          | A document as a template's data, and the `invoice`, `offer`, `dispatch` and `receipt` templates to install in the program's doc-template store. Only the program's company is printed. `commercialDocumentTemplates(texts, { beforeFooter })` prints a piece of template above the invoice's footer (the customer's account line), its values given beside the print data: `{ ...printData, account }`. |
-| `CommercialDocumentError`, `isCommercialDocumentError`, `commercialDocumentError`, `COMMERCIAL_DOCUMENT_REFUSAL_CODES` | The refusals (see [Refusals](#refusals)).                                                                                                                                                                                                                                                                                                                                                               |
-| `eInvoiceXml(document, options)`, `eInvoiceIssues(document, options)`                                                  | A final sales invoice or return as GİB's UBL-TR e-invoice file, and what stops one ([E-invoice file](#e-invoice-file)).                                                                                                                                                                                                                                                                                 |
-| `eArchivePortalSheet(document, options)`                                                                               | A final sales invoice or return as GİB's e-Arşiv portal form, in its order, each value as typed there ([e-Arşiv portal](#e-arşiv-portal)).                                                                                                                                                                                                                                                              |
-| `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`                                                            | Every Turkish sentence; a program's words over them.                                                                                                                                                                                                                                                                                                                                                    |
-| `COMMERCIAL_DOCUMENT_RECORD_TYPES`                                                                                     | The polymorphic record types.                                                                                                                                                                                                                                                                                                                                                                           |
+| Export                                                                                                                                      | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calculateCommercialDocument(input)`                                                                                                        | The totals, lira totals, breakdown and each option's totals, from domain-tax's `calculateDocument`.                                                                                                                                                                                                                                                                                                                                                               |
+| `validateDocument(input, type, { texts?, calculation? })`                                                                                   | What stops a draft from being final, as Turkish sentences; the check `finalize` runs.                                                                                                                                                                                                                                                                                                                                                                             |
+| `effectiveOption`, `storedRate`, `lineVatBase`                                                                                              | The option a quote is priced with; the rate a final document stores; the amount a saved line's VAT is taken on.                                                                                                                                                                                                                                                                                                                                                   |
+| `BUILT_IN_DOCUMENT_TYPES`, `SALES_INVOICE_TYPES`, `defineDocumentType`, `createTypeRegistry`                                                | The built-in types (the sales invoice and its return in `SALES_INVOICE_TYPES`) and a sector package's own.                                                                                                                                                                                                                                                                                                                                                        |
+| `formatDocumentNumber`, `parseDocumentNumber`, `isDocumentNumber`, `isSeriesPrefix`, `MAX_RUNNING_NUMBER`                                   | GİB's 16-character number.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `progressFieldsOf`, `limitFieldOf`, `remainingOf`, `carriedShares`, `stockLinesOf`, `resolveState`, `compareRevisions`                      | The chain's rules and a document's state.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `commercialDocumentPrintData`, `commercialDocumentLiveData`, `commercialDocumentTemplates`, `layoutOf`, `COMMERCIAL_DOCUMENT_TEMPLATE_KEYS` | A document as a template's data, and the `invoice`, `offer`, `dispatch` and `receipt` templates to install in the program's doc-template store. Only the program's company is printed. `commercialDocumentTemplates(texts, { beforeFooter })` prints a piece of template above the invoice's footer (the customer's account line), its values given beside the print data: `{ ...printData, account }` ([Printing a final document](#printing-a-final-document)). |
+| `CommercialDocumentError`, `isCommercialDocumentError`, `commercialDocumentError`, `COMMERCIAL_DOCUMENT_REFUSAL_CODES`                      | The refusals (see [Refusals](#refusals)).                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `eInvoiceXml(document, options)`, `eInvoiceIssues(document, options)`                                                                       | A final sales invoice or return as GİB's UBL-TR e-invoice file, and what stops one ([E-invoice file](#e-invoice-file)).                                                                                                                                                                                                                                                                                                                                           |
+| `eArchivePortalSheet(document, options)`                                                                                                    | A final sales invoice or return as GİB's e-Arşiv portal form, in its order, each value as typed there ([e-Arşiv portal](#e-arşiv-portal)).                                                                                                                                                                                                                                                                                                                        |
+| `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`                                                                                 | Every Turkish sentence; a program's words over them.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `COMMERCIAL_DOCUMENT_RECORD_TYPES`                                                                                                          | The polymorphic record types.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### Service (`@handijitcom/domain-commercial-document/sqlite`)
 
@@ -255,6 +256,48 @@ invoices.issue(back.id, back.version); // the next number of the same series, IA
 With `eInvoice: false` (a hotel, a car dealer that only prints) there is one series and no scenario,
 and `check`, `file`, `portal` and `recordEDocument` are refused (`E_INVOICE_OFF`). The sentences name
 the program's screens ("Ayarlar > Firma'da …", "Müşteri kartında …"); `texts` replaces any of them.
+
+## Printing a final document
+
+A final document is printed as it was first printed: `@handijitcom/doc-template` 1.5's `createOutputs`
+keeps the data, the letterhead and the template of its first printout (`frozen`), and what is born
+afterwards is laid over it (`live`). `commercialDocumentLiveData(document, { texts? })` is that part:
+the cancellation's stamp, in the letterhead's subtitle too, and the recorded e-document's number and
+ETTN.
+
+```ts
+import {
+  commercialDocumentLiveData,
+  commercialDocumentPrintData,
+  commercialDocumentTemplates,
+} from "@handijitcom/domain-commercial-document";
+
+const { invoice } = commercialDocumentTemplates(undefined, {
+  beforeFooter: ACCOUNT_LINE, // reads `account`
+});
+outputs.register({
+  code: "invoice",
+  layouts: { A4: invoice },
+  data: (id, company) => ({
+    ...commercialDocumentPrintData(documents.get(id), { company }),
+    account: accountLineOf(id), // Önceki borcunuz + Bu belge − Ödenen
+  }),
+  frozen: (id) => documents.get(id).storedStatus === "final",
+  live: (id) => commercialDocumentLiveData(documents.get(id)),
+});
+
+// The engine's step: issued and kept in one transaction.
+data.transaction(() => {
+  const issued = invoices.issue(draft.id, draft.version);
+  outputs.render({ output: "invoice", record: issued.id });
+});
+```
+
+Keeping the first printout is the **engine's** step: neither `finalize` nor `createSalesInvoices`'
+`issue` prints, and the package's code takes only types from doc-template. The engine renders the
+document in the transaction that issues it; left to the first time a user prints it, the document
+would be kept as it stands then. The account line is part of what is kept: it is the debt on the
+day of the invoice, and a later collection does not change it. A draft is not kept.
 
 ## E-invoice file
 
@@ -381,7 +424,7 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
-| `build/index.mjs`  | 29.34 kB | 32.30 kB |
+| `build/index.mjs`  | 29.53 kB | 32.30 kB |
 | `build/sqlite.mjs` | 39.47 kB | 43.50 kB |
 | `build/react.mjs`  | 3.95 kB  | 4.40 kB  |
 | `build/styles.css` | 0.28 kB  | 0.40 kB  |

@@ -1,8 +1,14 @@
 import { renderDocument } from "@handijitcom/doc-template";
+import {
+  createDocTemplateStore,
+  createOutputs,
+  migrateDocTemplateSchema,
+} from "@handijitcom/doc-template/sqlite";
 import { describe, expect, test } from "vitest";
 
 import {
   COMMERCIAL_DOCUMENT_TEMPLATE_KEYS,
+  commercialDocumentLiveData,
   commercialDocumentPrintData,
   commercialDocumentTemplates,
   layoutOf,
@@ -193,4 +199,65 @@ describe("printed through @handijitcom/doc-template", () => {
       commercialDocumentPrintData(sector, { company }).document.title
     ).toBe("paket_hakedis");
   });
+});
+
+test("a final invoice kept as first printed: its account line stays, its stamp and e-document are laid over", () => {
+  const { db, data, service, ali } = setup();
+  migrateDocTemplateSchema(db);
+  const outputs = createOutputs({
+    data,
+    store: createDocTemplateStore(data),
+    company: () => company,
+    stylesheet: "",
+  });
+  const documentOf = (id: string) => service.get(id) as CommercialDocument;
+  let debt = "100,00";
+  outputs.register({
+    code: "invoice",
+    layouts: {
+      A4: commercialDocumentTemplates(undefined, {
+        beforeFooter: "<p>Toplam borcunuz {{account.total}}</p>",
+      }).invoice,
+    },
+    data: (id, letterhead) => ({
+      ...commercialDocumentPrintData(documentOf(id), { company: letterhead }),
+      account: { total: debt },
+    }),
+    frozen: (id) => documentOf(id).storedStatus === "final",
+    live: (id) => commercialDocumentLiveData(documentOf(id)),
+  });
+  outputs.install();
+  const print = (id: string) =>
+    outputs.render({ output: "invoice", record: id }).html;
+  const draft = service.createDraft({
+    type: "sales_invoice",
+    date: "2026-12-18",
+    accountId: ali,
+    lines: [product("vida", 1)],
+  });
+  expect(print(draft.id)).toContain("TASLAK");
+  const invoice = data.transaction(() => {
+    const issued = service.finalize(draft.id, draft.version);
+    outputs.render({ output: "invoice", record: issued.id });
+    return issued;
+  });
+  debt = "0,00";
+  service.recordEDocument(invoice.id, {
+    number: "GIB2026000000007",
+    uuid: null,
+  });
+  const recorded = print(invoice.id);
+  expect(recorded).toContain("Toplam borcunuz 100,00");
+  expect(recorded).toContain("GIB2026000000007");
+  expect(recorded).not.toContain("TASLAK");
+  service.cancel(invoice.id, { reason: "Hatalı", date: "2026-12-19" });
+  const cancelled = print(invoice.id);
+  expect(cancelled).toContain("SFT2026000000001 · İPTAL EDİLDİ");
+  expect(cancelled).toContain("Toplam borcunuz 100,00");
+  // In the program's words.
+  expect(
+    commercialDocumentLiveData(documentOf(invoice.id), {
+      texts: mergeCommercialDocumentTexts({ print: { cancelled: "GEÇERSİZ" } }),
+    }).facts.stamp
+  ).toBe("GEÇERSİZ");
 });

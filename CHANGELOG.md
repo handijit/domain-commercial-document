@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-22
+
+### Added
+
+- `commercialDocumentLiveData(document, { texts? })`: what is born after a document is final (the
+  cancellation's stamp, the recorded e-document's number and ETTN), for the `live` of
+  `@handijitcom/doc-template` 1.5's `createOutputs`, which keeps a final document as first printed.
+  Type `CommercialDocumentLiveData`.
+
 ## [2.3.0] - 2026-12-22
 
 ### Added

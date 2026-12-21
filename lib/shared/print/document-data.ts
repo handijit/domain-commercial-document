@@ -122,6 +122,50 @@ type PrintDataOptions = {
   readonly texts?: CommercialDocumentTexts;
 };
 
+/** The part of a document's print data that changes after it is final (`live` of doc-template). */
+type CommercialDocumentLiveData = {
+  readonly document: Pick<CommercialDocumentPrintData["document"], "subtitle">;
+  readonly facts: Pick<
+    CommercialDocumentPrintData["facts"],
+    "stamp" | "eDocumentNumber" | "eDocumentUuid"
+  >;
+};
+
+/**
+ * What is born after a document is final, as it stands now: its cancellation's stamp (in the
+ * letterhead's subtitle too, beside the number) and the recorded e-document's number and ETTN.
+ * The `live` of an output whose final documents are kept as first printed
+ * (`@handijitcom/doc-template`'s `createOutputs`); nothing of the document's own content.
+ */
+const commercialDocumentLiveData = (
+  document: Pick<
+    CommercialDocument,
+    "status" | "storedStatus" | "number" | "eDocumentNumber" | "eDocumentUuid"
+  >,
+  { texts = COMMERCIAL_DOCUMENT_TEXTS }: Pick<PrintDataOptions, "texts"> = {}
+): CommercialDocumentLiveData => {
+  const stamp =
+    document.status === "cancelled"
+      ? texts.print.cancelled
+      : document.storedStatus === "final"
+        ? null
+        : texts.print.draft;
+  const number =
+    document.number === null
+      ? ""
+      : fillText(texts.print.number, { number: document.number });
+  return {
+    document: {
+      subtitle: [number, stamp ?? ""].filter((part) => part !== "").join(" · "),
+    },
+    facts: {
+      stamp,
+      eDocumentNumber: document.eDocumentNumber,
+      eDocumentUuid: document.eDocumentUuid,
+    },
+  };
+};
+
 /**
  * A document as the data its template reads (`@handijitcom/doc-template`): plain values at the
  * data contract's scales, which the template's formats write (`money`, `quantity`, `pct`, `day`).
@@ -133,12 +177,7 @@ const commercialDocumentPrintData = (
 ): CommercialDocumentPrintData => {
   // A sector package's type is named in the program's texts (`mergeCommercialDocumentTexts`).
   const label = texts.types[document.type] ?? document.type;
-  const stamp =
-    document.status === "cancelled"
-      ? texts.print.cancelled
-      : document.storedStatus === "final"
-        ? null
-        : texts.print.draft;
+  const live = commercialDocumentLiveData(document, { texts });
   const optionName = new Map(
     document.options.map((option) => [option.key, option.name])
   );
@@ -198,17 +237,10 @@ const commercialDocumentPrintData = (
     ...specialBaseOf(tax),
   }));
   const isLira = document.currency === BASE_CURRENCY;
-  const number =
-    document.number === null
-      ? ""
-      : fillText(texts.print.number, { number: document.number });
   const party = document.party;
   return {
     company,
-    document: {
-      title: label,
-      subtitle: [number, stamp ?? ""].filter((part) => part !== "").join(" · "),
-    },
+    document: { title: label, ...live.document },
     facts: {
       id: document.id,
       type: document.type,
@@ -230,9 +262,7 @@ const commercialDocumentPrintData = (
       invoiceKind: document.invoiceKind,
       note: document.note,
       withheld: document.totals.payable !== document.totals.grandTotal,
-      stamp,
-      eDocumentNumber: document.eDocumentNumber,
-      eDocumentUuid: document.eDocumentUuid,
+      ...live.facts,
     },
     party,
     partyAddress:
@@ -251,8 +281,9 @@ const commercialDocumentPrintData = (
   };
 };
 
-export { commercialDocumentPrintData };
+export { commercialDocumentLiveData, commercialDocumentPrintData };
 export type {
+  CommercialDocumentLiveData,
   CommercialDocumentPrintData,
   PrintDataOptions,
   PrintLine,

@@ -19,6 +19,7 @@ const PURE_EXPORTS = [
   "calculateCommercialDocument",
   "carriedShares",
   "commercialDocumentError",
+  "commercialDocumentLiveData",
   "commercialDocumentPrintData",
   "commercialDocumentTemplates",
   "compareRevisions",
