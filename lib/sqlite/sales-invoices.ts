@@ -14,15 +14,18 @@ import type {
   EArchivePortalSheet,
   EInvoiceBuyer,
   EInvoiceFile,
-  EInvoiceIssue,
   EInvoiceOptions,
   EInvoiceReturned,
   EInvoiceSupplier,
   RecordRef,
+  RelatedInvoice,
+  SalesInvoiceCheck,
+  SalesInvoiceReturnState,
   Series,
 } from "@handijitcom/domain-commercial-document";
 
 import type { EDocumentInput } from "./e-document";
+import { E_FATURA } from "./series";
 import type { CommercialDocumentService } from "./service";
 
 // A program's sales invoices from the draft to the e-document, over the document service: their
@@ -33,25 +36,33 @@ import type { CommercialDocumentService } from "./service";
 
 const [SALES_INVOICE, SALES_RETURN] = SALES_INVOICE_TYPES;
 
-/** The e-document kind of the series a registered e-Fatura user's invoices are numbered from. */
-const E_FATURA = "efatura";
+/** What the program calls its customer: "Hasta" and "hastanın". */
+type CustomerWord = {
+  /** As a sentence starts with it. */
+  readonly name: string;
+  /** Its genitive, inside a sentence. */
+  readonly of: string;
+};
 
 /** The sentences worded for a program's screens: what to fix, and where. */
-const SCREEN_TEXTS: NonNullable<CommercialDocumentTextOverrides["eInvoice"]> = {
+const screenTexts = ({
+  name,
+  of,
+}: CustomerWord): NonNullable<CommercialDocumentTextOverrides["eInvoice"]> => ({
   SUPPLIER_TAX_NUMBER:
-    "Ayarlar > Firma'da vergi numarasını (10 haneli VKN ya da 11 haneli T.C. kimlik no) yazın.",
-  SUPPLIER_NAME: "Ayarlar > Firma'da firma adını ya da unvanını yazın.",
-  SUPPLIER_TAX_OFFICE: "Ayarlar > Firma'da vergi dairesini yazın.",
-  SUPPLIER_ADDRESS: "Ayarlar > Firma'da adresin ilçesini ve ilini yazın.",
+    "Ayarlar › Firma'da vergi numarasını (10 haneli VKN ya da 11 haneli T.C. kimlik no) yazın.",
+  SUPPLIER_NAME: "Ayarlar › Firma'da firma adını ya da unvanını yazın.",
+  SUPPLIER_TAX_OFFICE: "Ayarlar › Firma'da vergi dairesini yazın.",
+  SUPPLIER_ADDRESS: "Ayarlar › Firma'da adresin ilçesini ve ilini yazın.",
   SUPPLIER_PERSON:
-    "Ayarlar > Firma'da firma sahibinin adını ve soyadını yazın (T.C. kimlik numarasıyla fatura kesen firma).",
-  BUYER_NAME: "Müşteri kartında müşterinin adını yazın.",
-  BUYER_TAX_NUMBER:
-    "Müşteri kartında vergi numarasını (10 haneli VKN ya da 11 haneli T.C. kimlik no) düzeltin; e-Fatura mükellefinde zorunludur.",
-  BUYER_PERSON:
-    "Müşteri kartında müşterinin adını ve soyadını birlikte yazın (T.C. kimlik numaralı müşteri).",
-  BUYER_ADDRESS: "Müşteri kartında adresin ilçesini ve ilini yazın.",
-};
+    "Ayarlar › Firma'da firma sahibinin adını ve soyadını yazın (T.C. kimlik numarasıyla fatura kesen firma).",
+  BUYER_NAME: `${name} kartında ${of} adını yazın.`,
+  BUYER_TAX_NUMBER: `${name} kartında vergi numarasını (10 haneli VKN ya da 11 haneli T.C. kimlik no) düzeltin; e-Fatura mükellefinde zorunludur.`,
+  BUYER_PERSON: `${name} kartında ${of} adını ve soyadını birlikte yazın (T.C. kimlik numarasıyla kesilen fatura).`,
+  BUYER_ADDRESS: `${name} kartında adresin ilçesini ve ilini yazın.`,
+  BUYER_FOREIGN: `Yurt dışındaki ${of} faturası e-belge dosyası olarak kaydedilmez.`,
+  PORTAL_EINVOICE_BUYER: `${name} e-Fatura mükellefi: faturası e-Arşiv portalından değil, e-Fatura olarak kesilir.`,
+});
 
 /** A text of a card: null or empty when none is written. */
 type CardText = string | null | undefined;
@@ -107,26 +118,11 @@ type SalesInvoicesOptions = {
    * customers (default `SFT`), `eInvoice` for those of registered e-Fatura users (`EFT`).
    */
   readonly series?: { readonly eArchive?: string; readonly eInvoice?: string };
+  /** What the program calls its customer; default "Müşteri", "müşterinin". */
+  readonly customer?: CustomerWord;
   /** The program's words over the package's, whose e-invoice sentences name the screens. */
   readonly texts?: CommercialDocumentTextOverrides;
 };
-
-/** What an invoice's page shows of its e-invoice. */
-type SalesInvoiceCheck = {
-  /** An e-Fatura (a customer registered in GİB's e-Fatura users list) or an e-Arşiv invoice. */
-  readonly kind: "efatura" | "earsiv";
-  /** What is missing for the file; empty when it can be written. */
-  readonly issues: readonly EInvoiceIssue[];
-  /** The file's number and ETTN. */
-  readonly number: string | null;
-  readonly uuid: string;
-  /** The recorded e-document. */
-  readonly eDocumentNumber: string | null;
-  readonly eDocumentUuid: string | null;
-};
-
-/** How much of an invoice its final, live returns gave back. */
-type SalesInvoiceReturnState = "none" | "partial" | "full";
 
 /** A program's sales invoices and their returns (`createSalesInvoices`). */
 type SalesInvoices = {
@@ -168,6 +164,11 @@ type SalesInvoices = {
   ) => CommercialDocument;
   /** How much of an invoice was given back; `none` for a draft or a cancelled one. */
   readonly returnState: (id: string) => SalesInvoiceReturnState;
+  /**
+   * An invoice's final, live returns, or the invoices a return gives back, oldest first: the
+   * links its page shows.
+   */
+  readonly related: (id: string) => readonly RelatedInvoice[];
   /**
    * The invoices that still stand for a record (a work order, a stay), drafts included, newest
    * first: made from it, or with a line made from it; not cancelled, not rejected and not given
@@ -263,7 +264,10 @@ const createSalesInvoices = (
 ): SalesInvoices => {
   const texts = mergeCommercialDocumentTexts({
     ...options.texts,
-    eInvoice: { ...SCREEN_TEXTS, ...options.texts?.eInvoice },
+    eInvoice: {
+      ...screenTexts(options.customer ?? { name: "Müşteri", of: "müşterinin" }),
+      ...options.texts?.eInvoice,
+    },
   });
   const prefixes = { eArchive: "SFT", eInvoice: "EFT", ...options.series };
 
@@ -301,23 +305,30 @@ const createSalesInvoices = (
       documents.series.create({ ...series, documentType: SALES_INVOICE });
   };
 
+  /** The final documents of the other kind a document is linked to, oldest link first. */
+  const linkedTo = (document: CommercialDocument): CommercialDocument[] => {
+    const other =
+      document.type === SALES_INVOICE ? SALES_RETURN : SALES_INVOICE;
+    const ids = documents
+      .links(document.id)
+      .map(({ sourceId, targetId }) =>
+        sourceId === document.id ? targetId : sourceId
+      );
+    return [...new Set(ids)].flatMap((id) => {
+      const linked = documents.get(id);
+      return linked?.type === other && linked.number !== null ? [linked] : [];
+    });
+  };
+
   /** The invoices a return gives back: its chain's, and any linked to it for reference. */
   const returnedBy = (document: CommercialDocument): EInvoiceReturned[] =>
     document.type === SALES_INVOICE
       ? []
-      : documents.links(document.id).flatMap((link) => {
-          if (link.targetId !== document.id) return [];
-          const invoice = documents.get(link.sourceId);
-          return invoice?.type !== SALES_INVOICE || invoice.number === null
-            ? []
-            : [
-                {
-                  // The number its receiver knows: the e-document's, once recorded.
-                  number: invoice.eDocumentNumber ?? invoice.number,
-                  date: invoice.date,
-                },
-              ];
-        });
+      : linkedTo(document).map((invoice) => ({
+          // The number its receiver knows: the e-document's, once recorded.
+          number: invoice.eDocumentNumber ?? (invoice.number as string),
+          date: invoice.date,
+        }));
 
   const eInvoiceOptionsOf = (document: CommercialDocument): EInvoiceOptions => {
     const company = options.company();
@@ -424,6 +435,10 @@ const createSalesInvoices = (
     recordEDocument: (id, input) =>
       documents.recordEDocument(eDocumentOf(id).id, input),
     returnState,
+    related: (id) =>
+      linkedTo(documentOf(id))
+        .filter(({ status }) => status !== "cancelled" && status !== "rejected")
+        .map((linked) => ({ id: linked.id, number: linked.number as string })),
     liveInvoices: ({ origin, accountId }) =>
       documents
         .list({
@@ -453,10 +468,9 @@ const createSalesInvoices = (
 
 export { createSalesInvoices };
 export type {
-  SalesInvoiceCheck,
+  CustomerWord,
   SalesInvoiceCompany,
   SalesInvoiceContact,
-  SalesInvoiceReturnState,
   SalesInvoices,
   SalesInvoicesOptions,
 };

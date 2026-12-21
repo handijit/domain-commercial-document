@@ -8,6 +8,7 @@ import type {
   QuoteDecision,
   QuoteOutcome,
 } from "../types/model";
+import { SCREEN_TEXTS } from "./screen-texts";
 
 /**
  * Every sentence the package shows a user, in Turkish, in one place. A program passes its own
@@ -15,6 +16,7 @@ import type {
  * (a fraction where a quantity belongs, a malformed type) stay English and are thrown.
  */
 const COMMERCIAL_DOCUMENT_TEXTS = {
+  ...SCREEN_TEXTS,
   types: {
     quote: "Teklif",
     proforma: "Proforma fatura",
@@ -260,6 +262,10 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "e-Belge bilgisi yalnız satış faturasına ve satış iade faturasına yazılır.",
     NOT_SALES_INVOICE:
       "Bu işlem yalnız satış faturasında ve satış iade faturasında yapılır.",
+    RECORD_NOT_CREATED:
+      "Yeni belge bu listeden açılmaz; belgeyi düzenleyen işlemi kullanın.",
+    SERIES_TYPE_FIXED:
+      "Serinin belge türü sonradan değişmez; bu tür için yeni bir seri ekleyin.",
     E_INVOICE_OFF: "Bu programda e-Fatura ve e-Arşiv işlemleri kapalı.",
   },
   /** The names of the series `createSalesInvoices` opens. */

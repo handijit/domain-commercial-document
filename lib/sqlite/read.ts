@@ -12,6 +12,7 @@ import type {
   DocumentDirection,
   DocumentLine,
   DocumentQuery,
+  DocumentSortKey,
   DocumentStatus,
   DocumentSummary,
   HoldReason,
@@ -22,6 +23,7 @@ import type {
   StoredStatus,
 } from "@handijitcom/domain-commercial-document";
 import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
+import { compareTr } from "@handijitcom/tr";
 
 import type { Context } from "./context";
 import type { DocumentRow, LineRow, TaxRow } from "./rows";
@@ -387,10 +389,56 @@ const STORED_OF: Readonly<Record<DocumentStatus, StoredStatus>> = {
   rejected: "final",
 };
 
+/** The orders SQL gives. The party's is Turkish and the state follows from the ledgers. */
+const SORT_COLUMNS: Readonly<
+  Record<Exclude<DocumentSortKey, "party" | "status">, string>
+> = {
+  number: "number",
+  type: "type",
+  date: "date",
+  dueDate: "due_date",
+  currency: "currency",
+  subtotal: "subtotal",
+  vatTotal: "vat_total",
+  withholdingTotal: "withholding_total",
+  payable: "payable_amount",
+  eDocumentNumber: "edocument_number",
+  finalizedAt: "finalized_at",
+  createdAt: "created_at",
+  updatedAt: "updated_at",
+};
+
+/** The query's order in SQL: its column (an empty value last), then newest first. */
+const orderSql = (sort: DocumentQuery["sort"]): string => {
+  const newest = "date DESC, d.number DESC, created_at DESC, id DESC";
+  if (sort === undefined || sort.by === "party" || sort.by === "status")
+    return newest;
+  const column = `d.${SORT_COLUMNS[sort.by]}`;
+  return `${column} IS NULL, ${column} ${sort.direction === "desc" ? "DESC" : "ASC"}, ${newest}`;
+};
+
+/** The states in the order a document goes through them. */
+const STATUS_ORDER = Object.keys(STORED_OF) as readonly DocumentStatus[];
+
+/** Compares two documents by their party (Turkish order, none last) or their state. */
+const comparedBy =
+  (by: "party" | "status", direction: "asc" | "desc") =>
+  (a: DocumentSummary, b: DocumentSummary): number => {
+    const sign = direction === "desc" ? -1 : 1;
+    if (by === "status")
+      return (
+        sign * (STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status))
+      );
+    if (a.party === null || b.party === null)
+      return Number(a.party === null) - Number(b.party === null);
+    return sign * compareTr(a.party.name, b.party.name);
+  };
+
 /**
- * The live documents a query asks for, newest first (date, then number). Filters on the row
- * run in SQL; the closed and cancelled states follow from the ledgers, so a status filter is
- * applied to the rows read.
+ * The live documents a query asks for, newest first (date, then number) unless it gives an
+ * order. Filters on the row, the order and the page run in SQL; the closed and cancelled states
+ * follow from the ledgers, so a status filter, and an order by state or party, are applied to
+ * the rows read.
  */
 const listDocuments = (
   ctx: Context,
@@ -423,15 +471,17 @@ const listDocuments = (
     where.push("date <= ?");
     params.push(query.dateTo);
   }
-  if (query.origin !== undefined) {
-    where.push(`((origin_type = ? AND origin_id = ?) OR EXISTS (SELECT 1 FROM commercialdocument_line o
-      WHERE o.document_id = d.id AND o.deleted_at IS NULL AND o.origin_type = ? AND o.origin_id = ?))`);
-    params.push(
-      query.origin.type,
-      query.origin.id,
-      query.origin.type,
-      query.origin.id
-    );
+  for (const origins of [
+    query.origin === undefined ? [] : [query.origin],
+    query.origins ?? [],
+  ]) {
+    if (origins.length === 0) continue;
+    const pairs = JSON.stringify(origins.map(({ type, id }) => [type, id]));
+    const isAsked = (alias: string): string =>
+      `EXISTS (SELECT 1 FROM json_each(?) r WHERE ${alias}.origin_type = r.value ->> 0 AND ${alias}.origin_id = r.value ->> 1)`;
+    where.push(`(${isAsked("d")} OR EXISTS (SELECT 1 FROM commercialdocument_line o
+      WHERE o.document_id = d.id AND o.deleted_at IS NULL AND ${isAsked("o")}))`);
+    params.push(pairs, pairs);
   }
   for (const word of searchWords(query.search ?? "", 8)) {
     where.push("(' ' || search) LIKE ?");
@@ -447,18 +497,41 @@ const listDocuments = (
     where.push(`status IN (${stored.map(() => "?").join(", ")})`);
     params.push(...stored);
   }
-  const rows = ctx
-    .all<DocumentRow>(
-      `SELECT * FROM commercialdocument_document d WHERE ${where.join(" AND ")}
-        ORDER BY date DESC, d.number DESC, created_at DESC`,
-      ...params
-    )
-    .map((row) => readDocument(ctx, row, { withLines: false }))
-    .filter(
-      (document) => statuses.length === 0 || statuses.includes(document.status)
-    );
+  const { sort } = query;
   const offset = Math.max(0, query.offset ?? 0);
-  const limit = Math.max(0, query.limit ?? 200);
+  // Bound as a whole number: "every row" may come as Infinity.
+  const limit = Math.min(
+    Math.max(0, query.limit ?? 200),
+    Number.MAX_SAFE_INTEGER
+  );
+  const condition = where.join(" AND ");
+  const compared =
+    sort?.by === "party" || sort?.by === "status"
+      ? comparedBy(sort.by, sort.direction)
+      : null;
+  const orderBy = orderSql(sort);
+  const read = (page: string, ...more: SqlValue[]): CommercialDocument[] =>
+    ctx
+      .all<DocumentRow>(
+        `SELECT * FROM commercialdocument_document d WHERE ${condition} ORDER BY ${orderBy}${page}`,
+        ...params,
+        ...more
+      )
+      .map((row) => readDocument(ctx, row, { withLines: false }));
+  if (statuses.length === 0 && compared === null)
+    return {
+      rows: read(" LIMIT ? OFFSET ?", limit, offset).map(summaryOf),
+      total: (
+        ctx.get<{ total: number }>(
+          `SELECT COUNT(*) AS total FROM commercialdocument_document d WHERE ${condition}`,
+          ...params
+        ) as { total: number }
+      ).total,
+    };
+  const rows = read("").filter(
+    (document) => statuses.length === 0 || statuses.includes(document.status)
+  );
+  if (compared !== null) rows.sort(compared);
   return {
     rows: rows.slice(offset, offset + limit).map(summaryOf),
     total: rows.length,

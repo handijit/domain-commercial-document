@@ -40,6 +40,8 @@ the invoice's says it is not the e-document.
 - [Concepts](#concepts)
 - [API reference](#api-reference)
 - [Sales invoices of a program](#sales-invoices-of-a-program)
+- [Documents and series as records](#documents-and-series-as-records)
+- [The invoice's page and list](#the-invoices-page-and-list)
 - [Printing a final document](#printing-a-final-document)
 - [E-invoice file](#e-invoice-file)
 - [e-Arşiv portal](#e-arşiv-portal)
@@ -56,7 +58,7 @@ the invoice's says it is not the e-document.
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
 | `@handijitcom/domain-commercial-document`        | `@handijitcom/app-kit`, `data`, `decimal`, `domain-tax`, `tr`, `tr-codes` (types only: `doc-template`, `document-theme`) |
 | `@handijitcom/domain-commercial-document/sqlite` | the above, `@handijitcom/date`, and `@handijitcom/domain-party`'s ledger (types only)                                    |
-| `@handijitcom/domain-commercial-document/react`  | the above, `react` 19, `@handijitcom/ui` 3.20+, `react-bootstrap-icons`                                                  |
+| `@handijitcom/domain-commercial-document/react`  | the above, `react` 19, `@handijitcom/ui` 4.14+, `react-bootstrap-icons`                                                  |
 
 Node 24 or later (`node:sqlite`). The connection comes with `@handijitcom/data`'s data context;
 the package imports no Node module.
@@ -177,6 +179,7 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
 | `eInvoiceXml(document, options)`, `eInvoiceIssues(document, options)`                                                                       | A final sales invoice or return as GİB's UBL-TR e-invoice file, and what stops one ([E-invoice file](#e-invoice-file)).                                                                                                                                                                                                                                                                                                                                           |
 | `eArchivePortalSheet(document, options)`                                                                                                    | A final sales invoice or return as GİB's e-Arşiv portal form, in its order, each value as typed there ([e-Arşiv portal](#e-arşiv-portal)).                                                                                                                                                                                                                                                                                                                        |
 | `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`                                                                                 | Every Turkish sentence; a program's words over them.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `documentFields({ account?, types?, texts? })`, `seriesFields({ types, texts? })`                                                           | The fields of the documents' and the number series' records, for engine-kit's `defineRecord` ([Documents and series as records](#documents-and-series-as-records)).                                                                                                                                                                                                                                                                                               |
 | `COMMERCIAL_DOCUMENT_RECORD_TYPES`                                                                                                          | The polymorphic record types.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### Service (`@handijitcom/domain-commercial-document/sqlite`)
@@ -207,7 +210,13 @@ number and ETTN, the third a line's special VAT base, empty on the lines there a
 `COMMERCIAL_DOCUMENT_MODULE` for an engine's
 chain, `COMMERCIAL_DOCUMENT_TABLES`, `COMMERCIAL_DOCUMENT_SCHEMA_SQL`.
 
+`documents.list(query)` takes an order (`sort: { by, direction }`, an empty value last), several
+origins (`origins`) and a page.
+
 ### Screens (`@handijitcom/domain-commercial-document/react`)
+
+`SalesInvoicePage`, `invoiceColumns` and `invoiceBadge` are a program's invoice screens
+([The invoice's page and list](#the-invoices-page-and-list)).
 
 `CommercialDocumentEditor` is app-kit's `DocumentEditor` over a draft the host holds: the lines
 as a keyboard-filled sheet, the live totals and breakdown, the issues as buttons that take the
@@ -251,11 +260,87 @@ invoices.issue(back.id, back.version); // the next number of the same series, IA
 | `check`, `file`, `portal`                  | e-Fatura or e-Arşiv and what is missing, the UBL-TR file, the portal's form. A return names its invoice by the recorded e-document's number, else its own; one written by hand, the invoice linked with `addReference`. |
 | `recordEDocument(id, { number, uuid })`    | The e-document issued for it.                                                                                                                                                                                           |
 | `returnState(id)`                          | `none`, `partial` or `full`.                                                                                                                                                                                            |
+| `related(id)`                              | An invoice's live returns, or the invoices a return gives back: `{ id, number }`.                                                                                                                                       |
 | `liveInvoices({ origin, accountId? })`     | The invoices that still stand for a record, drafts included; none once they are cancelled, rejected or given back whole, so the record may be invoiced again.                                                           |
 
 With `eInvoice: false` (a hotel, a car dealer that only prints) there is one series and no scenario,
 and `check`, `file`, `portal` and `recordEDocument` are refused (`E_INVOICE_OFF`). The sentences name
-the program's screens ("Ayarlar > Firma'da …", "Müşteri kartında …"); `texts` replaces any of them.
+the program's screens ("Ayarlar › Firma'da …", "Müşteri kartında …"): `customer: { name: "Hasta", of: "hastanın" }` says them with the program's
+own word, and `texts` replaces any of them.
+
+## Documents and series as records
+
+`documentRecordService` and `seriesRecordService` give the documents and the number series the shape
+of `@handijitcom/engine-kit`'s `RecordService`, so its `serviceRecordOps` lists, opens and saves them
+as any record of the engine. The package does not depend on engine-kit.
+
+```ts
+import { defineRecord, serviceRecordOps } from "@handijitcom/engine-kit";
+import { documentFields } from "@handijitcom/domain-commercial-document";
+import { documentRecordService } from "@handijitcom/domain-commercial-document/sqlite";
+
+const INVOICE = defineRecord({ ...definition, fields: documentFields() });
+const record = documentRecordService(documents, {
+  types: [...SALES_INVOICE_TYPES],
+  origin: { type: "stay.stay", field: "stay", filter: "stay" },
+  row: ({ id }) => ({
+    open_amount: owedOf(id), // when the debt comes from the engine's records
+    return_state: invoices.returnState(id),
+  }),
+  detail: ({ id }) => ({ related: invoices.related(id) }),
+  filters: { unpaid: (row, value) => (row.open_amount ?? 0) > 0 === value },
+});
+serviceRecordOps(INVOICE, record, { track });
+```
+
+- **A save writes only the fields it gives**: a field the form does not show keeps its value. A
+  draft's day, due day and note are written (`header` gives others); a final document is refused, and
+  a new one comes from its source (`createDraft`), not from here.
+- **The list** is searched, filtered (`status`, `type`, `account`, `date`, the origin's and the
+  engine's own `filters`; an unknown one throws), ordered by any column of the row, the engine's own
+  included, and paged. An order or a filter on the engine's columns, the party or the state reads
+  every matching document.
+- **`seriesRecordService(documents, { types })`** with `seriesFields({ types })`: prefix, name, type
+  (set once), default, `is_e_invoice` (the series of registered e-Fatura users' invoices) and in use.
+
+## The invoice's page and list
+
+`SalesInvoicePage` is an invoice or a return on app-kit's `RecordPage`. It reaches the program through
+a narrow `port`, so it knows no channel, and takes the row of `documentRecordService`:
+
+```tsx
+import {
+  invoiceColumns,
+  SalesInvoicePage,
+} from "@handijitcom/domain-commercial-document/react";
+
+<SalesInvoicePage
+  id={id}
+  port={{ get, print, check, portal, saveFile, recordEDocument }}
+  onBack={toInvoices}
+  origin={(invoice) => ({ label: "Fiş", value: invoice.receipt_no, onOpen })}
+  onOpenParty={openCustomer}
+  onOpenInvoice={openInvoice}
+  renderCollect={({ invoice, onClose, onDone }) => <Collect … />}
+  renderReturn={({ invoice, onClose, onDone }) => <GiveBack … />}
+/>;
+
+<DataTable rows={rows} columns={invoiceColumns({ onOpenParty: openCustomer })} … />;
+```
+
+- "Tahsil et" is the page's next step while something is unpaid, "İade et" is offered until the
+  invoice is given back whole; each opens the program's own dialog, and `onDone` reads the invoice
+  again. Without the dialog the action is not offered.
+- The e-Belge card names the kind, the recorded number and ETTN and what is missing for the file, which
+  is not saved until it is complete; "e-Arşiv portalına aktar" lays an e-Arşiv invoice out as the
+  portal's form, each value with its copy button.
+- `eInvoice={false}` leaves the e-Belge part out, and the port needs only `get` and `print`.
+- `invoiceColumns` are keyed by the record's fields, so a heading's click is the list's `sort.field`.
+  `invoiceBadge(row, texts?)` is the state: a draft's or cancelled one's own, then what was given back,
+  then its money.
+- The words are `COMMERCIAL_DOCUMENT_TEXTS`' `fields`, `invoiceStatuses`, `invoicePage`,
+  `eDocumentCard`, `portalDialog` and `eDocumentDialog`; a program whose customer has another name
+  gives `fields.party_name` to `CommercialDocumentTextsProvider`.
 
 ## Printing a final document
 
@@ -424,10 +509,10 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
-| `build/index.mjs`  | 29.53 kB | 32.30 kB |
-| `build/sqlite.mjs` | 39.47 kB | 43.50 kB |
-| `build/react.mjs`  | 3.95 kB  | 4.40 kB  |
-| `build/styles.css` | 0.28 kB  | 0.40 kB  |
+| `build/index.mjs`  | 31.76 kB | 35.00 kB |
+| `build/sqlite.mjs` | 44.03 kB | 48.50 kB |
+| `build/react.mjs`  | 9.78 kB  | 10.80 kB |
+| `build/styles.css` | 0.45 kB  | 0.50 kB  |
 
 ## Contributing
 

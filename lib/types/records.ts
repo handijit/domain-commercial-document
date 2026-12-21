@@ -1,0 +1,70 @@
+import type { Kurus } from "@handijitcom/decimal";
+
+import type { EInvoiceIssue } from "./e-invoice";
+import type { DocumentStatus } from "./model";
+
+/**
+ * A document as its record answers it (`/sqlite`'s `documentRecordService`) and as the invoice's
+ * page and list read it: its header and amounts under the record's field names. An engine's own
+ * columns stand beside these.
+ */
+type DocumentRecordRow = {
+  readonly id: string;
+  readonly version: number;
+  readonly created_at: string;
+  readonly updated_at: string;
+  readonly deleted_at: null;
+  /** The document type (`sales_invoice`, `sales_return` …). */
+  readonly document_type: string;
+  readonly number: string | null;
+  readonly date: string;
+  readonly due_date: string | null;
+  /** The party's account. */
+  readonly account: string | null;
+  readonly party_name: string | null;
+  readonly status: DocumentStatus;
+  readonly currency: string;
+  readonly subtotal: Kurus;
+  readonly vat_total: Kurus;
+  readonly withholding_total: Kurus;
+  readonly payable: Kurus;
+  /**
+   * What is unpaid: the ledger's when the document posted, else null; an engine whose debt comes
+   * from its own records writes its own over it.
+   */
+  readonly open_amount: Kurus | null;
+  readonly note: string | null;
+  readonly e_document_number: string | null;
+  readonly e_document_uuid: string | null;
+  readonly finalized_at: string | null;
+};
+
+/** What an invoice's page shows of its e-invoice. */
+type SalesInvoiceCheck = {
+  /** An e-Fatura (a customer registered in GİB's e-Fatura users list) or an e-Arşiv invoice. */
+  readonly kind: "efatura" | "earsiv";
+  /** What is missing for the file; empty when it can be written. */
+  readonly issues: readonly EInvoiceIssue[];
+  /** The file's number and ETTN. */
+  readonly number: string | null;
+  readonly uuid: string;
+  /** The recorded e-document. */
+  readonly eDocumentNumber: string | null;
+  readonly eDocumentUuid: string | null;
+};
+
+/** How much of an invoice its final, live returns gave back. */
+type SalesInvoiceReturnState = "none" | "partial" | "full";
+
+/** An invoice's return, or the invoice a return gives back. */
+type RelatedInvoice = {
+  readonly id: string;
+  readonly number: string;
+};
+
+export type {
+  DocumentRecordRow,
+  RelatedInvoice,
+  SalesInvoiceCheck,
+  SalesInvoiceReturnState,
+};

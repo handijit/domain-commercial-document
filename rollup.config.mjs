@@ -14,7 +14,12 @@ const ENTRIES = [
 ];
 
 // The peers, Node's own modules and the package's own entry names are never bundled.
-const external = [/^node:/, /^react($|\/)/, /^@handijitcom\//];
+const external = [
+  /^node:/,
+  /^react($|\/)/,
+  /^react-bootstrap-icons$/,
+  /^@handijitcom\//,
+];
 
 // TypeScript alone downlevels to the tsconfig target; no Babel anywhere.
 const ts = () =>

@@ -67,6 +67,12 @@ export type {
   CommercialDocumentLayout,
   CommercialDocumentTemplateOptions,
 } from "./shared/print/templates";
+export { documentFields, seriesFields } from "./shared/records/document-fields";
+export type {
+  DocumentFields,
+  DocumentTypeOption,
+  SeriesFields,
+} from "./shared/records/document-fields";
 export { COMMERCIAL_DOCUMENT_RECORD_TYPES } from "./shared/record-types";
 export {
   COMMERCIAL_DOCUMENT_TEXTS,
@@ -117,6 +123,7 @@ export type {
   DocumentLink,
   DocumentQuery,
   DocumentRole,
+  DocumentSortKey,
   DocumentStatus,
   DocumentSummary,
   DocumentTotals,
@@ -156,3 +163,9 @@ export type {
   UninvoicedDispatch,
   Vehicle,
 } from "./types/model";
+export type {
+  DocumentRecordRow,
+  RelatedInvoice,
+  SalesInvoiceCheck,
+  SalesInvoiceReturnState,
+} from "./types/records";

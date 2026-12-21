@@ -10,12 +10,28 @@ export type { CommercialDocumentServiceOptions } from "./sqlite/context";
 export type { EDocumentInput } from "./sqlite/e-document";
 export type { UndeliveredInput, UndeliveredQuery } from "./sqlite/events";
 export type { FinalizeOptions } from "./sqlite/finalize";
-export { createSalesInvoices } from "./sqlite/sales-invoices";
 export type {
   SalesInvoiceCheck,
+  SalesInvoiceReturnState,
+} from "@handijitcom/domain-commercial-document";
+export { documentRecordService } from "./sqlite/document-record";
+export type {
+  DocumentRecordOptions,
+  DocumentRecordService,
+} from "./sqlite/document-record";
+export type {
+  RecordFilterValue,
+  RecordItem,
+  RecordList,
+  RecordListQuery,
+  RecordRow,
+  RecordSave,
+} from "./sqlite/record-list";
+export { createSalesInvoices } from "./sqlite/sales-invoices";
+export type {
+  CustomerWord,
   SalesInvoiceCompany,
   SalesInvoiceContact,
-  SalesInvoiceReturnState,
   SalesInvoices,
   SalesInvoicesOptions,
 } from "./sqlite/sales-invoices";
@@ -29,6 +45,11 @@ export {
 } from "./sqlite/schema";
 export type { MigrateCommercialDocumentOptions } from "./sqlite/schema";
 export type { SeriesApi } from "./sqlite/series";
+export { seriesRecordService } from "./sqlite/series-record";
+export type {
+  SeriesRecordOptions,
+  SeriesRecordService,
+} from "./sqlite/series-record";
 export { createCommercialDocumentService } from "./sqlite/service";
 export type { CommercialDocumentService } from "./sqlite/service";
 export { COMMERCIAL_DOCUMENT_TABLES } from "./sqlite/tables";

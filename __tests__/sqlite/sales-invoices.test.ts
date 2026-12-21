@@ -405,10 +405,10 @@ describe("the e-invoice", () => {
     const { kind, issues } = invoices.check(sale.id);
     expect(kind).toBe("efatura");
     expect(issues.map((each) => each.message)).toEqual([
-      "Ayarlar > Firma'da vergi numarasını (10 haneli VKN ya da 11 haneli T.C. kimlik no) yazın.",
-      "Ayarlar > Firma'da firma adını ya da unvanını yazın.",
-      "Ayarlar > Firma'da vergi dairesini yazın.",
-      "Ayarlar > Firma'da adresin ilçesini ve ilini yazın.",
+      "Ayarlar › Firma'da vergi numarasını (10 haneli VKN ya da 11 haneli T.C. kimlik no) yazın.",
+      "Ayarlar › Firma'da firma adını ya da unvanını yazın.",
+      "Ayarlar › Firma'da vergi dairesini yazın.",
+      "Ayarlar › Firma'da adresin ilçesini ve ilini yazın.",
       "Müşteri kartında vergi numarasını (10 haneli VKN ya da 11 haneli T.C. kimlik no) düzeltin; e-Fatura mükellefinde zorunludur.",
       "Veli kartında adresi yazın.",
     ]);

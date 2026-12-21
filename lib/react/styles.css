@@ -1,5 +1,6 @@
 /*
- * @handijitcom/domain-commercial-document: the document editor's layout. Every space is a token
+ * @handijitcom/domain-commercial-document: the document editor's and the e-Arşiv
+ * portal form's layout. Every space is a token
  * of @handijitcom/ui (--hd-*); the look is app-kit's DocumentEditor and ui's components. Import
  * once, after @handijitcom/app-kit/styles.css.
  */
@@ -15,4 +16,25 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A value to copy and its button; the button keeps its size beside a long value. */
+.hd-commercialdocument-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hd-space-2);
+  max-width: 100%;
+}
+
+.hd-commercialdocument-copy > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hd-commercialdocument-copy--text > :first-child {
+  white-space: pre-line;
+}
+
+.hd-commercialdocument-copy > :last-child {
+  flex-shrink: 0;
 }

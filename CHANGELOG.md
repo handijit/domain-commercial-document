@@ -6,6 +6,29 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-22
+
+### Added
+
+- `documentRecordService` and `seriesRecordService` (`/sqlite`), `documentFields` and `seriesFields`:
+  the documents and the number series as `@handijitcom/engine-kit`'s `RecordService`. A save writes
+  only the fields it gives; the list is searched, filtered, ordered and paged. Texts `fields`,
+  `errors.RECORD_NOT_CREATED`, `errors.SERIES_TYPE_FIXED`.
+- `SalesInvoicePage`, `invoiceColumns` and `invoiceBadge` (`/react`): an invoice's page (source,
+  unpaid amount, the program's collection and return dialogs, GİB's file, the e-Arşiv portal's form,
+  the recorded e-document, what is missing; `eInvoice={false}`) and its list's columns and state. Texts
+  `invoiceStatuses`, `invoicePage`, `eDocumentCard`, `portalDialog`, `eDocumentDialog`.
+- `list` takes `sort` and `origins`.
+- `createSalesInvoices`: `related(id)`, and the option `customer` for a program whose customer has
+  another name ("Hasta").
+
+### Changed
+
+- Peer ranges: `@handijitcom/app-kit` `^7.0.0`, `@handijitcom/ui` `^4.14.0`; `/react` uses
+  `react-bootstrap-icons`.
+- The sales invoices' sentences write "Ayarlar › Firma".
+- `list` reads only the page asked when neither a state nor an order by state or party is asked.
+
 ## [2.4.0] - 2026-12-22
 
 ### Added

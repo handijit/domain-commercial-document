@@ -25,6 +25,7 @@ const ALLOWED_IMPORTS = {
     ...DATA_CONTRACT,
     /^react$/,
     /^react\/jsx-runtime$/,
+    /^react-bootstrap-icons$/,
     /^@handijitcom\/ui$/,
     /^@handijitcom\/app-kit\/react$/,
     OWN,

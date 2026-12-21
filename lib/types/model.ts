@@ -534,6 +534,23 @@ type CommercialDocument = {
 };
 /** A row of the document list. */
 type DocumentSummary = Omit<CommercialDocument, "lines" | "taxes">;
+/** What a list of documents is ordered by. */
+type DocumentSortKey =
+  | "number"
+  | "type"
+  | "date"
+  | "dueDate"
+  | "party"
+  | "status"
+  | "currency"
+  | "subtotal"
+  | "vatTotal"
+  | "withholdingTotal"
+  | "payable"
+  | "eDocumentNumber"
+  | "finalizedAt"
+  | "createdAt"
+  | "updatedAt";
 /** What `list` takes. */
 type DocumentQuery = {
   readonly types?: readonly string[];
@@ -549,6 +566,16 @@ type DocumentQuery = {
   readonly search?: string;
   /** The record a document was made from: its own origin, or a live line's (a batch invoice). */
   readonly origin?: RecordRef;
+  /** The same for any of these records; none (or an empty list) is every document. */
+  readonly origins?: readonly RecordRef[];
+  /**
+   * The order: text the Turkish way, a state by its place in a document's life, a document
+   * without the value last either way; ties newest first. Default newest first (date, number).
+   */
+  readonly sort?: {
+    readonly by: DocumentSortKey;
+    readonly direction: "asc" | "desc";
+  };
   /** Drafts held back for this reason (Tahsilat Bekleyenler: `payment_pending`). */
   readonly holdReason?: HoldReason;
   readonly limit?: number;
@@ -786,6 +813,7 @@ export type {
   DocumentLink,
   DocumentQuery,
   DocumentRole,
+  DocumentSortKey,
   DocumentStatus,
   DocumentSummary,
   DocumentTotals,

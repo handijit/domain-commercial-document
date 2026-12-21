@@ -1,11 +1,21 @@
-// The React entry: the document editor on app-kit's DocumentEditor, its issues and its texts.
+// The React entry: the document editor on app-kit's DocumentEditor, its issues and its texts;
+// the sales invoice's page and its list's columns.
 export {
   CommercialDocumentEditor,
   documentTotals,
 } from "./react/document-editor";
 export type { CommercialDocumentEditorProps } from "./react/document-editor";
+export type { EDocumentNumbers, EDocumentPort } from "./react/e-document";
+export { invoiceBadge, invoiceColumns } from "./react/invoice-list";
+export type { SalesInvoiceRow } from "./react/invoice-list";
 export { IssueList } from "./react/issue-list";
 export type { IssueListProps } from "./react/issue-list";
+export { SalesInvoicePage } from "./react/sales-invoice-page";
+export type {
+  SalesInvoiceDialog,
+  SalesInvoicePageProps,
+  SalesInvoicePort,
+} from "./react/sales-invoice-page";
 export {
   CommercialDocumentTextsProvider,
   useCommercialDocumentTexts,

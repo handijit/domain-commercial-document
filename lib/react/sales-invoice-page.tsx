@@ -1,0 +1,299 @@
+import { fillText, formatDay, formatMoney } from "@handijitcom/app-kit";
+import { ContentCard, RecordPage } from "@handijitcom/app-kit/react";
+import {
+  FormGrid,
+  FormGridItem,
+  ReadOnlyValue,
+  toast,
+  TotalsList,
+} from "@handijitcom/ui";
+import type { MenuItem } from "@handijitcom/ui";
+import { useState } from "react";
+import type { ReactElement, ReactNode } from "react";
+
+import { useEDocument } from "./e-document";
+import type { EDocumentPort } from "./e-document";
+import { invoiceBadge, isIssued, isReturn, partyLink } from "./invoice-list";
+import type { SalesInvoiceRow } from "./invoice-list";
+import { useCommercialDocumentTexts } from "./texts-context";
+import { sentenceOf, useLoad } from "./use-load";
+
+/** What the page reaches: the invoice and its printout. A refusal's sentence is shown as it is. */
+type SalesInvoicePort<Row extends SalesInvoiceRow = SalesInvoiceRow> = {
+  readonly get: (id: string) => Promise<Row>;
+  readonly print: (id: string) => unknown;
+};
+
+/** What a dialog the program draws over the page takes. */
+type SalesInvoiceDialog<Row extends SalesInvoiceRow = SalesInvoiceRow> = {
+  readonly invoice: Row;
+  readonly onClose: () => void;
+  /** Closes it and reads the invoice again. */
+  readonly onDone: () => void;
+};
+
+type PageProps<Row extends SalesInvoiceRow> = {
+  readonly id: string;
+  /** To the invoice list. */
+  readonly onBack: () => void;
+  /** The record the invoice was made from ("İş emri", "IE-1042"); null when it has none. */
+  readonly origin?: (invoice: Row) => {
+    readonly label: string;
+    readonly value: string | null;
+    readonly onOpen?: () => void;
+  } | null;
+  readonly onOpenParty?: (account: string) => void;
+  /** Opens a return, or the invoice a return gives back. */
+  readonly onOpenInvoice?: (id: string) => void;
+  /** The program's collection dialog: "Tahsil et" is offered while something is unpaid. */
+  readonly renderCollect?: (dialog: SalesInvoiceDialog<Row>) => ReactNode;
+  /** The program's return dialog: "İade et" is offered until the invoice is given back whole. */
+  readonly renderReturn?: (dialog: SalesInvoiceDialog<Row>) => ReactNode;
+  /** The program's own actions, after the page's. */
+  readonly actions?: (invoice: Row) => readonly MenuItem[];
+};
+
+/** Props of `SalesInvoicePage`: with `eInvoice={false}` the port needs no e-document operations. */
+type SalesInvoicePageProps<Row extends SalesInvoiceRow = SalesInvoiceRow> =
+  PageProps<Row> &
+    (
+      | {
+          readonly eInvoice?: true;
+          readonly port: SalesInvoicePort<Row> & EDocumentPort;
+        }
+      | { readonly eInvoice: false; readonly port: SalesInvoicePort<Row> }
+    );
+
+/**
+ * A sales invoice or its return (app-kit's `RecordPage`): its customer, source and amounts, what
+ * is unpaid, the collection, return and printout, and with e-invoices GİB's file, the e-Arşiv
+ * portal's form, what is missing and the recorded e-document.
+ */
+const SalesInvoicePage = <Row extends SalesInvoiceRow = SalesInvoiceRow>(
+  props: SalesInvoicePageProps<Row>
+): ReactElement => (
+  // Another invoice starts anew: no dialog or answer of the one before stays.
+  <InvoicePage key={props.id} {...props} />
+);
+
+const InvoicePage = <Row extends SalesInvoiceRow>(
+  props: SalesInvoicePageProps<Row>
+): ReactElement => {
+  const { id, port, onBack, onOpenParty, onOpenInvoice } = props;
+  const { renderCollect, renderReturn } = props;
+  const texts = useCommercialDocumentTexts();
+  const { invoicePage: t, fields } = texts;
+  const { data: invoice, error, reload } = useLoad(() => port.get(id), id);
+  const [dialog, setDialog] = useState<"collect" | "return" | null>(null);
+  const issued = invoice !== null && isIssued(invoice) ? invoice : null;
+  const eDocument = useEDocument(
+    issued,
+    props.eInvoice === false ? null : props.port,
+    reload
+  );
+  const canReturn =
+    issued !== null && !isReturn(issued) && issued.return_state !== "full";
+  const canCollect = canReturn && (issued.open_amount ?? 0) > 0;
+  const origin = invoice === null ? null : (props.origin?.(invoice) ?? null);
+
+  const print = async (): Promise<void> => {
+    try {
+      await port.print(id);
+    } catch (caught) {
+      toast.error(sentenceOf(caught, t.printFailed));
+    }
+  };
+  const actions: MenuItem[] =
+    invoice === null
+      ? []
+      : [
+          { id: "print", label: t.print, onSelect: () => void print() },
+          ...eDocument.record,
+          ...(origin?.onOpen === undefined
+            ? []
+            : [
+                {
+                  id: "origin",
+                  label: fillText(t.openSource, { source: origin.label }),
+                  onSelect: origin.onOpen,
+                },
+              ]),
+          ...(canReturn && renderReturn !== undefined
+            ? [
+                {
+                  id: "return",
+                  label: t.giveBack,
+                  onSelect: () => {
+                    setDialog("return");
+                  },
+                },
+              ]
+            : []),
+          ...(props.actions?.(invoice) ?? []),
+        ];
+  const render = dialog === "collect" ? renderCollect : renderReturn;
+  return (
+    <>
+      <RecordPage
+        title={
+          invoice === null
+            ? t.invoice
+            : [invoice.number ?? t.draft, invoice.party_name]
+                .filter((part) => part !== null)
+                .join(" · ")
+        }
+        {...(invoice === null
+          ? {}
+          : {
+              status: invoiceBadge(invoice, texts),
+              meta: `${formatDay(invoice.date)} · ${formatMoney(invoice.payable, invoice.currency)}`,
+            })}
+        back={{ label: t.list, onClick: onBack }}
+        {...(canCollect && renderCollect !== undefined
+          ? {
+              nextStep: {
+                label: t.collect,
+                onClick: () => {
+                  setDialog("collect");
+                },
+              },
+            }
+          : {})}
+        secondaryActions={eDocument.save}
+        actions={actions}
+        isLoading={invoice === null && error === null}
+        error={error === null ? null : sentenceOf(error, t.loadFailed)}
+        onRetry={reload}
+        testId="invoice"
+        tabs={[
+          {
+            id: "summary",
+            label: t.summary,
+            frame: "cards",
+            content:
+              invoice === null ? null : (
+                <>
+                  <ContentCard>
+                    <FormGrid>
+                      <Fact
+                        label={fields.party_name}
+                        value={invoice.party_name}
+                        onOpen={partyLink(invoice, onOpenParty)}
+                      />
+                      {origin === null ? null : <Fact {...origin} />}
+                      <Fact
+                        label={fields.date}
+                        value={formatDay(invoice.date)}
+                      />
+                      {invoice.due_date === null ? null : (
+                        <Fact
+                          label={fields.due_date}
+                          value={formatDay(invoice.due_date)}
+                        />
+                      )}
+                      {(invoice.related ?? []).map((related) => (
+                        <Fact
+                          key={related.id}
+                          label={
+                            isReturn(invoice) ? t.returned : t.returnInvoice
+                          }
+                          value={related.number}
+                          onOpen={
+                            onOpenInvoice === undefined
+                              ? undefined
+                              : () => {
+                                  onOpenInvoice(related.id);
+                                }
+                          }
+                        />
+                      ))}
+                      <Fact label={fields.note} value={invoice.note} />
+                      <FormGridItem span={6}>
+                        <Amounts invoice={invoice} />
+                      </FormGridItem>
+                    </FormGrid>
+                  </ContentCard>
+                  {eDocument.card}
+                </>
+              ),
+          },
+        ]}
+      />
+      {eDocument.dialog}
+      {dialog === null || invoice === null
+        ? null
+        : render?.({
+            invoice,
+            onClose: () => {
+              setDialog(null);
+            },
+            onDone: () => {
+              setDialog(null);
+              reload();
+            },
+          })}
+    </>
+  );
+};
+
+/** A value of the invoice; one that names another record opens it. */
+const Fact = ({
+  label,
+  value,
+  onOpen,
+}: {
+  readonly label: string;
+  readonly value: string | null;
+  readonly onOpen?: (() => void) | undefined;
+}): ReactElement => (
+  <FormGridItem span={4}>
+    <ReadOnlyValue
+      label={label}
+      value={value}
+      {...(onOpen === undefined ? {} : { onOpen })}
+    />
+  </FormGridItem>
+);
+
+/** The amounts down to the total, and what is left of it when its debt is known. */
+const Amounts = ({
+  invoice,
+}: {
+  readonly invoice: SalesInvoiceRow;
+}): ReactElement => {
+  const { invoicePage, fields } = useCommercialDocumentTexts();
+  const money = (amount: SalesInvoiceRow["payable"]): string =>
+    formatMoney(amount, invoice.currency);
+  return (
+    <TotalsList
+      items={[
+        { term: fields.subtotal, description: money(invoice.subtotal) },
+        { term: fields.vat_total, description: money(invoice.vat_total) },
+        ...(invoice.withholding_total === 0
+          ? []
+          : [
+              {
+                term: fields.withholding_total,
+                description: `-${money(invoice.withholding_total)}`,
+              },
+            ]),
+        {
+          term: invoicePage.total,
+          description: money(invoice.payable),
+          isTotal: true,
+        },
+        ...(invoice.open_amount === null
+          ? []
+          : [
+              {
+                term: fields.open_amount,
+                description: money(invoice.open_amount),
+              },
+            ]),
+      ]}
+    />
+  );
+};
+
+export { SalesInvoicePage };
+export type { SalesInvoiceDialog, SalesInvoicePageProps, SalesInvoicePort };

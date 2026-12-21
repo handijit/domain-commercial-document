@@ -1,0 +1,102 @@
+// The words of the invoice's record and screens (`/sqlite`'s record services, `/react`'s
+// `SalesInvoicePage`), a part of `COMMERCIAL_DOCUMENT_TEXTS`. A program whose customer goes by
+// another name ("Hasta", "Üye") gives `fields.party_name`.
+
+const SCREEN_TEXTS = {
+  /** The fields of a document's and a series' record, and the list's columns. */
+  fields: {
+    number: "No",
+    document_type: "Belge türü",
+    date: "Tarih",
+    due_date: "Vade",
+    account: "Müşteri",
+    party_name: "Müşteri",
+    status: "Durum",
+    currency: "Para birimi",
+    subtotal: "Ara toplam",
+    vat_total: "KDV",
+    withholding_total: "KDV tevkifatı",
+    payable: "Tutar",
+    open_amount: "Kalan",
+    note: "Not",
+    e_document_number: "e-Belge no",
+    e_document_uuid: "ETTN",
+    finalized_at: "Kesinleşme",
+    prefix: "Önek",
+    name: "Ad",
+    is_default: "Varsayılan",
+    is_e_invoice: "e-Fatura mükellefleri için",
+    is_active: "Kullanımda",
+  },
+  /** The state of a sales invoice, as its money and its returns say it. */
+  invoiceStatuses: {
+    issued: "Kesildi",
+    paid: "Ödendi",
+    partlyPaid: "Kısmen ödendi",
+    returned: "İade edildi",
+    partlyReturned: "Kısmen iade edildi",
+    returnInvoice: "İade faturası",
+  },
+  invoicePage: {
+    invoice: "Fatura",
+    returnInvoice: "İade faturası",
+    list: "Faturalar",
+    summary: "Özet",
+    draft: "Taslak",
+    number: "Fatura no",
+    total: "Toplam",
+    returned: "İade edilen fatura",
+    collect: "Tahsil et",
+    giveBack: "İade et",
+    print: "Yazdır",
+    /** The action that opens the invoice's source: "Fiş aç". */
+    openSource: "{source} aç",
+    retry: "Yeniden dene",
+    loadFailed: "Fatura okunamadı. Yeniden deneyin.",
+    printFailed: "Belge hazırlanamadı. Yeniden deneyin.",
+  },
+  eDocumentCard: {
+    title: "e-Belge",
+    kind: "e-Belge türü",
+    efatura: "e-Fatura",
+    earsiv: "e-Arşiv fatura",
+    save: "e-Fatura XML olarak kaydet",
+    saveBlocked: "Önce e-Belge bölümünde yazılan eksikleri düzeltin.",
+    saved: "{file} kaydedildi.",
+    saveFailed: "Dosya yazılamadı. Yeniden deneyin.",
+    record: "e-Belge bilgisi",
+    portal: "e-Arşiv portalına aktar",
+    issues: "e-Fatura dosyası için düzeltin",
+    loadFailed: "e-Belge bilgisi okunamadı. Yeniden deneyin.",
+    help: "Dosya, GİB'in UBL-TR biçiminde imzasız e-Fatura ya da e-Arşiv faturasıdır: özel entegratörünüzün portalına yükleyin, entegratör mali mührüyle imzalayıp GİB'e iletir. GİB'in ücretsiz e-Arşiv portalını kullanıyorsanız e-Arşiv portalına aktar ile alanları sırayla kopyalayıp portala yapıştırın. e-Belge kesilince numarasını ve ETTN'yi buraya yazın; basılı fatura e-belgenin yerine geçmez.",
+  },
+  portalDialog: {
+    title: "e-Arşiv portalına aktar · {number}",
+    help: "GİB e-Arşiv portalında Belge İşlemleri altındaki fatura oluşturma ekranını açın. Alanları buradaki sırayla kopyalayıp portala yapıştırın; tutarlar portala yazıldığı gibi, para birimi olmadan gösterilir. ETTN'yi ve belge numarasını portal kendisi verir. Faturayı portalda oluşturup imzaladıktan sonra Numarayı yaz ile portalın numarasını ve ETTN'yi kaydedin.",
+    issues: "Portala aktarmadan önce düzeltin",
+    invoice: "Fatura bilgileri",
+    buyer: "Alıcı bilgileri",
+    lines: "Mal ve hizmet bilgileri",
+    totals: "Toplamlar",
+    note: "Not",
+    close: "Kapat",
+    writeNumber: "Numarayı yaz",
+    copy: "{label} kopyala",
+    copied: "{label} kopyalandı.",
+    copyFailed: "Kopyalanamadı. Değeri seçip kendiniz kopyalayın.",
+  },
+  eDocumentDialog: {
+    title: "e-Belge bilgisi",
+    fromFile:
+      "Entegratörünüzün ya da GİB portalının bu fatura için verdiği numarayı ve ETTN'yi yazın.",
+    fromPortal:
+      "e-Arşiv portalının bu fatura için verdiği belge numarasını ve ETTN'yi yazın.",
+    numberExample: "ABC2027000000001",
+    uuidHint: "e-Belgenin 36 karakterlik ETTN'si.",
+    submit: "Kaydet",
+    saved: "e-Belge bilgisi kaydedildi.",
+    failed: "e-Belge bilgisi kaydedilemedi. Yeniden deneyin.",
+  },
+};
+
+export { SCREEN_TEXTS };

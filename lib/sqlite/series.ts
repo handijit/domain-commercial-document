@@ -20,6 +20,9 @@ import { toSeries } from "./rows";
 // made it (data contract §11.5): only that node gives its numbers, so two branches never give
 // the same one; the node's number prefix, when it has one, starts the series' prefix.
 
+/** The e-document kind of the series a registered e-Fatura user's invoices are numbered from. */
+const E_FATURA = "efatura";
+
 /** A live series by id, refused when there is none. */
 const findSeries = (ctx: Context, id: string): SeriesRow =>
   ctx.get<SeriesRow>(
@@ -236,5 +239,5 @@ const usedBy = (ctx: Context, id: string): boolean =>
     id
   ) !== undefined;
 
-export { createSeriesApi, findSeries, highestGiven, nodePrefixOf };
+export { createSeriesApi, E_FATURA, findSeries, highestGiven, nodePrefixOf };
 export type { SeriesApi };

@@ -25,6 +25,7 @@ const PURE_EXPORTS = [
   "compareRevisions",
   "createTypeRegistry",
   "defineDocumentType",
+  "documentFields",
   "eArchivePortalSheet",
   "eInvoiceIssues",
   "eInvoiceXml",
@@ -41,6 +42,7 @@ const PURE_EXPORTS = [
   "progressFieldsOf",
   "remainingOf",
   "resolveState",
+  "seriesFields",
   "stockLinesOf",
   "storedRate",
   "validateDocument",
@@ -55,7 +57,9 @@ const SQLITE_EXPORTS = [
   "commercialDocumentSchemaVersion",
   "createCommercialDocumentService",
   "createSalesInvoices",
+  "documentRecordService",
   "migrateCommercialDocumentSchema",
+  "seriesRecordService",
 ];
 
 const REACT_EXPORTS = [
@@ -63,8 +67,11 @@ const REACT_EXPORTS = [
   "CommercialDocumentTextsProvider",
   "EDITOR_COLUMNS",
   "IssueList",
+  "SalesInvoicePage",
   "columnOf",
   "documentTotals",
+  "invoiceBadge",
+  "invoiceColumns",
   "useCommercialDocumentTexts",
   "useDocumentEditor",
 ];
