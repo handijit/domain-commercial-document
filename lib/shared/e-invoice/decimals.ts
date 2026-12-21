@@ -10,9 +10,9 @@ const amountOf = (value: number, digits: number): string =>
 /** A quantity (`Qty4`): `2`, `0.5`, `1.25`. */
 const quantityOf = (value: number): string => toDecimalText(value, 4);
 
-/** A unit price (`Price4`): at least two decimals, up to four (`125.50`, `125.5025`). */
-const priceOf = (value: number): string =>
-  toDecimalText(value, 4, { minFractionDigits: 2 });
+/** A unit price of `scale` decimals: at least two are written (`125.50`, `125.5025`). */
+const priceOf = (value: number, scale: number): string =>
+  toDecimalText(value, scale, { minFractionDigits: 2 });
 
 /** A percentage (`Pct2`): `20`, `12.5`. */
 const percentOf = (value: number): string => toDecimalText(value, 2);

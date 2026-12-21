@@ -6,6 +6,7 @@
 export {
   calculateCommercialDocument,
   effectiveOption,
+  lineVatBase,
   storedRate,
   validateDocument,
 } from "./shared/calculate";
@@ -14,6 +15,7 @@ export type {
   DocumentCalculation,
   OptionCalculation,
   ValidationInput,
+  VatBaseLine,
 } from "./shared/calculate";
 export {
   carriedShares,
@@ -57,7 +59,10 @@ export {
   commercialDocumentTemplates,
   layoutOf,
 } from "./shared/print/templates";
-export type { CommercialDocumentLayout } from "./shared/print/templates";
+export type {
+  CommercialDocumentLayout,
+  CommercialDocumentTemplateOptions,
+} from "./shared/print/templates";
 export { COMMERCIAL_DOCUMENT_RECORD_TYPES } from "./shared/record-types";
 export {
   COMMERCIAL_DOCUMENT_TEXTS,
@@ -71,6 +76,7 @@ export {
   BUILT_IN_DOCUMENT_TYPES,
   createTypeRegistry,
   defineDocumentType,
+  SALES_INVOICE_TYPES,
 } from "./shared/types";
 export type { DocumentTypeRegistry } from "./shared/types";
 export type {

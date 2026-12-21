@@ -1,0 +1,1851 @@
+{
+  "templates": {
+    "invoice": {
+      "key": "commercialdocument.invoice",
+      "name": "Satış faturası",
+      "kind": "invoice",
+      "source": "{{> letterhead}}\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\">{{#if party}}<span class=\"hd-text\">{{party.name}}</span>{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\">{{#if party}}{{party.taxOffice | default:\"\"}} {{party.taxNumber | default:\"\"}}{{/if}}</span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\">{{partyAddress}}</span></div>\n{{#if facts.dueDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Vade</span><span class=\"hd-field__value\">{{facts.dueDate | day}}</span></div>{{/if}}\n{{#if facts.validUntil}}<div class=\"hd-field\"><span class=\"hd-field__label\">Geçerlilik</span><span class=\"hd-field__value\">{{facts.validUntil | day}}</span></div>{{/if}}\n{{#if facts.deliveryDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Teslim tarihi</span><span class=\"hd-field__value\">{{facts.deliveryDate | day}}</span></div>{{/if}}\n{{#if facts.revisionNo}}<div class=\"hd-field\"><span class=\"hd-field__label\">Sürüm</span><span class=\"hd-field__value\">{{facts.revisionNo}}</span></div>{{/if}}\n{{#unless facts.isLira}}<div class=\"hd-field\"><span class=\"hd-field__label\">Kur</span><span class=\"hd-field__value\">{{facts.rate | rate}} {{facts.currency}}</span></div>{{/unless}}\n</div>\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--4 hd-field--accent\"><span class=\"hd-field__label\">e-Belge</span><span class=\"hd-field__value\">Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.{{#if facts.eDocumentNumber}}<br>e-Belge no: <span class=\"hd-mono\">{{facts.eDocumentNumber}}</span>{{/if}}{{#if facts.eDocumentUuid}}<br>ETTN: <span class=\"hd-mono\">{{facts.eDocumentUuid}}</span>{{/if}}</span></div>\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th class=\"num\">Birim fiyat</th><th class=\"num\">İskonto</th><th class=\"num\">KDV</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n{{#each lines as line}}\n<tr><td>{{line.number}}</td><td>{{line.code | default:\"\"}}</td><td>{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class=\"hd-muted\">Lot: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class=\"hd-muted\">Seri: <span class=\"hd-mono\">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class=\"hd-muted\">{{line.note}}</span>{{/if}}</td><td class=\"num\">{{line.quantity | quantity:4:line.unit}}</td><td class=\"num\">{{line.unitPrice | price:facts.currency}}</td><td class=\"num\">{{#each line.discountRates as rate}}{{rate | pct}} {{/each}}</td><td class=\"num\">{{line.vatRate | pct}}</td><td class=\"num\">{{#if line.excluded}}Hariç{{else}}{{line.amount | money:facts.currency}}{{/if}}</td></tr>\n{{/each}}\n</tbody>\n</table>\n<div class=\"hd-summary\">\n<div>\n{{#if facts.isLira}}<p class=\"hd-note\">Yalnız {{totals.payable | words}}</p>{{/if}}\n{{#if facts.paymentMethod}}<p class=\"hd-note\">Ödeme: {{facts.paymentMethod}}</p>{{/if}}\n{{#if facts.deliveryTerms}}<p class=\"hd-note\">Teslim şartı: {{facts.deliveryTerms}}</p>{{/if}}\n{{#if facts.note}}<p class=\"hd-note hd-text\">{{facts.note}}</p>{{/if}}\n</div>\n<table class=\"hd-totals\">\n<tr><td>Mal / hizmet toplamı</td><td>{{totals.lineTotal | money:facts.currency}}</td></tr>\n{{#if totals.discountTotal}}<tr><td>İskonto</td><td>{{totals.discountTotal | money:facts.currency}}</td></tr>{{/if}}\n{{#each taxes as tax}}<tr><td>{{tax.label}}{{#if tax.rate}} {{tax.rate | pct}}{{/if}}{{#if tax.share}} ({{tax.share}}){{/if}}{{#if tax.exemptionCode}} (istisna {{tax.exemptionCode}}){{/if}}</td><td>{{tax.amount | money:facts.currency}}</td></tr>{{/each}}\n{{#if baseTotals}}<tr><td>TL karşılığı</td><td>{{baseTotals.payable | money}}</td></tr>{{/if}}\n{{#if facts.withheld}}<tr><td>Genel toplam</td><td>{{totals.grandTotal | money:facts.currency}}</td></tr>\n<tr><td>Ödenecek tutar</td><td>{{totals.payable | money:facts.currency}}</td></tr>{{else}}<tr><td>Genel toplam</td><td>{{totals.grandTotal | money:facts.currency}}</td></tr>{{/if}}\n</table>\n</div>\n{{> footer}}",
+      "paper": "A4"
+    },
+    "offer": {
+      "key": "commercialdocument.offer",
+      "name": "Teklif",
+      "kind": "quote",
+      "source": "{{> letterhead}}\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\">{{#if party}}<span class=\"hd-text\">{{party.name}}</span>{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\">{{#if party}}{{party.taxOffice | default:\"\"}} {{party.taxNumber | default:\"\"}}{{/if}}</span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\">{{partyAddress}}</span></div>\n{{#if facts.dueDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Vade</span><span class=\"hd-field__value\">{{facts.dueDate | day}}</span></div>{{/if}}\n{{#if facts.validUntil}}<div class=\"hd-field\"><span class=\"hd-field__label\">Geçerlilik</span><span class=\"hd-field__value\">{{facts.validUntil | day}}</span></div>{{/if}}\n{{#if facts.deliveryDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Teslim tarihi</span><span class=\"hd-field__value\">{{facts.deliveryDate | day}}</span></div>{{/if}}\n{{#if facts.revisionNo}}<div class=\"hd-field\"><span class=\"hd-field__label\">Sürüm</span><span class=\"hd-field__value\">{{facts.revisionNo}}</span></div>{{/if}}\n{{#unless facts.isLira}}<div class=\"hd-field\"><span class=\"hd-field__label\">Kur</span><span class=\"hd-field__value\">{{facts.rate | rate}} {{facts.currency}}</span></div>{{/unless}}\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th class=\"num\">Birim fiyat</th><th class=\"num\">İskonto</th><th class=\"num\">KDV</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n{{#each lines as line}}\n<tr><td>{{line.number}}</td><td>{{line.code | default:\"\"}}</td><td>{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class=\"hd-muted\">Lot: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class=\"hd-muted\">Seri: <span class=\"hd-mono\">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class=\"hd-muted\">{{line.note}}</span>{{/if}}</td><td class=\"num\">{{line.quantity | quantity:4:line.unit}}</td><td class=\"num\">{{line.unitPrice | price:facts.currency}}</td><td class=\"num\">{{#each line.discountRates as rate}}{{rate | pct}} {{/each}}</td><td class=\"num\">{{line.vatRate | pct}}</td><td class=\"num\">{{#if line.excluded}}Hariç{{else}}{{line.amount | money:facts.currency}}{{/if}}</td></tr>\n{{/each}}\n</tbody>\n</table>\n{{#if options}}\n<table class=\"hd-table\">\n<thead><tr><th>Seçenekler</th><th class=\"num\">Genel toplam</th></tr></thead>\n<tbody>\n{{#each options as option}}<tr><td>{{option.name}}</td><td class=\"num\">{{option.totals.grandTotal | money:facts.currency}}</td></tr>{{/each}}\n</tbody>\n</table>\n{{/if}}\n<div class=\"hd-summary\">\n<div>\n{{#if facts.isLira}}<p class=\"hd-note\">Yalnız {{totals.payable | words}}</p>{{/if}}\n{{#if facts.paymentMethod}}<p class=\"hd-note\">Ödeme: {{facts.paymentMethod}}</p>{{/if}}\n{{#if facts.deliveryTerms}}<p class=\"hd-note\">Teslim şartı: {{facts.deliveryTerms}}</p>{{/if}}\n{{#if facts.note}}<p class=\"hd-note hd-text\">{{facts.note}}</p>{{/if}}\n</div>\n<table class=\"hd-totals\">\n<tr><td>Mal / hizmet toplamı</td><td>{{totals.lineTotal | money:facts.currency}}</td></tr>\n{{#if totals.discountTotal}}<tr><td>İskonto</td><td>{{totals.discountTotal | money:facts.currency}}</td></tr>{{/if}}\n{{#each taxes as tax}}<tr><td>{{tax.label}}{{#if tax.rate}} {{tax.rate | pct}}{{/if}}{{#if tax.share}} ({{tax.share}}){{/if}}{{#if tax.exemptionCode}} (istisna {{tax.exemptionCode}}){{/if}}</td><td>{{tax.amount | money:facts.currency}}</td></tr>{{/each}}\n{{#if baseTotals}}<tr><td>TL karşılığı</td><td>{{baseTotals.payable | money}}</td></tr>{{/if}}\n{{#if facts.withheld}}<tr><td>Genel toplam</td><td>{{totals.grandTotal | money:facts.currency}}</td></tr>\n<tr><td>Ödenecek tutar</td><td>{{totals.payable | money:facts.currency}}</td></tr>{{else}}<tr><td>Genel toplam</td><td>{{totals.grandTotal | money:facts.currency}}</td></tr>{{/if}}\n</table>\n</div>\n{{> footer}}",
+      "paper": "A4"
+    },
+    "dispatch": {
+      "key": "commercialdocument.dispatch",
+      "name": "Satış irsaliyesi",
+      "kind": "dispatch",
+      "source": "{{> letterhead}}\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\">{{#if party}}<span class=\"hd-text\">{{party.name}}</span>{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\">{{#if party}}{{party.taxOffice | default:\"\"}} {{party.taxNumber | default:\"\"}}{{/if}}</span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\">{{partyAddress}}</span></div>\n{{#if facts.dueDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Vade</span><span class=\"hd-field__value\">{{facts.dueDate | day}}</span></div>{{/if}}\n{{#if facts.validUntil}}<div class=\"hd-field\"><span class=\"hd-field__label\">Geçerlilik</span><span class=\"hd-field__value\">{{facts.validUntil | day}}</span></div>{{/if}}\n{{#if facts.deliveryDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Teslim tarihi</span><span class=\"hd-field__value\">{{facts.deliveryDate | day}}</span></div>{{/if}}\n{{#if facts.revisionNo}}<div class=\"hd-field\"><span class=\"hd-field__label\">Sürüm</span><span class=\"hd-field__value\">{{facts.revisionNo}}</span></div>{{/if}}\n{{#unless facts.isLira}}<div class=\"hd-field\"><span class=\"hd-field__label\">Kur</span><span class=\"hd-field__value\">{{facts.rate | rate}} {{facts.currency}}</span></div>{{/unless}}\n</div>\n{{#if shipment}}<div class=\"hd-boxes\">\n<div class=\"hd-field\"><span class=\"hd-field__label\">Plaka</span><span class=\"hd-field__value\"><span class=\"hd-mono\">{{shipment.plate | default:\"\"}}</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Sürücü</span><span class=\"hd-field__value\">{{shipment.driverName | default:\"\"}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Taşıyıcı</span><span class=\"hd-field__value\">{{shipment.carrier | default:\"\"}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Fiili sevk</span><span class=\"hd-field__value\">{{shipment.shippedAt | datetime}}</span></div>\n</div>{{/if}}\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th>Teslim tarihi</th></tr></thead>\n<tbody>\n{{#each lines as line}}\n<tr><td>{{line.number}}</td><td>{{line.code | default:\"\"}}</td><td>{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class=\"hd-muted\">Lot: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class=\"hd-muted\">Seri: <span class=\"hd-mono\">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class=\"hd-muted\">{{line.note}}</span>{{/if}}</td><td class=\"num\">{{line.quantity | quantity:4:line.unit}}</td><td>{{line.deliveryDate | day}}</td></tr>\n{{/each}}\n</tbody>\n</table>\n{{#if facts.deliveryTerms}}<p class=\"hd-note\">Teslim şartı: {{facts.deliveryTerms}}</p>{{/if}}\n{{#if facts.note}}<p class=\"hd-note hd-text\">{{facts.note}}</p>{{/if}}\n<div class=\"hd-signs\"><div><span class=\"hd-sign__title\">Teslim eden</span></div><div><span class=\"hd-sign__title\">Teslim alan</span></div></div>\n{{> footer}}",
+      "paper": "A4"
+    },
+    "receipt": {
+      "key": "commercialdocument.receipt",
+      "name": "Makbuz",
+      "kind": "receipt",
+      "source": "{{> letterhead}}\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\">{{#if party}}<span class=\"hd-text\">{{party.name}}</span>{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\">{{#if party}}{{party.taxOffice | default:\"\"}} {{party.taxNumber | default:\"\"}}{{/if}}</span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\">{{partyAddress}}</span></div>\n{{#if facts.dueDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Vade</span><span class=\"hd-field__value\">{{facts.dueDate | day}}</span></div>{{/if}}\n{{#if facts.validUntil}}<div class=\"hd-field\"><span class=\"hd-field__label\">Geçerlilik</span><span class=\"hd-field__value\">{{facts.validUntil | day}}</span></div>{{/if}}\n{{#if facts.deliveryDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Teslim tarihi</span><span class=\"hd-field__value\">{{facts.deliveryDate | day}}</span></div>{{/if}}\n{{#if facts.revisionNo}}<div class=\"hd-field\"><span class=\"hd-field__label\">Sürüm</span><span class=\"hd-field__value\">{{facts.revisionNo}}</span></div>{{/if}}\n{{#unless facts.isLira}}<div class=\"hd-field\"><span class=\"hd-field__label\">Kur</span><span class=\"hd-field__value\">{{facts.rate | rate}} {{facts.currency}}</span></div>{{/unless}}\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>Açıklama</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n{{#each lines as line}}<tr><td>{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class=\"hd-muted\">Lot: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class=\"hd-muted\">Seri: <span class=\"hd-mono\">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class=\"hd-muted\">{{line.note}}</span>{{/if}}</td><td class=\"num\">{{line.total | money:facts.currency}}</td></tr>{{/each}}\n</tbody>\n</table>\n<div class=\"hd-summary\">\n<div>{{#if facts.isLira}}<p class=\"hd-note\">Yalnız {{totals.payable | words}}</p>{{/if}}{{#if facts.note}}<p class=\"hd-note hd-text\">{{facts.note}}</p>{{/if}}</div>\n<table class=\"hd-totals\"><tr><td>Toplam</td><td>{{totals.payable | money:facts.currency}}</td></tr></table>\n</div>\n<div class=\"hd-signs\"><div><span class=\"hd-sign__title\">Teslim eden</span></div><div><span class=\"hd-sign__title\">Teslim alan</span></div></div>\n{{> footer}}",
+      "paper": "A4"
+    }
+  },
+  "written": {
+    "sale": {
+      "print": {
+        "company": {
+          "name": "Usta Oto",
+          "taxOffice": "Kadıköy"
+        },
+        "document": {
+          "title": "Satış faturası",
+          "subtitle": "No: SFT2026000000001"
+        },
+        "facts": {
+          "id": "0193f2a6-7b1c-7c3e-9a4d-000000000001",
+          "type": "sales_invoice",
+          "role": "invoice",
+          "typeLabel": "Satış faturası",
+          "number": "SFT2026000000001",
+          "revisionNo": 0,
+          "date": "2026-12-18",
+          "time": "09:05",
+          "dueDate": null,
+          "validUntil": null,
+          "deliveryDate": null,
+          "deliveryTerms": null,
+          "paymentMethod": null,
+          "currency": "TRY",
+          "isLira": true,
+          "rate": null,
+          "scenario": null,
+          "invoiceKind": null,
+          "note": "Teşekkürler",
+          "withheld": false,
+          "stamp": null,
+          "eDocumentNumber": null,
+          "eDocumentUuid": null
+        },
+        "party": {
+          "name": "Ali Veli",
+          "taxNumber": null,
+          "taxOffice": null,
+          "address": null,
+          "district": null,
+          "city": null,
+          "country": null,
+          "postalCode": null,
+          "email": null,
+          "phone": null
+        },
+        "partyAddress": "",
+        "shipment": null,
+        "internetSale": null,
+        "options": [],
+        "lines": [
+          {
+            "number": 1,
+            "code": "FB-01",
+            "name": "Fren balatası & disk <ön>",
+            "quantity": 20000,
+            "unit": "adet",
+            "unitPrice": 12504375,
+            "discountRates": [1000],
+            "discount": 26243,
+            "vatRate": 1000,
+            "vat": 22385,
+            "amount": 223845,
+            "total": 246230,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": "Ön aks",
+            "option": null,
+            "excluded": false
+          },
+          {
+            "number": 2,
+            "code": null,
+            "name": "İşçilik",
+            "quantity": 15000,
+            "unit": "saat",
+            "unitPrice": 8000000,
+            "discountRates": [],
+            "discount": 0,
+            "vatRate": 2000,
+            "vat": 24000,
+            "amount": 120000,
+            "total": 144000,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": null,
+            "option": null,
+            "excluded": false
+          }
+        ],
+        "taxes": [
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 1000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 223845,
+            "amount": 22385
+          },
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 2000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 120000,
+            "amount": 24000
+          }
+        ],
+        "totals": {
+          "lineTotal": 370088,
+          "discountTotal": 26243,
+          "documentDiscount": 0,
+          "subtotal": 343845,
+          "otvTotal": 0,
+          "otherTaxTotal": 0,
+          "vatTotal": 46385,
+          "withholdingTotal": 0,
+          "stopajTotal": 0,
+          "grandTotal": 390230,
+          "payable": 390230
+        },
+        "baseTotals": null
+      },
+      "page": "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'\"><title>Belge</title><style>@page{size:210mm 297mm;margin:12mm 12mm 10mm 12mm;}</style></head><body class=\"hd-doc hd-doc--a4\"><header class=\"hd-letterhead\"><div class=\"hd-letterhead__company\"><div class=\"hd-letterhead__name\">Usta Oto</div><div class=\"hd-letterhead__info\">Vergi dairesi: Kadıköy</div></div><div class=\"hd-letterhead__document\"><div class=\"hd-letterhead__title\">Satış faturası</div><div class=\"hd-letterhead__subtitle\">No: SFT2026000000001</div></div></header><div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\"><span class=\"hd-text\">Ali Veli</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">18.12.2026 09:05</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\"> </span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\"></span></div>\n\n\n\n\n\n</div>\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--4 hd-field--accent\"><span class=\"hd-field__label\">e-Belge</span><span class=\"hd-field__value\">Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.</span></div>\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th class=\"num\">Birim fiyat</th><th class=\"num\">İskonto</th><th class=\"num\">KDV</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n<tr><td>1</td><td>FB-01</td><td>Fren balatası &amp; disk &lt;ön&gt;<br><span class=\"hd-muted\">Ön aks</span></td><td class=\"num\">2 adet</td><td class=\"num\">1.250,4375 TL</td><td class=\"num\">%10 </td><td class=\"num\">%10</td><td class=\"num\">2.238,45 TL</td></tr>\n<tr><td>2</td><td></td><td>İşçilik</td><td class=\"num\">1,5 saat</td><td class=\"num\">800,00 TL</td><td class=\"num\"></td><td class=\"num\">%20</td><td class=\"num\">1.200,00 TL</td></tr>\n</tbody>\n</table>\n<div class=\"hd-summary\">\n<div>\n<p class=\"hd-note\">Yalnız üç bin dokuz yüz iki Türk lirası otuz kuruş</p>\n\n\n<p class=\"hd-note hd-text\">Teşekkürler</p>\n</div>\n<table class=\"hd-totals\">\n<tr><td>Mal / hizmet toplamı</td><td>3.700,88 TL</td></tr>\n<tr><td>İskonto</td><td>262,43 TL</td></tr>\n<tr><td>KDV %10</td><td>223,85 TL</td></tr><tr><td>KDV %20</td><td>240,00 TL</td></tr>\n\n<tr><td>Genel toplam</td><td>3.902,30 TL</td></tr>\n</table>\n</div>\n<footer class=\"hd-footer\"><span class=\"hd-footer__start\">USTA OTO</span></footer></body></html>",
+      "eArchive": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000001</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000001</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>SATIS</cbc:InvoiceTypeCode>\n\t<cbc:Note>Teşekkürler</cbc:Note>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"TCKN\">11111111111</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:CitySubdivisionName>Çankaya</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:Person>\n\t\t\t\t<cbc:FirstName>Şükrü</cbc:FirstName>\n\t\t\t\t<cbc:FamilyName>Öztürk</cbc:FamilyName>\n\t\t\t</cac:Person>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">463.85</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3438.45</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3902.30</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">262.43</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3902.30</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2238.45</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">262.43</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1200.00</cbc:LineExtensionAmount>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000001.xml",
+        "profile": "EARSIVFATURA",
+        "invoiceType": "SATIS",
+        "number": "SFT2026000000001",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000001"
+      },
+      "eInvoice": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>TEMELFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000001</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000001</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>SATIS</cbc:InvoiceTypeCode>\n\t<cbc:Note>Teşekkürler</cbc:Note>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">9876543217</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Anadolu Lojistik Anonim Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Sanayi Cad. 44</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Altındağ</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Ulus</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">463.85</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3438.45</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3902.30</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">262.43</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3902.30</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2238.45</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">262.43</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1200.00</cbc:LineExtensionAmount>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000001.xml",
+        "profile": "TEMELFATURA",
+        "invoiceType": "SATIS",
+        "number": "SFT2026000000001",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000001"
+      },
+      "portal": {
+        "issues": [],
+        "invoice": [
+          {
+            "key": "issueDate",
+            "label": "Düzenlenme tarihi",
+            "value": "18.12.2026"
+          },
+          {
+            "key": "currency",
+            "label": "Para birimi",
+            "value": "Türk Lirası"
+          },
+          {
+            "key": "invoiceType",
+            "label": "Fatura tipi",
+            "value": "SATIŞ"
+          }
+        ],
+        "buyer": [
+          {
+            "key": "buyer.taxNumber",
+            "label": "VKN/TCKN",
+            "value": "11111111111"
+          },
+          {
+            "key": "buyer.firstName",
+            "label": "Adı",
+            "value": "Şükrü"
+          },
+          {
+            "key": "buyer.lastName",
+            "label": "Soyadı",
+            "value": "Öztürk"
+          },
+          {
+            "key": "buyer.country",
+            "label": "Ülke",
+            "value": "Türkiye"
+          },
+          {
+            "key": "buyer.address",
+            "label": "Adres",
+            "value": "Çankaya/Ankara"
+          }
+        ],
+        "lines": [
+          {
+            "position": 1,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "Fren balatası & disk <ön>"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "2"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Adet"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "1.250,4375"
+              },
+              {
+                "key": "discount",
+                "label": "İskonto tutarı",
+                "value": "262,43"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "2.238,45"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "10"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "223,85"
+              }
+            ]
+          },
+          {
+            "position": 2,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "İşçilik"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "1,5"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Saat"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "800,00"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "1.200,00"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "20"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "240,00"
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "key": "lineTotal",
+            "label": "Mal/hizmet toplam tutarı",
+            "value": "3.700,88"
+          },
+          {
+            "key": "discountTotal",
+            "label": "Toplam iskonto",
+            "value": "262,43"
+          },
+          {
+            "key": "vatTotal",
+            "label": "Hesaplanan KDV",
+            "value": "463,85"
+          },
+          {
+            "key": "grandTotal",
+            "label": "Vergiler dahil toplam tutar",
+            "value": "3.902,30"
+          },
+          {
+            "key": "payable",
+            "label": "Ödenecek tutar",
+            "value": "3.902,30"
+          }
+        ],
+        "note": "Teşekkürler"
+      }
+    },
+    "discounted": {
+      "print": {
+        "company": {
+          "name": "Usta Oto",
+          "taxOffice": "Kadıköy"
+        },
+        "document": {
+          "title": "Satış faturası",
+          "subtitle": "No: SFT2026000000002"
+        },
+        "facts": {
+          "id": "0193f2a6-7b1c-7c3e-9a4d-000000000002",
+          "type": "sales_invoice",
+          "role": "invoice",
+          "typeLabel": "Satış faturası",
+          "number": "SFT2026000000002",
+          "revisionNo": 0,
+          "date": "2026-12-18",
+          "time": "09:05",
+          "dueDate": "2027-01-17",
+          "validUntil": null,
+          "deliveryDate": null,
+          "deliveryTerms": null,
+          "paymentMethod": "Havale",
+          "currency": "TRY",
+          "isLira": true,
+          "rate": null,
+          "scenario": null,
+          "invoiceKind": null,
+          "note": null,
+          "withheld": false,
+          "stamp": null,
+          "eDocumentNumber": null,
+          "eDocumentUuid": null
+        },
+        "party": {
+          "name": "Ali Veli",
+          "taxNumber": null,
+          "taxOffice": null,
+          "address": null,
+          "district": null,
+          "city": null,
+          "country": null,
+          "postalCode": null,
+          "email": null,
+          "phone": null
+        },
+        "partyAddress": "",
+        "shipment": null,
+        "internetSale": null,
+        "options": [],
+        "lines": [
+          {
+            "number": 1,
+            "code": "FB-01",
+            "name": "Fren balatası & disk <ön>",
+            "quantity": 20000,
+            "unit": "adet",
+            "unitPrice": 12504375,
+            "discountRates": [1000],
+            "discount": 26243,
+            "vatRate": 1000,
+            "vat": 21265,
+            "amount": 212652,
+            "total": 233917,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": "Ön aks",
+            "option": null,
+            "excluded": false
+          },
+          {
+            "number": 2,
+            "code": null,
+            "name": "İşçilik",
+            "quantity": 15000,
+            "unit": "saat",
+            "unitPrice": 8000000,
+            "discountRates": [],
+            "discount": 0,
+            "vatRate": 2000,
+            "vat": 22800,
+            "amount": 114001,
+            "total": 136801,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": null,
+            "option": null,
+            "excluded": false
+          }
+        ],
+        "taxes": [
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 1000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 212652,
+            "amount": 21265
+          },
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 2000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 114001,
+            "amount": 22800
+          }
+        ],
+        "totals": {
+          "lineTotal": 370088,
+          "discountTotal": 43435,
+          "documentDiscount": 17192,
+          "subtotal": 326653,
+          "otvTotal": 0,
+          "otherTaxTotal": 0,
+          "vatTotal": 44065,
+          "withholdingTotal": 0,
+          "stopajTotal": 0,
+          "grandTotal": 370718,
+          "payable": 370718
+        },
+        "baseTotals": null
+      },
+      "page": "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'\"><title>Belge</title><style>@page{size:210mm 297mm;margin:12mm 12mm 10mm 12mm;}</style></head><body class=\"hd-doc hd-doc--a4\"><header class=\"hd-letterhead\"><div class=\"hd-letterhead__company\"><div class=\"hd-letterhead__name\">Usta Oto</div><div class=\"hd-letterhead__info\">Vergi dairesi: Kadıköy</div></div><div class=\"hd-letterhead__document\"><div class=\"hd-letterhead__title\">Satış faturası</div><div class=\"hd-letterhead__subtitle\">No: SFT2026000000002</div></div></header><div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\"><span class=\"hd-text\">Ali Veli</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">18.12.2026 09:05</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\"> </span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\"></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vade</span><span class=\"hd-field__value\">17.01.2027</span></div>\n\n\n\n\n</div>\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--4 hd-field--accent\"><span class=\"hd-field__label\">e-Belge</span><span class=\"hd-field__value\">Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.</span></div>\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th class=\"num\">Birim fiyat</th><th class=\"num\">İskonto</th><th class=\"num\">KDV</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n<tr><td>1</td><td>FB-01</td><td>Fren balatası &amp; disk &lt;ön&gt;<br><span class=\"hd-muted\">Ön aks</span></td><td class=\"num\">2 adet</td><td class=\"num\">1.250,4375 TL</td><td class=\"num\">%10 </td><td class=\"num\">%10</td><td class=\"num\">2.126,52 TL</td></tr>\n<tr><td>2</td><td></td><td>İşçilik</td><td class=\"num\">1,5 saat</td><td class=\"num\">800,00 TL</td><td class=\"num\"></td><td class=\"num\">%20</td><td class=\"num\">1.140,01 TL</td></tr>\n</tbody>\n</table>\n<div class=\"hd-summary\">\n<div>\n<p class=\"hd-note\">Yalnız üç bin yedi yüz yedi Türk lirası on sekiz kuruş</p>\n<p class=\"hd-note\">Ödeme: Havale</p>\n\n\n</div>\n<table class=\"hd-totals\">\n<tr><td>Mal / hizmet toplamı</td><td>3.700,88 TL</td></tr>\n<tr><td>İskonto</td><td>434,35 TL</td></tr>\n<tr><td>KDV %10</td><td>212,65 TL</td></tr><tr><td>KDV %20</td><td>228,00 TL</td></tr>\n\n<tr><td>Genel toplam</td><td>3.707,18 TL</td></tr>\n</table>\n</div>\n<footer class=\"hd-footer\"><span class=\"hd-footer__start\">USTA OTO</span></footer></body></html>",
+      "eArchive": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000002</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000002</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>SATIS</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"TCKN\">11111111111</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:CitySubdivisionName>Çankaya</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:Person>\n\t\t\t\t<cbc:FirstName>Şükrü</cbc:FirstName>\n\t\t\t\t<cbc:FamilyName>Öztürk</cbc:FamilyName>\n\t\t\t</cac:Person>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:PaymentTerms>\n\t\t<cbc:Note>Havale</cbc:Note>\n\t\t<cbc:PaymentDueDate>2027-01-17</cbc:PaymentDueDate>\n\t</cac:PaymentTerms>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">440.65</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2126.52</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1140.01</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3266.53</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3707.18</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">434.35</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3707.18</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2126.52</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">374.36</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2126.52</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1140.01</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">59.99</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">1200.00</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1140.01</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000002.xml",
+        "profile": "EARSIVFATURA",
+        "invoiceType": "SATIS",
+        "number": "SFT2026000000002",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000002"
+      },
+      "eInvoice": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>TEMELFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000002</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000002</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>SATIS</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">9876543217</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Anadolu Lojistik Anonim Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Sanayi Cad. 44</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Altındağ</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Ulus</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:PaymentTerms>\n\t\t<cbc:Note>Havale</cbc:Note>\n\t\t<cbc:PaymentDueDate>2027-01-17</cbc:PaymentDueDate>\n\t</cac:PaymentTerms>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">440.65</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2126.52</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1140.01</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3266.53</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3707.18</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">434.35</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3707.18</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2126.52</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">374.36</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2126.52</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1140.01</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">59.99</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">1200.00</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1140.01</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000002.xml",
+        "profile": "TEMELFATURA",
+        "invoiceType": "SATIS",
+        "number": "SFT2026000000002",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000002"
+      },
+      "portal": {
+        "issues": [],
+        "invoice": [
+          {
+            "key": "issueDate",
+            "label": "Düzenlenme tarihi",
+            "value": "18.12.2026"
+          },
+          {
+            "key": "currency",
+            "label": "Para birimi",
+            "value": "Türk Lirası"
+          },
+          {
+            "key": "invoiceType",
+            "label": "Fatura tipi",
+            "value": "SATIŞ"
+          }
+        ],
+        "buyer": [
+          {
+            "key": "buyer.taxNumber",
+            "label": "VKN/TCKN",
+            "value": "11111111111"
+          },
+          {
+            "key": "buyer.firstName",
+            "label": "Adı",
+            "value": "Şükrü"
+          },
+          {
+            "key": "buyer.lastName",
+            "label": "Soyadı",
+            "value": "Öztürk"
+          },
+          {
+            "key": "buyer.country",
+            "label": "Ülke",
+            "value": "Türkiye"
+          },
+          {
+            "key": "buyer.address",
+            "label": "Adres",
+            "value": "Çankaya/Ankara"
+          }
+        ],
+        "lines": [
+          {
+            "position": 1,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "Fren balatası & disk <ön>"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "2"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Adet"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "1.250,4375"
+              },
+              {
+                "key": "discount",
+                "label": "İskonto tutarı",
+                "value": "374,36"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "2.126,52"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "10"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "212,65"
+              }
+            ]
+          },
+          {
+            "position": 2,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "İşçilik"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "1,5"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Saat"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "800,00"
+              },
+              {
+                "key": "discount",
+                "label": "İskonto tutarı",
+                "value": "59,99"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "1.140,01"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "20"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "228,00"
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "key": "lineTotal",
+            "label": "Mal/hizmet toplam tutarı",
+            "value": "3.700,88"
+          },
+          {
+            "key": "discountTotal",
+            "label": "Toplam iskonto",
+            "value": "434,35"
+          },
+          {
+            "key": "vatTotal",
+            "label": "Hesaplanan KDV",
+            "value": "440,65"
+          },
+          {
+            "key": "grandTotal",
+            "label": "Vergiler dahil toplam tutar",
+            "value": "3.707,18"
+          },
+          {
+            "key": "payable",
+            "label": "Ödenecek tutar",
+            "value": "3.707,18"
+          }
+        ],
+        "note": null
+      }
+    },
+    "return": {
+      "print": {
+        "company": {
+          "name": "Usta Oto",
+          "taxOffice": "Kadıköy"
+        },
+        "document": {
+          "title": "Satış iade faturası",
+          "subtitle": "No: SIF2026000000001"
+        },
+        "facts": {
+          "id": "0193f2a6-7b1c-7c3e-9a4d-000000000003",
+          "type": "sales_return",
+          "role": "return",
+          "typeLabel": "Satış iade faturası",
+          "number": "SIF2026000000001",
+          "revisionNo": 0,
+          "date": "2026-12-19",
+          "time": "09:05",
+          "dueDate": null,
+          "validUntil": null,
+          "deliveryDate": null,
+          "deliveryTerms": null,
+          "paymentMethod": "Havale",
+          "currency": "TRY",
+          "isLira": true,
+          "rate": null,
+          "scenario": null,
+          "invoiceKind": "IADE",
+          "note": null,
+          "withheld": false,
+          "stamp": null,
+          "eDocumentNumber": null,
+          "eDocumentUuid": null
+        },
+        "party": {
+          "name": "Ali Veli",
+          "taxNumber": null,
+          "taxOffice": null,
+          "address": null,
+          "district": null,
+          "city": null,
+          "country": null,
+          "postalCode": null,
+          "email": null,
+          "phone": null
+        },
+        "partyAddress": "",
+        "shipment": null,
+        "internetSale": null,
+        "options": [],
+        "lines": [
+          {
+            "number": 1,
+            "code": "FB-01",
+            "name": "Fren balatası & disk <ön>",
+            "quantity": 20000,
+            "unit": "adet",
+            "unitPrice": 12504375,
+            "discountRates": [1000],
+            "discount": 37436,
+            "vatRate": 1000,
+            "vat": 21265,
+            "amount": 212652,
+            "total": 233917,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": "Ön aks",
+            "option": null,
+            "excluded": false
+          },
+          {
+            "number": 2,
+            "code": null,
+            "name": "İşçilik",
+            "quantity": 15000,
+            "unit": "saat",
+            "unitPrice": 8000000,
+            "discountRates": [],
+            "discount": 5999,
+            "vatRate": 2000,
+            "vat": 22800,
+            "amount": 114001,
+            "total": 136801,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": null,
+            "option": null,
+            "excluded": false
+          }
+        ],
+        "taxes": [
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 1000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 212652,
+            "amount": 21265
+          },
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 2000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 114001,
+            "amount": 22800
+          }
+        ],
+        "totals": {
+          "lineTotal": 370088,
+          "discountTotal": 43435,
+          "documentDiscount": 0,
+          "subtotal": 326653,
+          "otvTotal": 0,
+          "otherTaxTotal": 0,
+          "vatTotal": 44065,
+          "withholdingTotal": 0,
+          "stopajTotal": 0,
+          "grandTotal": 370718,
+          "payable": 370718
+        },
+        "baseTotals": null
+      },
+      "page": "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'\"><title>Belge</title><style>@page{size:210mm 297mm;margin:12mm 12mm 10mm 12mm;}</style></head><body class=\"hd-doc hd-doc--a4\"><header class=\"hd-letterhead\"><div class=\"hd-letterhead__company\"><div class=\"hd-letterhead__name\">Usta Oto</div><div class=\"hd-letterhead__info\">Vergi dairesi: Kadıköy</div></div><div class=\"hd-letterhead__document\"><div class=\"hd-letterhead__title\">Satış iade faturası</div><div class=\"hd-letterhead__subtitle\">No: SIF2026000000001</div></div></header><div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\"><span class=\"hd-text\">Ali Veli</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">19.12.2026 09:05</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\"> </span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\"></span></div>\n\n\n\n\n\n</div>\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--4 hd-field--accent\"><span class=\"hd-field__label\">e-Belge</span><span class=\"hd-field__value\">Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.</span></div>\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th class=\"num\">Birim fiyat</th><th class=\"num\">İskonto</th><th class=\"num\">KDV</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n<tr><td>1</td><td>FB-01</td><td>Fren balatası &amp; disk &lt;ön&gt;<br><span class=\"hd-muted\">Ön aks</span></td><td class=\"num\">2 adet</td><td class=\"num\">1.250,4375 TL</td><td class=\"num\">%10 </td><td class=\"num\">%10</td><td class=\"num\">2.126,52 TL</td></tr>\n<tr><td>2</td><td></td><td>İşçilik</td><td class=\"num\">1,5 saat</td><td class=\"num\">800,00 TL</td><td class=\"num\"></td><td class=\"num\">%20</td><td class=\"num\">1.140,01 TL</td></tr>\n</tbody>\n</table>\n<div class=\"hd-summary\">\n<div>\n<p class=\"hd-note\">Yalnız üç bin yedi yüz yedi Türk lirası on sekiz kuruş</p>\n<p class=\"hd-note\">Ödeme: Havale</p>\n\n\n</div>\n<table class=\"hd-totals\">\n<tr><td>Mal / hizmet toplamı</td><td>3.700,88 TL</td></tr>\n<tr><td>İskonto</td><td>434,35 TL</td></tr>\n<tr><td>KDV %10</td><td>212,65 TL</td></tr><tr><td>KDV %20</td><td>228,00 TL</td></tr>\n\n<tr><td>Genel toplam</td><td>3.707,18 TL</td></tr>\n</table>\n</div>\n<footer class=\"hd-footer\"><span class=\"hd-footer__start\">USTA OTO</span></footer></body></html>",
+      "eArchive": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>\n\t<cbc:ID>SIF2026000000001</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000003</cbc:UUID>\n\t<cbc:IssueDate>2026-12-19</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>IADE</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:BillingReference>\n\t\t<cac:InvoiceDocumentReference>\n\t\t\t<cbc:ID>SFT2026000000001</cbc:ID>\n\t\t\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t\t\t<cbc:DocumentTypeCode>IADE</cbc:DocumentTypeCode>\n\t\t</cac:InvoiceDocumentReference>\n\t</cac:BillingReference>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"TCKN\">11111111111</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:CitySubdivisionName>Çankaya</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:Person>\n\t\t\t\t<cbc:FirstName>Şükrü</cbc:FirstName>\n\t\t\t\t<cbc:FamilyName>Öztürk</cbc:FamilyName>\n\t\t\t</cac:Person>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:PaymentTerms>\n\t\t<cbc:Note>Havale</cbc:Note>\n\t</cac:PaymentTerms>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">440.65</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2126.52</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1140.01</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3266.53</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3707.18</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">434.35</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3707.18</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2126.52</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">374.36</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2126.52</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1140.01</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">59.99</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">1200.00</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1140.01</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SIF2026000000001.xml",
+        "profile": "EARSIVFATURA",
+        "invoiceType": "IADE",
+        "number": "SIF2026000000001",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000003"
+      },
+      "eInvoice": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>TEMELFATURA</cbc:ProfileID>\n\t<cbc:ID>SIF2026000000001</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000003</cbc:UUID>\n\t<cbc:IssueDate>2026-12-19</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>IADE</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:BillingReference>\n\t\t<cac:InvoiceDocumentReference>\n\t\t\t<cbc:ID>SFT2026000000001</cbc:ID>\n\t\t\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t\t\t<cbc:DocumentTypeCode>IADE</cbc:DocumentTypeCode>\n\t\t</cac:InvoiceDocumentReference>\n\t</cac:BillingReference>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">9876543217</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Anadolu Lojistik Anonim Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Sanayi Cad. 44</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Altındağ</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Ulus</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:PaymentTerms>\n\t\t<cbc:Note>Havale</cbc:Note>\n\t</cac:PaymentTerms>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">440.65</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2126.52</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1140.01</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3266.53</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3707.18</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">434.35</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3707.18</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2126.52</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">374.36</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2126.52</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">212.65</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1140.01</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">59.99</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">1200.00</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1140.01</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">228.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SIF2026000000001.xml",
+        "profile": "TEMELFATURA",
+        "invoiceType": "IADE",
+        "number": "SIF2026000000001",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000003"
+      },
+      "portal": {
+        "issues": [],
+        "invoice": [
+          {
+            "key": "issueDate",
+            "label": "Düzenlenme tarihi",
+            "value": "19.12.2026"
+          },
+          {
+            "key": "currency",
+            "label": "Para birimi",
+            "value": "Türk Lirası"
+          },
+          {
+            "key": "invoiceType",
+            "label": "Fatura tipi",
+            "value": "İADE"
+          },
+          {
+            "key": "returned.0.number",
+            "label": "İade edilen fatura no",
+            "value": "SFT2026000000001"
+          },
+          {
+            "key": "returned.0.date",
+            "label": "İade edilen faturanın tarihi",
+            "value": "18.12.2026"
+          }
+        ],
+        "buyer": [
+          {
+            "key": "buyer.taxNumber",
+            "label": "VKN/TCKN",
+            "value": "11111111111"
+          },
+          {
+            "key": "buyer.firstName",
+            "label": "Adı",
+            "value": "Şükrü"
+          },
+          {
+            "key": "buyer.lastName",
+            "label": "Soyadı",
+            "value": "Öztürk"
+          },
+          {
+            "key": "buyer.country",
+            "label": "Ülke",
+            "value": "Türkiye"
+          },
+          {
+            "key": "buyer.address",
+            "label": "Adres",
+            "value": "Çankaya/Ankara"
+          }
+        ],
+        "lines": [
+          {
+            "position": 1,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "Fren balatası & disk <ön>"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "2"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Adet"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "1.250,4375"
+              },
+              {
+                "key": "discount",
+                "label": "İskonto tutarı",
+                "value": "374,36"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "2.126,52"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "10"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "212,65"
+              }
+            ]
+          },
+          {
+            "position": 2,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "İşçilik"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "1,5"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Saat"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "800,00"
+              },
+              {
+                "key": "discount",
+                "label": "İskonto tutarı",
+                "value": "59,99"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "1.140,01"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "20"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "228,00"
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "key": "lineTotal",
+            "label": "Mal/hizmet toplam tutarı",
+            "value": "3.700,88"
+          },
+          {
+            "key": "discountTotal",
+            "label": "Toplam iskonto",
+            "value": "434,35"
+          },
+          {
+            "key": "vatTotal",
+            "label": "Hesaplanan KDV",
+            "value": "440,65"
+          },
+          {
+            "key": "grandTotal",
+            "label": "Vergiler dahil toplam tutar",
+            "value": "3.707,18"
+          },
+          {
+            "key": "payable",
+            "label": "Ödenecek tutar",
+            "value": "3.707,18"
+          }
+        ],
+        "note": null
+      }
+    },
+    "withheld": {
+      "print": {
+        "company": {
+          "name": "Usta Oto",
+          "taxOffice": "Kadıköy"
+        },
+        "document": {
+          "title": "Satış faturası",
+          "subtitle": "No: SFT2026000000003"
+        },
+        "facts": {
+          "id": "0193f2a6-7b1c-7c3e-9a4d-000000000004",
+          "type": "sales_invoice",
+          "role": "invoice",
+          "typeLabel": "Satış faturası",
+          "number": "SFT2026000000003",
+          "revisionNo": 0,
+          "date": "2026-12-18",
+          "time": "09:05",
+          "dueDate": null,
+          "validUntil": null,
+          "deliveryDate": null,
+          "deliveryTerms": null,
+          "paymentMethod": null,
+          "currency": "TRY",
+          "isLira": true,
+          "rate": null,
+          "scenario": null,
+          "invoiceKind": null,
+          "note": null,
+          "withheld": true,
+          "stamp": null,
+          "eDocumentNumber": null,
+          "eDocumentUuid": null
+        },
+        "party": {
+          "name": "Ali Veli",
+          "taxNumber": null,
+          "taxOffice": null,
+          "address": null,
+          "district": null,
+          "city": null,
+          "country": null,
+          "postalCode": null,
+          "email": null,
+          "phone": null
+        },
+        "partyAddress": "",
+        "shipment": null,
+        "internetSale": null,
+        "options": [],
+        "lines": [
+          {
+            "number": 1,
+            "code": null,
+            "name": "İşçilik",
+            "quantity": 15000,
+            "unit": "saat",
+            "unitPrice": 8000000,
+            "discountRates": [],
+            "discount": 0,
+            "vatRate": 2000,
+            "vat": 24000,
+            "amount": 120000,
+            "total": 144000,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": null,
+            "option": null,
+            "excluded": false
+          },
+          {
+            "number": 2,
+            "code": "FB-01",
+            "name": "Fren balatası & disk <ön>",
+            "quantity": 20000,
+            "unit": "adet",
+            "unitPrice": 12504375,
+            "discountRates": [1000],
+            "discount": 26243,
+            "vatRate": 1000,
+            "vat": 22385,
+            "amount": 223845,
+            "total": 246230,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": "Ön aks",
+            "option": null,
+            "excluded": false
+          }
+        ],
+        "taxes": [
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 1000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 223845,
+            "amount": 22385
+          },
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 2000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 120000,
+            "amount": 24000
+          },
+          {
+            "label": "KDV tevkifatı",
+            "code": "603",
+            "rate": null,
+            "share": "7/10",
+            "exemptionCode": null,
+            "base": 24000,
+            "amount": 16800
+          }
+        ],
+        "totals": {
+          "lineTotal": 370088,
+          "discountTotal": 26243,
+          "documentDiscount": 0,
+          "subtotal": 343845,
+          "otvTotal": 0,
+          "otherTaxTotal": 0,
+          "vatTotal": 46385,
+          "withholdingTotal": 16800,
+          "stopajTotal": 0,
+          "grandTotal": 390230,
+          "payable": 373430
+        },
+        "baseTotals": null
+      },
+      "page": "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'\"><title>Belge</title><style>@page{size:210mm 297mm;margin:12mm 12mm 10mm 12mm;}</style></head><body class=\"hd-doc hd-doc--a4\"><header class=\"hd-letterhead\"><div class=\"hd-letterhead__company\"><div class=\"hd-letterhead__name\">Usta Oto</div><div class=\"hd-letterhead__info\">Vergi dairesi: Kadıköy</div></div><div class=\"hd-letterhead__document\"><div class=\"hd-letterhead__title\">Satış faturası</div><div class=\"hd-letterhead__subtitle\">No: SFT2026000000003</div></div></header><div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\"><span class=\"hd-text\">Ali Veli</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">18.12.2026 09:05</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\"> </span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\"></span></div>\n\n\n\n\n\n</div>\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--4 hd-field--accent\"><span class=\"hd-field__label\">e-Belge</span><span class=\"hd-field__value\">Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.</span></div>\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th class=\"num\">Birim fiyat</th><th class=\"num\">İskonto</th><th class=\"num\">KDV</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n<tr><td>1</td><td></td><td>İşçilik</td><td class=\"num\">1,5 saat</td><td class=\"num\">800,00 TL</td><td class=\"num\"></td><td class=\"num\">%20</td><td class=\"num\">1.200,00 TL</td></tr>\n<tr><td>2</td><td>FB-01</td><td>Fren balatası &amp; disk &lt;ön&gt;<br><span class=\"hd-muted\">Ön aks</span></td><td class=\"num\">2 adet</td><td class=\"num\">1.250,4375 TL</td><td class=\"num\">%10 </td><td class=\"num\">%10</td><td class=\"num\">2.238,45 TL</td></tr>\n</tbody>\n</table>\n<div class=\"hd-summary\">\n<div>\n<p class=\"hd-note\">Yalnız üç bin yedi yüz otuz dört Türk lirası otuz kuruş</p>\n\n\n\n</div>\n<table class=\"hd-totals\">\n<tr><td>Mal / hizmet toplamı</td><td>3.700,88 TL</td></tr>\n<tr><td>İskonto</td><td>262,43 TL</td></tr>\n<tr><td>KDV %10</td><td>223,85 TL</td></tr><tr><td>KDV %20</td><td>240,00 TL</td></tr><tr><td>KDV tevkifatı (7/10)</td><td>168,00 TL</td></tr>\n\n<tr><td>Genel toplam</td><td>3.902,30 TL</td></tr>\n<tr><td>Ödenecek tutar</td><td>3.734,30 TL</td></tr>\n</table>\n</div>\n<footer class=\"hd-footer\"><span class=\"hd-footer__start\">USTA OTO</span></footer></body></html>",
+      "eArchive": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000003</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000004</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>TEVKIFAT</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"TCKN\">11111111111</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:CitySubdivisionName>Çankaya</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:Person>\n\t\t\t\t<cbc:FirstName>Şükrü</cbc:FirstName>\n\t\t\t\t<cbc:FamilyName>Öztürk</cbc:FamilyName>\n\t\t\t</cac:Person>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">463.85</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:WithholdingTaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">168.00</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">240.00</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">168.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>70</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Makine, Teçhizat, Demirbaş Ve Taşitlara Ait Tadil, Bakim Ve Onarim Hizmetleri</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>603</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:WithholdingTaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3438.45</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3902.30</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">262.43</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3734.30</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1200.00</cbc:LineExtensionAmount>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:WithholdingTaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">168.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">240.00</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">168.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>70</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>Makine, Teçhizat, Demirbaş Ve Taşitlara Ait Tadil, Bakim Ve Onarim Hizmetleri</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>603</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:WithholdingTaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2238.45</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">262.43</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000003.xml",
+        "profile": "EARSIVFATURA",
+        "invoiceType": "TEVKIFAT",
+        "number": "SFT2026000000003",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000004"
+      },
+      "eInvoice": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>TEMELFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000003</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000004</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>TEVKIFAT</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">9876543217</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Anadolu Lojistik Anonim Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Sanayi Cad. 44</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Altındağ</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Ulus</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">463.85</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:WithholdingTaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">168.00</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">240.00</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">168.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>70</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Makine, Teçhizat, Demirbaş Ve Taşitlara Ait Tadil, Bakim Ve Onarim Hizmetleri</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>603</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:WithholdingTaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3438.45</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3902.30</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">262.43</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3734.30</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1200.00</cbc:LineExtensionAmount>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">240.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:WithholdingTaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">168.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">240.00</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">168.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>70</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>Makine, Teçhizat, Demirbaş Ve Taşitlara Ait Tadil, Bakim Ve Onarim Hizmetleri</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>603</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:WithholdingTaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2238.45</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">262.43</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000003.xml",
+        "profile": "TEMELFATURA",
+        "invoiceType": "TEVKIFAT",
+        "number": "SFT2026000000003",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000004"
+      },
+      "portal": {
+        "issues": [],
+        "invoice": [
+          {
+            "key": "issueDate",
+            "label": "Düzenlenme tarihi",
+            "value": "18.12.2026"
+          },
+          {
+            "key": "currency",
+            "label": "Para birimi",
+            "value": "Türk Lirası"
+          },
+          {
+            "key": "invoiceType",
+            "label": "Fatura tipi",
+            "value": "TEVKİFAT"
+          }
+        ],
+        "buyer": [
+          {
+            "key": "buyer.taxNumber",
+            "label": "VKN/TCKN",
+            "value": "11111111111"
+          },
+          {
+            "key": "buyer.firstName",
+            "label": "Adı",
+            "value": "Şükrü"
+          },
+          {
+            "key": "buyer.lastName",
+            "label": "Soyadı",
+            "value": "Öztürk"
+          },
+          {
+            "key": "buyer.country",
+            "label": "Ülke",
+            "value": "Türkiye"
+          },
+          {
+            "key": "buyer.address",
+            "label": "Adres",
+            "value": "Çankaya/Ankara"
+          }
+        ],
+        "lines": [
+          {
+            "position": 1,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "İşçilik"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "1,5"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Saat"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "800,00"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "1.200,00"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "20"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "240,00"
+              }
+            ]
+          },
+          {
+            "position": 2,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "Fren balatası & disk <ön>"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "2"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Adet"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "1.250,4375"
+              },
+              {
+                "key": "discount",
+                "label": "İskonto tutarı",
+                "value": "262,43"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "2.238,45"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "10"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "223,85"
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "key": "lineTotal",
+            "label": "Mal/hizmet toplam tutarı",
+            "value": "3.700,88"
+          },
+          {
+            "key": "discountTotal",
+            "label": "Toplam iskonto",
+            "value": "262,43"
+          },
+          {
+            "key": "vatTotal",
+            "label": "Hesaplanan KDV",
+            "value": "463,85"
+          },
+          {
+            "key": "grandTotal",
+            "label": "Vergiler dahil toplam tutar",
+            "value": "3.902,30"
+          },
+          {
+            "key": "withholdingTotal",
+            "label": "Tevkif edilen KDV",
+            "value": "168,00"
+          },
+          {
+            "key": "payable",
+            "label": "Ödenecek tutar",
+            "value": "3.734,30"
+          }
+        ],
+        "note": "KDV tevkifatı: 603 Makine, Teçhizat, Demirbaş Ve Taşitlara Ait Tadil, Bakim Ve Onarim Hizmetleri (7/10)"
+      }
+    },
+    "exempt": {
+      "print": {
+        "company": {
+          "name": "Usta Oto",
+          "taxOffice": "Kadıköy"
+        },
+        "document": {
+          "title": "Satış faturası",
+          "subtitle": "No: SFT2026000000004"
+        },
+        "facts": {
+          "id": "0193f2a6-7b1c-7c3e-9a4d-000000000005",
+          "type": "sales_invoice",
+          "role": "invoice",
+          "typeLabel": "Satış faturası",
+          "number": "SFT2026000000004",
+          "revisionNo": 0,
+          "date": "2026-12-18",
+          "time": "09:05",
+          "dueDate": null,
+          "validUntil": null,
+          "deliveryDate": null,
+          "deliveryTerms": null,
+          "paymentMethod": null,
+          "currency": "TRY",
+          "isLira": true,
+          "rate": null,
+          "scenario": null,
+          "invoiceKind": null,
+          "note": null,
+          "withheld": false,
+          "stamp": null,
+          "eDocumentNumber": null,
+          "eDocumentUuid": null
+        },
+        "party": {
+          "name": "Ali Veli",
+          "taxNumber": null,
+          "taxOffice": null,
+          "address": null,
+          "district": null,
+          "city": null,
+          "country": null,
+          "postalCode": null,
+          "email": null,
+          "phone": null
+        },
+        "partyAddress": "",
+        "shipment": null,
+        "internetSale": null,
+        "options": [],
+        "lines": [
+          {
+            "number": 1,
+            "code": null,
+            "name": "İşçilik",
+            "quantity": 15000,
+            "unit": "saat",
+            "unitPrice": 8000000,
+            "discountRates": [],
+            "discount": 0,
+            "vatRate": 0,
+            "vat": 0,
+            "amount": 120000,
+            "total": 120000,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": null,
+            "option": null,
+            "excluded": false
+          },
+          {
+            "number": 2,
+            "code": "FB-01",
+            "name": "Fren balatası & disk <ön>",
+            "quantity": 20000,
+            "unit": "adet",
+            "unitPrice": 12504375,
+            "discountRates": [1000],
+            "discount": 26243,
+            "vatRate": 1000,
+            "vat": 22385,
+            "amount": 223845,
+            "total": 246230,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": "Ön aks",
+            "option": null,
+            "excluded": false
+          }
+        ],
+        "taxes": [
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 0,
+            "share": null,
+            "exemptionCode": "301",
+            "base": 120000,
+            "amount": 0
+          },
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 1000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 223845,
+            "amount": 22385
+          }
+        ],
+        "totals": {
+          "lineTotal": 370088,
+          "discountTotal": 26243,
+          "documentDiscount": 0,
+          "subtotal": 343845,
+          "otvTotal": 0,
+          "otherTaxTotal": 0,
+          "vatTotal": 22385,
+          "withholdingTotal": 0,
+          "stopajTotal": 0,
+          "grandTotal": 366230,
+          "payable": 366230
+        },
+        "baseTotals": null
+      },
+      "page": "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'\"><title>Belge</title><style>@page{size:210mm 297mm;margin:12mm 12mm 10mm 12mm;}</style></head><body class=\"hd-doc hd-doc--a4\"><header class=\"hd-letterhead\"><div class=\"hd-letterhead__company\"><div class=\"hd-letterhead__name\">Usta Oto</div><div class=\"hd-letterhead__info\">Vergi dairesi: Kadıköy</div></div><div class=\"hd-letterhead__document\"><div class=\"hd-letterhead__title\">Satış faturası</div><div class=\"hd-letterhead__subtitle\">No: SFT2026000000004</div></div></header><div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\"><span class=\"hd-text\">Ali Veli</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">18.12.2026 09:05</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\"> </span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\"></span></div>\n\n\n\n\n\n</div>\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--4 hd-field--accent\"><span class=\"hd-field__label\">e-Belge</span><span class=\"hd-field__value\">Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.</span></div>\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th class=\"num\">Birim fiyat</th><th class=\"num\">İskonto</th><th class=\"num\">KDV</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n<tr><td>1</td><td></td><td>İşçilik</td><td class=\"num\">1,5 saat</td><td class=\"num\">800,00 TL</td><td class=\"num\"></td><td class=\"num\">%0</td><td class=\"num\">1.200,00 TL</td></tr>\n<tr><td>2</td><td>FB-01</td><td>Fren balatası &amp; disk &lt;ön&gt;<br><span class=\"hd-muted\">Ön aks</span></td><td class=\"num\">2 adet</td><td class=\"num\">1.250,4375 TL</td><td class=\"num\">%10 </td><td class=\"num\">%10</td><td class=\"num\">2.238,45 TL</td></tr>\n</tbody>\n</table>\n<div class=\"hd-summary\">\n<div>\n<p class=\"hd-note\">Yalnız üç bin altı yüz altmış iki Türk lirası otuz kuruş</p>\n\n\n\n</div>\n<table class=\"hd-totals\">\n<tr><td>Mal / hizmet toplamı</td><td>3.700,88 TL</td></tr>\n<tr><td>İskonto</td><td>262,43 TL</td></tr>\n<tr><td>KDV (istisna 301)</td><td>0,00 TL</td></tr><tr><td>KDV %10</td><td>223,85 TL</td></tr>\n\n<tr><td>Genel toplam</td><td>3.662,30 TL</td></tr>\n</table>\n</div>\n<footer class=\"hd-footer\"><span class=\"hd-footer__start\">USTA OTO</span></footer></body></html>",
+      "eArchive": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000004</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000005</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>ISTISNA</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"TCKN\">11111111111</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:CitySubdivisionName>Çankaya</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:Person>\n\t\t\t\t<cbc:FirstName>Şükrü</cbc:FirstName>\n\t\t\t\t<cbc:FamilyName>Öztürk</cbc:FamilyName>\n\t\t\t</cac:Person>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">0.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>0</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cbc:TaxExemptionReasonCode>301</cbc:TaxExemptionReasonCode>\n\t\t\t\t<cbc:TaxExemptionReason>11/1-a Mal İhracatı</cbc:TaxExemptionReason>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3438.45</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3662.30</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">262.43</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3662.30</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1200.00</cbc:LineExtensionAmount>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">0.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">0.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>0</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cbc:TaxExemptionReasonCode>301</cbc:TaxExemptionReasonCode>\n\t\t\t\t\t<cbc:TaxExemptionReason>11/1-a Mal İhracatı</cbc:TaxExemptionReason>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2238.45</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">262.43</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000004.xml",
+        "profile": "EARSIVFATURA",
+        "invoiceType": "ISTISNA",
+        "number": "SFT2026000000004",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000005"
+      },
+      "eInvoice": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>TEMELFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000004</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000005</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>ISTISNA</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>TRY</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>2</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">9876543217</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Anadolu Lojistik Anonim Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Sanayi Cad. 44</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Altındağ</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Ulus</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">0.00</cbc:TaxAmount>\n\t\t\t<cbc:Percent>0</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cbc:TaxExemptionReasonCode>301</cbc:TaxExemptionReasonCode>\n\t\t\t\t<cbc:TaxExemptionReason>11/1-a Mal İhracatı</cbc:TaxExemptionReason>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">3700.88</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"TRY\">3438.45</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"TRY\">3662.30</cbc:TaxInclusiveAmount>\n\t\t<cbc:AllowanceTotalAmount currencyID=\"TRY\">262.43</cbc:AllowanceTotalAmount>\n\t\t<cbc:PayableAmount currencyID=\"TRY\">3662.30</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">1200.00</cbc:LineExtensionAmount>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">0.00</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">1200.00</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">0.00</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>0</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cbc:TaxExemptionReasonCode>301</cbc:TaxExemptionReasonCode>\n\t\t\t\t\t<cbc:TaxExemptionReason>11/1-a Mal İhracatı</cbc:TaxExemptionReason>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">800.00</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>2</cbc:ID>\n\t\t<cbc:Note>Ön aks</cbc:Note>\n\t\t<cbc:InvoicedQuantity unitCode=\"C62\">2</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"TRY\">2238.45</cbc:LineExtensionAmount>\n\t\t<cac:AllowanceCharge>\n\t\t\t<cbc:ChargeIndicator>false</cbc:ChargeIndicator>\n\t\t\t<cbc:Amount currencyID=\"TRY\">262.43</cbc:Amount>\n\t\t\t<cbc:BaseAmount currencyID=\"TRY\">2500.88</cbc:BaseAmount>\n\t\t</cac:AllowanceCharge>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"TRY\">2238.45</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"TRY\">223.85</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>10</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>Fren balatası &amp; disk &lt;ön&gt;</cbc:Name>\n\t\t\t<cac:SellersItemIdentification>\n\t\t\t\t<cbc:ID>FB-01</cbc:ID>\n\t\t\t</cac:SellersItemIdentification>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"TRY\">1250.4375</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000004.xml",
+        "profile": "TEMELFATURA",
+        "invoiceType": "ISTISNA",
+        "number": "SFT2026000000004",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000005"
+      },
+      "portal": {
+        "issues": [],
+        "invoice": [
+          {
+            "key": "issueDate",
+            "label": "Düzenlenme tarihi",
+            "value": "18.12.2026"
+          },
+          {
+            "key": "currency",
+            "label": "Para birimi",
+            "value": "Türk Lirası"
+          },
+          {
+            "key": "invoiceType",
+            "label": "Fatura tipi",
+            "value": "İSTİSNA"
+          }
+        ],
+        "buyer": [
+          {
+            "key": "buyer.taxNumber",
+            "label": "VKN/TCKN",
+            "value": "11111111111"
+          },
+          {
+            "key": "buyer.firstName",
+            "label": "Adı",
+            "value": "Şükrü"
+          },
+          {
+            "key": "buyer.lastName",
+            "label": "Soyadı",
+            "value": "Öztürk"
+          },
+          {
+            "key": "buyer.country",
+            "label": "Ülke",
+            "value": "Türkiye"
+          },
+          {
+            "key": "buyer.address",
+            "label": "Adres",
+            "value": "Çankaya/Ankara"
+          }
+        ],
+        "lines": [
+          {
+            "position": 1,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "İşçilik"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "1,5"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Saat"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "800,00"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "1.200,00"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "0"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "0,00"
+              }
+            ]
+          },
+          {
+            "position": 2,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "Fren balatası & disk <ön>"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "2"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Adet"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "1.250,4375"
+              },
+              {
+                "key": "discount",
+                "label": "İskonto tutarı",
+                "value": "262,43"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "2.238,45"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "10"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "223,85"
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "key": "lineTotal",
+            "label": "Mal/hizmet toplam tutarı",
+            "value": "3.700,88"
+          },
+          {
+            "key": "discountTotal",
+            "label": "Toplam iskonto",
+            "value": "262,43"
+          },
+          {
+            "key": "vatTotal",
+            "label": "Hesaplanan KDV",
+            "value": "223,85"
+          },
+          {
+            "key": "grandTotal",
+            "label": "Vergiler dahil toplam tutar",
+            "value": "3.662,30"
+          },
+          {
+            "key": "payable",
+            "label": "Ödenecek tutar",
+            "value": "3.662,30"
+          }
+        ],
+        "note": "KDV istisnası: 301 11/1-a Mal İhracatı"
+      }
+    },
+    "dollar": {
+      "print": {
+        "company": {
+          "name": "Usta Oto",
+          "taxOffice": "Kadıköy"
+        },
+        "document": {
+          "title": "Satış faturası",
+          "subtitle": "No: SFT2026000000005"
+        },
+        "facts": {
+          "id": "0193f2a6-7b1c-7c3e-9a4d-000000000006",
+          "type": "sales_invoice",
+          "role": "invoice",
+          "typeLabel": "Satış faturası",
+          "number": "SFT2026000000005",
+          "revisionNo": 0,
+          "date": "2026-12-18",
+          "time": "09:05",
+          "dueDate": null,
+          "validUntil": null,
+          "deliveryDate": null,
+          "deliveryTerms": null,
+          "paymentMethod": null,
+          "currency": "USD",
+          "isLira": false,
+          "rate": 34123456,
+          "scenario": null,
+          "invoiceKind": null,
+          "note": null,
+          "withheld": false,
+          "stamp": null,
+          "eDocumentNumber": null,
+          "eDocumentUuid": null
+        },
+        "party": {
+          "name": "Ali Veli",
+          "taxNumber": null,
+          "taxOffice": null,
+          "address": null,
+          "district": null,
+          "city": null,
+          "country": null,
+          "postalCode": null,
+          "email": null,
+          "phone": null
+        },
+        "partyAddress": "",
+        "shipment": null,
+        "internetSale": null,
+        "options": [],
+        "lines": [
+          {
+            "number": 1,
+            "code": null,
+            "name": "İşçilik",
+            "quantity": 15000,
+            "unit": "saat",
+            "unitPrice": 255000,
+            "discountRates": [],
+            "discount": 0,
+            "vatRate": 2000,
+            "vat": 765,
+            "amount": 3825,
+            "total": 4590,
+            "lotCode": null,
+            "serials": null,
+            "deliveryDate": null,
+            "note": null,
+            "option": null,
+            "excluded": false
+          }
+        ],
+        "taxes": [
+          {
+            "label": "KDV",
+            "code": "0015",
+            "rate": 2000,
+            "share": null,
+            "exemptionCode": null,
+            "base": 3825,
+            "amount": 765
+          }
+        ],
+        "totals": {
+          "lineTotal": 3825,
+          "discountTotal": 0,
+          "documentDiscount": 0,
+          "subtotal": 3825,
+          "otvTotal": 0,
+          "otherTaxTotal": 0,
+          "vatTotal": 765,
+          "withholdingTotal": 0,
+          "stopajTotal": 0,
+          "grandTotal": 4590,
+          "payable": 4590
+        },
+        "baseTotals": {
+          "subtotal": 130522,
+          "otvTotal": 0,
+          "otherTaxTotal": 0,
+          "vatTotal": 26104,
+          "withholdingTotal": 0,
+          "stopajTotal": 0,
+          "grandTotal": 156626,
+          "payable": 156626
+        }
+      },
+      "page": "<!doctype html><html lang=\"tr\"><head><meta charset=\"utf-8\"><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'\"><title>Belge</title><style>@page{size:210mm 297mm;margin:12mm 12mm 10mm 12mm;}</style></head><body class=\"hd-doc hd-doc--a4\"><header class=\"hd-letterhead\"><div class=\"hd-letterhead__company\"><div class=\"hd-letterhead__name\">Usta Oto</div><div class=\"hd-letterhead__info\">Vergi dairesi: Kadıköy</div></div><div class=\"hd-letterhead__document\"><div class=\"hd-letterhead__title\">Satış faturası</div><div class=\"hd-letterhead__subtitle\">No: SFT2026000000005</div></div></header><div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\"><span class=\"hd-text\">Ali Veli</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">18.12.2026 09:05</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\"> </span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\"></span></div>\n\n\n\n\n<div class=\"hd-field\"><span class=\"hd-field__label\">Kur</span><span class=\"hd-field__value\">34,123456 USD</span></div>\n</div>\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--4 hd-field--accent\"><span class=\"hd-field__label\">e-Belge</span><span class=\"hd-field__value\">Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.</span></div>\n</div>\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th class=\"num\">Birim fiyat</th><th class=\"num\">İskonto</th><th class=\"num\">KDV</th><th class=\"num\">Tutar</th></tr></thead>\n<tbody>\n<tr><td>1</td><td></td><td>İşçilik</td><td class=\"num\">1,5 saat</td><td class=\"num\">25,50 USD</td><td class=\"num\"></td><td class=\"num\">%20</td><td class=\"num\">38,25 USD</td></tr>\n</tbody>\n</table>\n<div class=\"hd-summary\">\n<div>\n\n\n\n\n</div>\n<table class=\"hd-totals\">\n<tr><td>Mal / hizmet toplamı</td><td>38,25 USD</td></tr>\n\n<tr><td>KDV %20</td><td>7,65 USD</td></tr>\n<tr><td>TL karşılığı</td><td>1.566,26 TL</td></tr>\n<tr><td>Genel toplam</td><td>45,90 USD</td></tr>\n</table>\n</div>\n<footer class=\"hd-footer\"><span class=\"hd-footer__start\">USTA OTO</span></footer></body></html>",
+      "eArchive": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>EARSIVFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000005</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000006</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>SATIS</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>USD</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>1</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"TCKN\">11111111111</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:CitySubdivisionName>Çankaya</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:Person>\n\t\t\t\t<cbc:FirstName>Şükrü</cbc:FirstName>\n\t\t\t\t<cbc:FamilyName>Öztürk</cbc:FamilyName>\n\t\t\t</cac:Person>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:PricingExchangeRate>\n\t\t<cbc:SourceCurrencyCode>USD</cbc:SourceCurrencyCode>\n\t\t<cbc:TargetCurrencyCode>TRY</cbc:TargetCurrencyCode>\n\t\t<cbc:CalculationRate>34.123456</cbc:CalculationRate>\n\t\t<cbc:Date>2026-12-17</cbc:Date>\n\t</cac:PricingExchangeRate>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"USD\">7.65</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"USD\">38.25</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"USD\">7.65</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"USD\">38.25</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"USD\">38.25</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"USD\">45.90</cbc:TaxInclusiveAmount>\n\t\t<cbc:PayableAmount currencyID=\"USD\">45.90</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"USD\">38.25</cbc:LineExtensionAmount>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"USD\">7.65</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"USD\">38.25</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"USD\">7.65</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"USD\">25.50</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000005.xml",
+        "profile": "EARSIVFATURA",
+        "invoiceType": "SATIS",
+        "number": "SFT2026000000005",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000006"
+      },
+      "eInvoice": {
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\" xmlns:ext=\"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2 UBL-Invoice-2.1.xsd\">\n\t<ext:UBLExtensions>\n\t\t<ext:UBLExtension>\n\t\t\t<ext:ExtensionContent>\n\t\t\t\t<n4:auto-generated_for_wildcard xmlns:n4=\"http://www.altova.com/samplexml/other-namespace\"/>\n\t\t\t</ext:ExtensionContent>\n\t\t</ext:UBLExtension>\n\t</ext:UBLExtensions>\n\t<cbc:UBLVersionID>2.1</cbc:UBLVersionID>\n\t<cbc:CustomizationID>TR1.2</cbc:CustomizationID>\n\t<cbc:ProfileID>TEMELFATURA</cbc:ProfileID>\n\t<cbc:ID>SFT2026000000005</cbc:ID>\n\t<cbc:CopyIndicator>false</cbc:CopyIndicator>\n\t<cbc:UUID>0193F2A6-7B1C-7C3E-9A4D-000000000006</cbc:UUID>\n\t<cbc:IssueDate>2026-12-18</cbc:IssueDate>\n\t<cbc:IssueTime>09:05:00</cbc:IssueTime>\n\t<cbc:InvoiceTypeCode>SATIS</cbc:InvoiceTypeCode>\n\t<cbc:DocumentCurrencyCode>USD</cbc:DocumentCurrencyCode>\n\t<cbc:LineCountNumeric>1</cbc:LineCountNumeric>\n\t<cac:Signature>\n\t\t<cbc:ID schemeID=\"VKN_TCKN\">1234567890</cbc:ID>\n\t\t<cac:SignatoryParty>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t</cac:SignatoryParty>\n\t\t<cac:DigitalSignatureAttachment>\n\t\t\t<cac:ExternalReference>\n\t\t\t\t<cbc:URI>#Signature</cbc:URI>\n\t\t\t</cac:ExternalReference>\n\t\t</cac:DigitalSignatureAttachment>\n\t</cac:Signature>\n\t<cac:AccountingSupplierParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">1234567890</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Usta Otomotiv Servis Ticaret Limited Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Bağdat Caddesi No: 12, Kat 2</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Kadıköy</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>İstanbul</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Kadıköy</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingSupplierParty>\n\t<cac:AccountingCustomerParty>\n\t\t<cac:Party>\n\t\t\t<cac:PartyIdentification>\n\t\t\t\t<cbc:ID schemeID=\"VKN\">9876543217</cbc:ID>\n\t\t\t</cac:PartyIdentification>\n\t\t\t<cac:PartyName>\n\t\t\t\t<cbc:Name>Anadolu Lojistik Anonim Şirketi</cbc:Name>\n\t\t\t</cac:PartyName>\n\t\t\t<cac:PostalAddress>\n\t\t\t\t<cbc:StreetName>Sanayi Cad. 44</cbc:StreetName>\n\t\t\t\t<cbc:CitySubdivisionName>Altındağ</cbc:CitySubdivisionName>\n\t\t\t\t<cbc:CityName>Ankara</cbc:CityName>\n\t\t\t\t<cac:Country>\n\t\t\t\t\t<cbc:Name>Türkiye</cbc:Name>\n\t\t\t\t</cac:Country>\n\t\t\t</cac:PostalAddress>\n\t\t\t<cac:PartyTaxScheme>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>Ulus</cbc:Name>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:PartyTaxScheme>\n\t\t</cac:Party>\n\t</cac:AccountingCustomerParty>\n\t<cac:PricingExchangeRate>\n\t\t<cbc:SourceCurrencyCode>USD</cbc:SourceCurrencyCode>\n\t\t<cbc:TargetCurrencyCode>TRY</cbc:TargetCurrencyCode>\n\t\t<cbc:CalculationRate>34.123456</cbc:CalculationRate>\n\t\t<cbc:Date>2026-12-17</cbc:Date>\n\t</cac:PricingExchangeRate>\n\t<cac:TaxTotal>\n\t\t<cbc:TaxAmount currencyID=\"USD\">7.65</cbc:TaxAmount>\n\t\t<cac:TaxSubtotal>\n\t\t\t<cbc:TaxableAmount currencyID=\"USD\">38.25</cbc:TaxableAmount>\n\t\t\t<cbc:TaxAmount currencyID=\"USD\">7.65</cbc:TaxAmount>\n\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t<cac:TaxCategory>\n\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t</cac:TaxScheme>\n\t\t\t</cac:TaxCategory>\n\t\t</cac:TaxSubtotal>\n\t</cac:TaxTotal>\n\t<cac:LegalMonetaryTotal>\n\t\t<cbc:LineExtensionAmount currencyID=\"USD\">38.25</cbc:LineExtensionAmount>\n\t\t<cbc:TaxExclusiveAmount currencyID=\"USD\">38.25</cbc:TaxExclusiveAmount>\n\t\t<cbc:TaxInclusiveAmount currencyID=\"USD\">45.90</cbc:TaxInclusiveAmount>\n\t\t<cbc:PayableAmount currencyID=\"USD\">45.90</cbc:PayableAmount>\n\t</cac:LegalMonetaryTotal>\n\t<cac:InvoiceLine>\n\t\t<cbc:ID>1</cbc:ID>\n\t\t<cbc:InvoicedQuantity unitCode=\"HUR\">1.5</cbc:InvoicedQuantity>\n\t\t<cbc:LineExtensionAmount currencyID=\"USD\">38.25</cbc:LineExtensionAmount>\n\t\t<cac:TaxTotal>\n\t\t\t<cbc:TaxAmount currencyID=\"USD\">7.65</cbc:TaxAmount>\n\t\t\t<cac:TaxSubtotal>\n\t\t\t\t<cbc:TaxableAmount currencyID=\"USD\">38.25</cbc:TaxableAmount>\n\t\t\t\t<cbc:TaxAmount currencyID=\"USD\">7.65</cbc:TaxAmount>\n\t\t\t\t<cbc:Percent>20</cbc:Percent>\n\t\t\t\t<cac:TaxCategory>\n\t\t\t\t\t<cac:TaxScheme>\n\t\t\t\t\t\t<cbc:Name>KDV GERCEK</cbc:Name>\n\t\t\t\t\t\t<cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n\t\t\t\t\t</cac:TaxScheme>\n\t\t\t\t</cac:TaxCategory>\n\t\t\t</cac:TaxSubtotal>\n\t\t</cac:TaxTotal>\n\t\t<cac:Item>\n\t\t\t<cbc:Name>İşçilik</cbc:Name>\n\t\t</cac:Item>\n\t\t<cac:Price>\n\t\t\t<cbc:PriceAmount currencyID=\"USD\">25.50</cbc:PriceAmount>\n\t\t</cac:Price>\n\t</cac:InvoiceLine>\n</Invoice>\n",
+        "fileName": "SFT2026000000005.xml",
+        "profile": "TEMELFATURA",
+        "invoiceType": "SATIS",
+        "number": "SFT2026000000005",
+        "uuid": "0193F2A6-7B1C-7C3E-9A4D-000000000006"
+      },
+      "portal": {
+        "issues": [],
+        "invoice": [
+          {
+            "key": "issueDate",
+            "label": "Düzenlenme tarihi",
+            "value": "18.12.2026"
+          },
+          {
+            "key": "currency",
+            "label": "Para birimi",
+            "value": "Abd Doları"
+          },
+          {
+            "key": "rate",
+            "label": "Döviz - TL kuru",
+            "value": "34,123456"
+          },
+          {
+            "key": "invoiceType",
+            "label": "Fatura tipi",
+            "value": "SATIŞ"
+          }
+        ],
+        "buyer": [
+          {
+            "key": "buyer.taxNumber",
+            "label": "VKN/TCKN",
+            "value": "11111111111"
+          },
+          {
+            "key": "buyer.firstName",
+            "label": "Adı",
+            "value": "Şükrü"
+          },
+          {
+            "key": "buyer.lastName",
+            "label": "Soyadı",
+            "value": "Öztürk"
+          },
+          {
+            "key": "buyer.country",
+            "label": "Ülke",
+            "value": "Türkiye"
+          },
+          {
+            "key": "buyer.address",
+            "label": "Adres",
+            "value": "Çankaya/Ankara"
+          }
+        ],
+        "lines": [
+          {
+            "position": 1,
+            "fields": [
+              {
+                "key": "description",
+                "label": "Mal/hizmet",
+                "value": "İşçilik"
+              },
+              {
+                "key": "quantity",
+                "label": "Miktar",
+                "value": "1,5"
+              },
+              {
+                "key": "unit",
+                "label": "Birim",
+                "value": "Saat"
+              },
+              {
+                "key": "unitPrice",
+                "label": "Birim fiyat",
+                "value": "25,50"
+              },
+              {
+                "key": "amount",
+                "label": "Mal/hizmet tutarı",
+                "value": "38,25"
+              },
+              {
+                "key": "vatRate",
+                "label": "KDV oranı (%)",
+                "value": "20"
+              },
+              {
+                "key": "vatAmount",
+                "label": "KDV tutarı",
+                "value": "7,65"
+              }
+            ]
+          }
+        ],
+        "totals": [
+          {
+            "key": "lineTotal",
+            "label": "Mal/hizmet toplam tutarı",
+            "value": "38,25"
+          },
+          {
+            "key": "vatTotal",
+            "label": "Hesaplanan KDV",
+            "value": "7,65"
+          },
+          {
+            "key": "grandTotal",
+            "label": "Vergiler dahil toplam tutar",
+            "value": "45,90"
+          },
+          {
+            "key": "payable",
+            "label": "Ödenecek tutar",
+            "value": "45,90"
+          }
+        ],
+        "note": null
+      }
+    }
+  }
+}

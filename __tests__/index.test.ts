@@ -15,6 +15,7 @@ const PURE_EXPORTS = [
   "COMMERCIAL_DOCUMENT_TEXTS",
   "CommercialDocumentError",
   "MAX_RUNNING_NUMBER",
+  "SALES_INVOICE_TYPES",
   "calculateCommercialDocument",
   "carriedShares",
   "commercialDocumentError",
@@ -33,6 +34,7 @@ const PURE_EXPORTS = [
   "isSeriesPrefix",
   "layoutOf",
   "limitFieldOf",
+  "lineVatBase",
   "mergeCommercialDocumentTexts",
   "parseDocumentNumber",
   "progressFieldsOf",
@@ -51,6 +53,7 @@ const SQLITE_EXPORTS = [
   "COMMERCIAL_DOCUMENT_TABLES",
   "commercialDocumentSchemaVersion",
   "createCommercialDocumentService",
+  "createSalesInvoices",
   "migrateCommercialDocumentSchema",
 ];
 

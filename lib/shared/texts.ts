@@ -81,8 +81,6 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "İptal edilmiş ya da alıcının reddettiği fatura e-belge dosyası olarak kaydedilmez.",
     NOT_SALES_INVOICE:
       "Yalnız satış faturası ve satış iade faturası e-belge dosyası olarak kaydedilir.",
-    PRICES_INCLUDE_VAT:
-      "Fiyatları KDV dahil girilmiş fatura e-belge dosyası olarak kaydedilmez.",
     INTERNET_SALE:
       "İnternet satışı bilgisi olan fatura e-belge dosyası olarak kaydedilmez.",
     CURRENCY_DIGITS:
@@ -94,8 +92,10 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "{type} tipindeki fatura e-belge dosyası olarak kaydedilmez.",
     EXEMPTION_NOT_SUPPORTED:
       "{code} kodlu istisna içeren fatura e-belge dosyası olarak kaydedilmez.",
+    SPECIAL_BASE_REQUIRED:
+      "Satırda özel matrah kodu ({code}) var ama özel matrahı yazılmamış.",
     INVOICE_TYPE_MIXED:
-      "Tevkifatlı ve istisnalı satırlar aynı faturada olmaz; bunları ayrı faturalarla kesin.",
+      "Tevkifatlı, istisnalı ve özel matrahlı satırlar aynı faturada olmaz; bunları ayrı faturalarla kesin.",
     INVOICE_TYPE_MISMATCH:
       "Faturanın tipi ({given}) satırlarına uymuyor; satırlara göre tipi {expected}.",
     RETURNED_REQUIRED:
@@ -151,6 +151,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     unitPrice: "Birim fiyat",
     discount: "İskonto tutarı",
     amount: "Mal/hizmet tutarı",
+    specialVatBase: "Özel matrah tutarı",
     vatRate: "KDV oranı (%)",
     vatAmount: "KDV tutarı",
     lineTotal: "Mal/hizmet toplam tutarı",
@@ -166,10 +167,13 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       SATIS: "SATIŞ",
       TEVKIFAT: "TEVKİFAT",
       ISTISNA: "İSTİSNA",
+      OZELMATRAH: "ÖZEL MATRAH",
       IADE: "İADE",
     },
     /** The note's lines for what the portal takes in the note (its form has no code fields). */
     exemption: "KDV istisnası: {code} {name}",
+    specialBase:
+      "KDV özel matrahı: {code} {name}. KDV matrahı {base}, KDV'ye girmeyen tutar {outside}.",
     withholding: "KDV tevkifatı: {code} {name} ({share})",
   },
   errors: {
@@ -254,6 +258,14 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "Fatura e-belge dosyası olarak kaydedilemez: {count} sorun var. İlk sorun: {first}",
     E_DOCUMENT_NOT_ALLOWED:
       "e-Belge bilgisi yalnız satış faturasına ve satış iade faturasına yazılır.",
+    NOT_SALES_INVOICE:
+      "Bu işlem yalnız satış faturasında ve satış iade faturasında yapılır.",
+    E_INVOICE_OFF: "Bu programda e-Fatura ve e-Arşiv işlemleri kapalı.",
+  },
+  /** The names of the series `createSalesInvoices` opens. */
+  series: {
+    eArchive: "Satış faturası",
+    eInvoice: "e-Fatura",
   },
   print: {
     /** The subtitle under the document's name: its number. */
@@ -313,6 +325,9 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       tevkifat: "KDV tevkifatı",
       stopaj: "Gelir vergisi stopajı",
     },
+    /** The VAT row of lines with a special base (özel matrah), before its rate. */
+    specialBase:
+      "KDV (özel matrah {base}, KDV'ye girmeyen {outside}, kod {code})",
     /** GİB's unit codes as a printed page writes them; any other code is printed as it is. */
     units: {
       C62: "adet",

@@ -139,6 +139,7 @@ type LineRow = {
   discount_amount: number;
   vat_rate: number;
   exemption_code: string | null;
+  special_vat_base: number | null;
   otv_kind: string | null;
   otv_rate: number | null;
   otv_per_unit: number | null;
@@ -255,6 +256,7 @@ const toLine = (row: LineRow): DocumentLine => ({
   discountAmount: row.discount_amount as Kurus,
   vatRate: row.vat_rate as Pct2,
   exemptionCode: row.exemption_code,
+  specialVatBase: row.special_vat_base as Kurus | null,
   otv: toOtv(row),
   withholding: toWithholding(row),
   stopajRate: row.stopaj_rate as Pct2 | null,

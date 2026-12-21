@@ -40,6 +40,15 @@ const text = (value: string): string =>
     .replace(/>/g, "&gt;")
     .replace(/\{\{/g, "\\{{");
 
+/** What `commercialDocumentTemplates` takes besides the texts. */
+type CommercialDocumentTemplateOptions = {
+  /**
+   * A piece of template the invoice layout prints right above its footer, such as the customer's
+   * account line; the host gives what it reads beside the print data (`{ ...printData, account }`).
+   */
+  readonly beforeFooter?: string;
+};
+
 /**
  * The layouts of the commercial documents for `@handijitcom/doc-template` (A4, the theme's
  * letterhead, field boxes, line table, totals block, signature boxes and footer; no look of
@@ -49,7 +58,8 @@ const text = (value: string): string =>
  * template like any other.
  */
 const commercialDocumentTemplates = (
-  texts: CommercialDocumentTexts = COMMERCIAL_DOCUMENT_TEXTS
+  texts: CommercialDocumentTexts = COMMERCIAL_DOCUMENT_TEXTS,
+  { beforeFooter }: CommercialDocumentTemplateOptions = {}
 ): Readonly<Record<CommercialDocumentLayout, TemplateDefinition>> => {
   const l = texts.print.labels;
   const typeName = (id: string): string => texts.types[id] ?? id;
@@ -124,7 +134,12 @@ ${field(l.eDocument, `${text(l.notEDocument)}{{#if facts.eDocumentNumber}}<br>${
       "invoice",
       typeName("sales_invoice"),
       "invoice",
-      `${notEDocument}\n${pricedLines}\n${totals}`
+      [
+        notEDocument,
+        pricedLines,
+        totals,
+        ...(beforeFooter === undefined ? [] : [beforeFooter]),
+      ].join("\n")
     ),
     offer: definition(
       "offer",
@@ -178,4 +193,4 @@ export {
   commercialDocumentTemplates,
   layoutOf,
 };
-export type { CommercialDocumentLayout };
+export type { CommercialDocumentLayout, CommercialDocumentTemplateOptions };

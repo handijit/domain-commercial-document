@@ -26,7 +26,7 @@ import type { DocumentLineResult } from "@handijitcom/domain-tax";
 import { isTckn, isVkn } from "@handijitcom/tr";
 import { isCurrencyCode } from "@handijitcom/tr-codes";
 
-import { carriedDiscounts } from "./carry";
+import { carriedLines } from "./carry";
 import type { Context } from "./context";
 import { getDocument, isVoid } from "./read";
 import type { DocumentRow, LineRow } from "./rows";
@@ -64,6 +64,7 @@ type NormalLine = {
   readonly discountAmount: Kurus;
   readonly vatRate: Pct2;
   readonly exemptionCode: string | null;
+  readonly specialVatBase: Kurus | null;
   readonly otv: LineInput["otv"];
   readonly withholding: LineInput["withholding"];
   readonly stopajRate: Pct2 | null;
@@ -262,6 +263,7 @@ const normalizeLine = (ctx: Context, line: LineInput): NormalLine => {
       line.exemptionCode === undefined
         ? (info?.exemptionCode ?? null)
         : line.exemptionCode,
+    specialVatBase: line.specialVatBase ?? null,
     otv: line.otv === undefined ? (info?.otv ?? null) : line.otv,
     withholding:
       line.withholding === undefined
@@ -311,6 +313,7 @@ const lineValues = (
     discount_amount: line.discountAmount,
     vat_rate: line.vatRate,
     exemption_code: line.exemptionCode,
+    special_vat_base: line.specialVatBase,
     otv_kind: otv?.kind ?? null,
     otv_rate: otv?.kind === "percent" ? otv.rate : null,
     otv_per_unit: otv?.kind === "fixed" ? otv.perUnit : null,
@@ -491,6 +494,7 @@ const lineInputOf = (row: LineRow): LineInput => {
     discountAmount: line.discountAmount,
     vatRate: line.vatRate,
     exemptionCode: line.exemptionCode,
+    specialVatBase: line.specialVatBase,
     otv: line.otv,
     withholding: line.withholding,
     stopajRate: line.stopajRate,
@@ -560,7 +564,7 @@ const draftInputOf = (
  * The draft as stored: its shape checked, the party from the `partyOf` port when it names an
  * account and no party, the account checked with the ledger, each line filled from its item
  * source, each source line checked to be a final document's in the draft's currency and on its
- * VAT basis and the amount discount a line from one carries worked out (`carriedDiscounts`).
+ * VAT basis and the amounts a line from one carries worked out (`carriedLines`).
  */
 const normalizeDraft = (
   ctx: Context,
@@ -608,15 +612,12 @@ const normalizeDraft = (
     if (source.currency !== currency || source.prices_include_vat !== basis)
       ctx.fail("SOURCE_MIXED");
   }
-  // A line from a source line takes its share of the source's amount discounts.
-  const carried = carriedDiscounts(ctx, role, lines);
+  // A line from a source line takes its share of the source's amount discounts, and a return's
+  // its share of the source's special base.
   return {
     ...input,
     party: partyValue,
-    lines: lines.map((line, index) => ({
-      ...line,
-      discountAmount: carried[index] as Kurus,
-    })),
+    lines: carriedLines(ctx, role, lines, input),
   };
 };
 

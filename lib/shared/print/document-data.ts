@@ -1,7 +1,8 @@
-import { fillText } from "@handijitcom/app-kit";
+import { fillText, formatKurus } from "@handijitcom/app-kit";
 import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2, Price4, Qty4, Rate6 } from "@handijitcom/decimal";
 import type { DocumentCompany } from "@handijitcom/document-theme";
+import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
 
 import type {
   BaseTotals,
@@ -55,6 +56,12 @@ type PrintTax = {
   readonly exemptionCode: string | null;
   readonly base: Kurus;
   readonly amount: Kurus;
+  /**
+   * Only on the row of a special VAT base (özel matrah), whose label names both: its GİB code
+   * (801–812; `exemptionCode` is null, it is no exemption) and what VAT is not taken on.
+   */
+  readonly specialBaseCode?: string;
+  readonly outsideVatBase?: Kurus;
 };
 
 /** What the templates read (`commercialDocumentTemplates`); a program's own template too. */
@@ -162,6 +169,21 @@ const commercialDocumentPrintData = (
         : (optionName.get(line.option) ?? line.option),
     excluded: line.inclusion === "excluded",
   }));
+  const specialBaseOf = (tax: TaxBreakdownRow): Partial<PrintTax> => {
+    if (tax.outsideVatBase === undefined) return {};
+    // A special base's lines always have its code.
+    const code = tax.exemptionCode as string;
+    return {
+      label: fillText(texts.print.specialBase, {
+        base: formatKurus(tax.base),
+        outside: formatKurus(tax.outsideVatBase),
+        code,
+      }),
+      exemptionCode: null,
+      specialBaseCode: code,
+      outsideVatBase: tax.outsideVatBase,
+    };
+  };
   const taxes = document.taxes.map((tax): PrintTax => ({
     label: texts.print.taxes[tax.type],
     code: tax.code,
@@ -173,6 +195,7 @@ const commercialDocumentPrintData = (
     exemptionCode: tax.exemptionCode,
     base: tax.base,
     amount: tax.amount,
+    ...specialBaseOf(tax),
   }));
   const isLira = document.currency === BASE_CURRENCY;
   const number =

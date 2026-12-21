@@ -6,6 +6,39 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-22
+
+### Added
+
+- Special VAT base (özel matrah, KDV Kanunu madde 23) on `@handijitcom/domain-tax` 1.2: a line's
+  `specialVatBase`, kept by schema step 3 (one nullable column, `special_vat_base`), carried by
+  conversions and shared by partial returns. `outsideVatBase` on the breakdown's row; `lineVatBase`.
+  The e-invoice file writes it as `OZELMATRAH` with its base and code, the portal's form names the
+  base and puts the code in the note, the printed invoice names both.
+- `eInvoiceXml` and `eArchivePortalSheet` take documents whose prices include VAT: the line's base
+  and VAT as calculated, the discounts and the unit price without VAT.
+- `createSalesInvoices(documents, options)` (`/sqlite`): a program's invoice series, issuing by its
+  customer, returns, e-invoice check, file, portal form, recorded e-document, `returnState` and
+  `liveInvoices`; `eInvoice: false` for a program that only prints. Texts `series`,
+  `errors.NOT_SALES_INVOICE`, `errors.E_INVOICE_OFF`.
+- A return may be numbered from the series of the document it gives back (`finalize`'s `seriesId`),
+  so a sales return takes the next number of `EFT` or `SFT`.
+- `finalize` takes `scenario`; `convert` takes `lines` (`{ line, quantity }`) for a part of the source.
+- `commercialDocumentTemplates(texts, { beforeFooter })`: a piece of template above the invoice's
+  footer.
+- `SALES_INVOICE_TYPES`, for `unpostedTypes: [...SALES_INVOICE_TYPES, "proforma"]`.
+
+### Changed
+
+- `@handijitcom/domain-tax` peer range is `^1.2.0`.
+- The issue `PRICES_INCLUDE_VAT`, which nothing raises any more, and its sentence are gone.
+
+### Fixed
+
+- A line with VAT and a code of another invoice type (a special base code without its base, a
+  registered export code) was written as a plain sale (`SATIS`); it is an issue of the line now
+  (`SPECIAL_BASE_REQUIRED`, `EXEMPTION_NOT_SUPPORTED`).
+
 ## [2.2.0] - 2026-12-20
 
 ### Added

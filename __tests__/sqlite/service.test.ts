@@ -38,13 +38,13 @@ const fieldsOf = (run: () => unknown): string[] => {
 };
 
 describe("the module", () => {
-  test("two schema steps, idempotent, after party", () => {
+  test("three schema steps, idempotent, after party", () => {
     const { db } = setup();
     expect(commercialDocumentSchemaVersion(db)).toBe(
       COMMERCIAL_DOCUMENT_SCHEMA_VERSION
     );
-    expect(COMMERCIAL_DOCUMENT_SCHEMA_VERSION).toBe(2);
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 2, to: 2 });
+    expect(COMMERCIAL_DOCUMENT_SCHEMA_VERSION).toBe(3);
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 3, to: 3 });
     expect(COMMERCIAL_DOCUMENT_MODULE).toMatchObject({
       name: "commercialdocument",
       after: ["party"],

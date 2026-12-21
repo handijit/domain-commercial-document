@@ -1,4 +1,4 @@
-import type { Qty4 } from "@handijitcom/decimal";
+import type { Kurus, Qty4 } from "@handijitcom/decimal";
 import {
   compareRevisions as compareLines,
   progressFieldsOf,
@@ -17,6 +17,7 @@ import type {
 import { daysBetween } from "@handijitcom/date";
 
 import type { Context } from "./context";
+import { carriedLines } from "./carry";
 import { createDraft, draftInputOf, withoutId } from "./drafts";
 import {
   getDocument,
@@ -241,13 +242,21 @@ type ConvertOptions = {
   readonly seriesId?: string | null;
   readonly dueDate?: string | null;
   readonly note?: string | null;
+  /**
+   * How much of which source lines to carry (a partial return); a line left out, or with 0, is
+   * not carried. Left out: every line with what is left of it.
+   */
+  readonly lines?: readonly {
+    readonly line: string;
+    readonly quantity: Qty4;
+  }[];
 };
 
 /**
  * A draft of the target type from final documents (`donustur`): each source line with what is
  * left of it for the target (a partial shipment carries the rest on), linked through
- * `sourceLineId`, with its share of the source line's amount discounts. The sources share their
- * account, and their currency and VAT basis are the draft's (`normalizeDraft`); the header is the
+ * `sourceLineId`, with its share of the source line's amount discounts and special base. The
+ * sources share their account, and their currency and VAT basis are the draft's (`normalizeDraft`); the header is the
  * first's, without a document discount of its own.
  */
 const convert = (
@@ -270,7 +279,11 @@ const convert = (
         });
       if (row.account_id !== first.account_id) ctx.fail("SOURCE_MIXED");
     }
-    const lines: LineInput[] = rows.flatMap((row) => {
+    const asked =
+      options.lines === undefined
+        ? null
+        : new Map(options.lines.map((each) => [each.line, each.quantity]));
+    const lines = rows.flatMap((row) => {
       const sourceRole = roleOf(ctx, row.type);
       const input = draftInputOf(row, ctx.linesOf(row.id));
       // A quote with options goes on with its accepted (else selected) option's lines.
@@ -283,8 +296,15 @@ const convert = (
           target.role,
           sourceRole
         );
-        const quantity = left ?? line.quantity;
+        const rest = left ?? line.quantity;
+        const quantity = asked === null ? rest : (asked.get(line.id) ?? 0);
+        asked?.delete(line.id);
         if (quantity <= 0) return [];
+        if (left !== null && quantity > left)
+          ctx.fail("QUANTITY_EXCEEDS_REMAINING", {
+            line: line.position,
+            remaining: String(left / 10_000).replace(".", ","),
+          });
         const copy = withoutId(input.lines[index] as LineInput);
         return [
           {
@@ -292,11 +312,15 @@ const convert = (
             option: null,
             quantity: quantity as Qty4,
             sourceLineId: line.id,
+            // `draftInputOf` writes both out; the chain's shares replace them below.
+            discountAmount: copy.discountAmount as Kurus,
+            specialVatBase: copy.specialVatBase as Kurus | null,
             serialNumbers: carriedSerials(ctx, line, quantity),
           },
         ];
       });
     });
+    if (asked !== null && asked.size > 0) ctx.fail("LINE_NOT_FOUND");
     if (lines.length === 0) ctx.fail("NOTHING_REMAINING");
     const header = draftInputOf(first, []);
     return createDraft(ctx, {
@@ -308,7 +332,7 @@ const convert = (
       // An outside identity names its own document only.
       externalRef: null,
       note: options.note ?? header.note ?? null,
-      // The sources' document discounts carry on in their lines' shares (`carriedDiscounts`).
+      // The sources' document discounts carry on in their lines' shares (`carriedLines`).
       documentDiscount: null,
       invoiceKind:
         target.invoiceKind ??
@@ -318,7 +342,17 @@ const convert = (
       options: null,
       selectedOption: null,
       templateId: null,
-      lines,
+      lines: carriedLines(
+        ctx,
+        target.role,
+        lines,
+        {
+          date: options.date,
+          currency: first.currency,
+          pricesIncludeVat: first.prices_include_vat === 1,
+        },
+        { fill: true }
+      ),
     });
   });
 

@@ -2,7 +2,6 @@ import {
   fillText,
   formatDay,
   formatKurus,
-  formatPrice,
   formatScaled,
 } from "@handijitcom/app-kit";
 import { BASE_CURRENCY } from "@handijitcom/decimal";
@@ -24,8 +23,11 @@ import type {
 } from "../../types/e-invoice";
 import type { CommercialDocument } from "../../types/model";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
+import { lineVatBase } from "../calculate";
 import { prepare } from "./e-invoice";
 import type { UblParty } from "./e-invoice";
+import { invoiceFigures } from "./figures";
+import type { LineFigures } from "./figures";
 
 // GİB's free e-Arşiv portal takes no file: the user types each invoice into its form by hand.
 // The sheet is that form filled from a final sales invoice, field by field in the portal's order,
@@ -40,8 +42,9 @@ import type { UblParty } from "./e-invoice";
 //   TCKN), Unvan for a VKN or Adı and Soyadı for a TCKN, Vergi Dairesi, Ülke, Adres;
 // - Mal Hizmet Bilgileri, a row per line: Mal/Hizmet, Miktar, Birim, Birim Fiyat, İskonto Oranı,
 //   İskonto Tutarı, Mal/Hizmet Tutarı, KDV Oranı, KDV Tutarı;
-// - Toplamlar, worked out by the portal; Not, where the guide puts the codes the form has no
-//   field for (an exemption's, a withholding's).
+// - Toplamlar, worked out by the portal (only Ödenecek Tutar may be typed, to round it: how an
+//   invoice whose prices include VAT is brought to the kuruş); Not, where the guide puts the codes
+//   the form has no field for (an exemption's, a special base's, a withholding's).
 
 /** A field of the sheet. */
 const field = (
@@ -152,19 +155,33 @@ const eArchivePortalSheet = (
     field("buyer.country", words.country, words.home),
     ...(address === "" ? [] : [field("buyer.address", words.address, address)]),
   ];
-  const lines: EArchivePortalLine[] = document.lines.map((line) => {
-    const discount = (line.lineDiscount + line.allocatedDiscount) as Kurus;
+  const figures = invoiceFigures(document, plan.digits);
+  const lines: EArchivePortalLine[] = document.lines.map((line, index) => {
+    const { price, discount } = figures.lines[index] as LineFigures;
     return {
       position: line.position,
       fields: [
         field("description", words.description, line.description),
         field("quantity", words.quantity, formatScaled(line.quantity, 4)),
         field("unit", words.unit, unitNameOf(line.unitCode)),
-        field("unitPrice", words.unitPrice, formatPrice(line.unitPrice)),
+        field(
+          "unitPrice",
+          words.unitPrice,
+          formatScaled(price.value, price.scale, { minDecimals: 2 })
+        ),
         ...(discount === 0
           ? []
           : [field("discount", words.discount, money(discount))]),
         field("amount", words.amount, money(line.baseAmount)),
+        ...(line.specialVatBase === null
+          ? []
+          : [
+              field(
+                "specialVatBase",
+                words.specialVatBase,
+                money(lineVatBase(line, document.pricesIncludeVat))
+              ),
+            ]),
         field("vatRate", words.vatRate, formatScaled(line.vatRate, 2)),
         field("vatAmount", words.vatAmount, money(line.vatAmount)),
       ],
@@ -172,14 +189,14 @@ const eArchivePortalSheet = (
   });
   const { totals } = document;
   const totalFields: EArchivePortalField[] = [
-    field("lineTotal", words.lineTotal, money(totals.lineTotal)),
-    ...(totals.discountTotal === 0
+    field("lineTotal", words.lineTotal, money(figures.lineTotal)),
+    ...(figures.discountTotal === 0
       ? []
       : [
           field(
             "discountTotal",
             words.discountTotal,
-            money(totals.discountTotal)
+            money(figures.discountTotal)
           ),
         ]),
     field("vatTotal", words.vatTotal, money(totals.vatTotal)),
@@ -199,11 +216,15 @@ const eArchivePortalSheet = (
   const codes = document.taxes.flatMap((tax) => {
     if (tax.type === "kdv" && tax.exemptionCode !== null) {
       const reason = findCode(TAX_EXEMPTION_REASONS, tax.exemptionCode);
+      const values = { code: tax.exemptionCode, name: reason?.name ?? "" };
       return [
-        fillText(words.exemption, {
-          code: tax.exemptionCode,
-          name: reason?.name ?? "",
-        }).trim(),
+        tax.outsideVatBase === undefined
+          ? fillText(words.exemption, values).trim()
+          : fillText(words.specialBase, {
+              ...values,
+              base: money(tax.base),
+              outside: money(tax.outsideVatBase),
+            }),
       ];
     }
     if (tax.type === "tevkifat" && tax.code !== null)

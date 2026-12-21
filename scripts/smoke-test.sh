@@ -73,7 +73,7 @@ const { CommercialDocumentEditor } = require("@handijitcom/domain-commercial-doc
 const value = { type: "quote", date: "2026-11-10", lines: [{ description: "Vida", quantity: 10_000, unitPrice: 1_000_000, vatRate: 2000 }] };
 if (calculateCommercialDocument(value).totals.grandTotal !== 12_000 || COMMERCIAL_DOCUMENT_TEXTS.types.quote !== "Teklif")
   throw new Error("CJS: the pure entry is broken");
-if (COMMERCIAL_DOCUMENT_SCHEMA_VERSION !== 2) throw new Error("CJS: the sqlite entry is broken");
+if (COMMERCIAL_DOCUMENT_SCHEMA_VERSION !== 3) throw new Error("CJS: the sqlite entry is broken");
 const html = renderToStaticMarkup(createElement(AppKitProvider, null,
   createElement(CommercialDocumentEditor, { value, onChange: () => undefined, type: null })));
 if (!html.includes("Vida")) throw new Error("CJS: the react entry is broken");

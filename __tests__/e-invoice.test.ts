@@ -426,11 +426,10 @@ describe("eInvoiceIssues", () => {
     ]);
   });
 
-  test("what the export does not write: VAT-inclusive prices, an internet sale, other taxes", () => {
+  test("what the export does not write: an internet sale, other taxes", () => {
     expect(
       codes({
         ...invoice,
-        pricesIncludeVat: true,
         internetSale: {
           webAddress: "https://usta.example",
           paymentMethod: "KART",
@@ -477,7 +476,6 @@ describe("eInvoiceIssues", () => {
         ],
       })
     ).toEqual([
-      "PRICES_INCLUDE_VAT@pricesIncludeVat",
       "INTERNET_SALE@internetSale",
       "TAX_NOT_SUPPORTED@lines",
       "TAX_NOT_SUPPORTED@lines",
@@ -514,7 +512,7 @@ describe("eInvoiceIssues", () => {
       })
     ).toEqual(["INVOICE_TYPE_MIXED@lines"]);
     expect(
-      codes({ ...invoice, taxes: [{ ...vat, exemptionCode: "805" }] })
+      codes({ ...invoice, taxes: [{ ...vat, exemptionCode: "701" }] })
     ).toEqual(["EXEMPTION_NOT_SUPPORTED@lines.exemptionCode"]);
     expect(codes({ ...invoice, invoiceKind: "ISTISNA" })).toEqual([
       "INVOICE_TYPE_MISMATCH@invoiceKind",
@@ -699,29 +697,38 @@ describe("eInvoiceIssues", () => {
       );
     const accepted = list("TaxExemptionReasonCodeType");
     const exemptions = list("istisnaTaxExemptionReasonCodeType");
-    const special = new Set([
-      ...list("ozelMatrahTaxExemptionReasonCodeType"),
-      ...list("ihracExemptionReasonCodeType"),
-    ]);
+    const special = list("ozelMatrahTaxExemptionReasonCodeType");
+    const registered = list("ihracExemptionReasonCodeType");
     expect(accepted.size).toBeGreaterThan(100);
     const vat = invoice.taxes[0] as CommercialDocument["taxes"][number];
     for (const reason of TAX_EXEMPTION_REASONS) {
       const document = {
         ...invoice,
         taxes: [{ ...vat, exemptionCode: reason.code }],
+        ...(reason.group === "special_base"
+          ? {
+              lines: invoice.lines.map((line) => ({
+                ...line,
+                exemptionCode: reason.code,
+                specialVatBase: line.baseAmount,
+              })),
+            }
+          : {}),
       };
       const refused = eInvoiceIssues(document, options(COMPANY)).length > 0;
       const vatGroup = reason.group === "full" || reason.group === "partial";
       const expected =
-        !accepted.has(reason.code) || special.has(reason.code)
+        !accepted.has(reason.code) || registered.has(reason.code)
           ? "refused"
-          : exemptions.has(reason.code)
-            ? vatGroup
-              ? "ISTISNA"
-              : "refused"
-            : reason.group === "other" || reason.code === "351"
-              ? "SATIS"
-              : "refused";
+          : special.has(reason.code)
+            ? "OZELMATRAH"
+            : exemptions.has(reason.code)
+              ? vatGroup
+                ? "ISTISNA"
+                : "refused"
+              : reason.group === "other" || reason.code === "351"
+                ? "SATIS"
+                : "refused";
       const actual = refused
         ? "refused"
         : eInvoiceXml(document, options(COMPANY)).invoiceType;

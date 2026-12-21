@@ -32,12 +32,14 @@ import type {
   DocumentLine,
   PartyInput,
 } from "../../types/model";
-import { calculateCommercialDocument } from "../calculate";
+import { calculateCommercialDocument, lineVatBase } from "../calculate";
 import { commercialDocumentError } from "../errors";
 import { isDocumentNumber } from "../numbers";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
 import type { CommercialDocumentTexts } from "../texts";
 import { amountOf, percentOf, priceOf, quantityOf, rateOf } from "./decimals";
+import { invoiceFigures } from "./figures";
+import type { LineFigures } from "./figures";
 import { leaf, node, optionalLeaf, xmlDocument } from "./xml-writer";
 import type { XmlNode } from "./xml-writer";
 
@@ -92,15 +94,19 @@ const DEFAULT_TIME_ZONE = "Europe/Istanbul";
  * How a VAT exemption code shapes the invoice (the e-Fatura package's code lists and
  * `TaxExemptionReasonCodeCheck`): a code of the exemption list (`istisnaTaxExemptionReasonCodeType`,
  * the partial and full VAT exemptions) makes it an ISTISNA invoice; 351 ("İstisna Olmayan
- * Diğer") and 555 stay on a sale; 308 and 339 belong to the investment incentive scenario and
- * the special base, registered export, ÖTV and accommodation codes to invoice types the export
- * does not write (null).
+ * Diğer") and 555 stay on a sale; a special base code (801–812,
+ * `ozelMatrahTaxExemptionReasonCodeType`) makes it an OZELMATRAH invoice; 308 and 339 belong to
+ * the investment incentive scenario and the registered export, ÖTV and accommodation codes to
+ * invoice types the export does not write (null).
  */
-const exemptionKindOf = (code: string): "exempt" | "plain" | null => {
+const exemptionKindOf = (
+  code: string
+): "exempt" | "plain" | "special" | null => {
   if (code === "351") return "plain";
   if (code === "308" || code === "339") return null;
   const group = findCode(TAX_EXEMPTION_REASONS, code)?.group;
   if (group === "partial" || group === "full") return "exempt";
+  if (group === "special_base") return "special";
   return group === "other" ? "plain" : null;
 };
 
@@ -192,7 +198,10 @@ const profileOf = (
     : "TEMELFATURA";
 };
 
-/** The invoice type the lines make, with what keeps the export from writing it. */
+/**
+ * The invoice type the lines make, with what keeps the export from writing it. GİB takes neither
+ * withheld VAT nor an exemption on an OZELMATRAH invoice; lines with ordinary VAT may share it.
+ */
 const invoiceTypeOf = (
   document: CommercialDocument,
   add: Collector
@@ -208,6 +217,30 @@ const invoiceTypeOf = (
       });
     else if (kind === "exempt") exempt = true;
   }
+  let special = false;
+  for (const line of document.lines) {
+    if (line.specialVatBase !== null) {
+      special = true;
+      continue;
+    }
+    if (line.exemptionCode === null) continue;
+    // A line with VAT leaves its code out of the breakdown: its code is read here.
+    const kind = exemptionKindOf(line.exemptionCode);
+    if (kind === "special")
+      add(
+        "SPECIAL_BASE_REQUIRED",
+        "lines.specialVatBase",
+        { code: line.exemptionCode },
+        line.position
+      );
+    else if (kind === null && line.vatRate > 0)
+      add(
+        "EXEMPTION_NOT_SUPPORTED",
+        "lines.exemptionCode",
+        { code: line.exemptionCode },
+        line.position
+      );
+  }
   let type: EInvoiceType;
   if (document.role === "return") {
     type = "IADE";
@@ -217,6 +250,9 @@ const invoiceTypeOf = (
       });
   } else if (withheld) {
     type = "TEVKIFAT";
+    if (exempt || special) add("INVOICE_TYPE_MIXED", "lines");
+  } else if (special) {
+    type = "OZELMATRAH";
     if (exempt) add("INVOICE_TYPE_MIXED", "lines");
   } else type = exempt ? "ISTISNA" : "SATIS";
   if (document.invoiceKind !== null && document.invoiceKind !== type)
@@ -380,7 +416,6 @@ const prepare = (
     add(gate, "status");
     return { issues, plan: null };
   }
-  if (document.pricesIncludeVat) add("PRICES_INCLUDE_VAT", "pricesIncludeVat");
   if (document.internetSale !== null) add("INTERNET_SALE", "internetSale");
   const digits = digitsOf(document.currency);
   if (digits === null || digits > 2)
@@ -494,7 +529,8 @@ const partyNode = (party: UblParty): XmlNode =>
  * passes GİB's schema and schematron (the e-Fatura package's; an e-Arşiv invoice its `earchive`
  * check). The scenario follows the buyer: a registered e-Fatura user gets an e-Fatura
  * (`TEMELFATURA`, or `TICARIFATURA` when the document's scenario says so), anyone else an e-Arşiv
- * invoice. The ETTN is the document's id; the same document gives the same bytes. A document with
+ * invoice. Prices that include VAT are written without it (`invoiceFigures`): the line's base and
+ * VAT and every total stay the document's. The ETTN is the document's id; the same document gives the same bytes. A document with
  * issues (`eInvoiceIssues`) is refused: a `CommercialDocumentError` `INVALID`, reason
  * `E_INVOICE_INVALID`, `details.issues` listing them.
  */
@@ -584,9 +620,10 @@ const eInvoiceXml = (
     documentDiscount: document.documentDiscountInput,
     lines: document.lines,
   }).result.lines;
+  const figures = invoiceFigures(document, plan.digits);
   const lineNode = (line: DocumentLine, index: number): XmlNode => {
     const result = calculated[index] as (typeof calculated)[number];
-    const discount = line.lineDiscount + line.allocatedDiscount;
+    const { price, gross, discount } = figures.lines[index] as LineFigures;
     return node("cac:InvoiceLine", [
       leaf("cbc:ID", String(line.position)),
       optionalLeaf("cbc:Note", line.note),
@@ -599,12 +636,12 @@ const eInvoiceXml = (
         : node("cac:AllowanceCharge", [
             leaf("cbc:ChargeIndicator", "false"),
             money("cbc:Amount", discount),
-            money("cbc:BaseAmount", line.grossAmount),
+            money("cbc:BaseAmount", gross),
           ]),
       node("cac:TaxTotal", [
         money("cbc:TaxAmount", line.vatAmount),
         vatSubtotal(
-          line.baseAmount,
+          lineVatBase(line, document.pricesIncludeVat),
           line.vatAmount,
           line.vatRate,
           line.exemptionCode
@@ -631,7 +668,7 @@ const eInvoiceXml = (
             ]),
       ]),
       node("cac:Price", [
-        leaf("cbc:PriceAmount", priceOf(line.unitPrice), {
+        leaf("cbc:PriceAmount", priceOf(price.value, price.scale), {
           currencyID: currency,
         }),
       ]),
@@ -718,12 +755,12 @@ const eInvoiceXml = (
             ),
           ]),
       node("cac:LegalMonetaryTotal", [
-        money("cbc:LineExtensionAmount", totals.lineTotal),
+        money("cbc:LineExtensionAmount", figures.lineTotal),
         money("cbc:TaxExclusiveAmount", totals.subtotal),
         money("cbc:TaxInclusiveAmount", totals.grandTotal),
-        totals.discountTotal === 0
+        figures.discountTotal === 0
           ? null
-          : money("cbc:AllowanceTotalAmount", totals.discountTotal),
+          : money("cbc:AllowanceTotalAmount", figures.discountTotal),
         money("cbc:PayableAmount", totals.payable),
       ]),
       ...document.lines.map(lineNode),

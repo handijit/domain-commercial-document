@@ -12,9 +12,10 @@ type EInvoiceProfile = "TEMELFATURA" | "TICARIFATURA" | "EARSIVFATURA";
 
 /**
  * GİB's invoice types (`InvoiceTypeCode`) the export writes: a sale, a sale with VAT withholding
- * (tevkifat), a sale with a VAT exemption (istisna) and a return (iade).
+ * (tevkifat), a sale with a VAT exemption (istisna), a sale with a special VAT base (özel matrah)
+ * and a return (iade).
  */
-type EInvoiceType = "SATIS" | "TEVKIFAT" | "ISTISNA" | "IADE";
+type EInvoiceType = "SATIS" | "TEVKIFAT" | "ISTISNA" | "OZELMATRAH" | "IADE";
 
 /**
  * The company issuing the invoice (`data_company`): the supplier of the UBL invoice and the
@@ -90,12 +91,12 @@ type EInvoiceIssueCode =
   | "NOT_FINAL"
   | "CANCELLED"
   | "NOT_SALES_INVOICE"
-  | "PRICES_INCLUDE_VAT"
   | "INTERNET_SALE"
   | "CURRENCY_DIGITS"
   | "RATE_REQUIRED"
   | "TAX_NOT_SUPPORTED"
   | "EXEMPTION_NOT_SUPPORTED"
+  | "SPECIAL_BASE_REQUIRED"
   | "INVOICE_TYPE_NOT_SUPPORTED"
   | "INVOICE_TYPE_MIXED"
   | "INVOICE_TYPE_MISMATCH"

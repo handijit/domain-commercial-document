@@ -68,6 +68,7 @@ import {
   setClosed,
   setOutcome,
 } from "./finalize";
+import type { FinalizeOptions } from "./finalize";
 import { getDocument, listDocuments } from "./read";
 import { createSeriesApi } from "./series";
 import type { SeriesApi } from "./series";
@@ -105,12 +106,14 @@ type CommercialDocumentService = {
   /**
    * Makes a draft final in one transaction (`kesinlestir`): numbered from `seriesId` (or the
    * type's default series), or with the owner's `number` for a type its owner numbers (a
-   * receipt: domain-treasury's makbuz number, catalog Ç26).
+   * receipt: domain-treasury's makbuz number, catalog Ç26). A return may be numbered from the
+   * series of the document it gives back (`EFT`, `SFT`). `scenario` is the e-document scenario
+   * it is issued with, over the draft's.
    */
   readonly finalize: (
     id: string,
     version: number,
-    options?: { seriesId?: string | null; number?: string }
+    options?: FinalizeOptions
   ) => CommercialDocument;
   /** Cancels a final document by reversal (`iptal_et`). */
   readonly cancel: (

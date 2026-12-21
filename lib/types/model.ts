@@ -263,6 +263,14 @@ type LineInput = {
   readonly discountAmount?: Kurus;
   readonly vatRate?: Pct2;
   readonly exemptionCode?: string | null;
+  /**
+   * The line's special VAT base (özel matrah, KDV Kanunu madde 23), without VAT and after the
+   * line's own discounts: what is left of the price after the bullion's value or the purchase
+   * price. VAT is taken on it, and `exemptionCode` is GİB's special base code (801–812). A return
+   * line with a `sourceLineId` takes the chain's: its share of the source line's base, whatever
+   * is given here. Null or left out: the line has none.
+   */
+  readonly specialVatBase?: Kurus | null;
   readonly otv?: OtvInput | null;
   readonly withholding?: WithholdingInput | null;
   readonly stopajRate?: Pct2 | null;
@@ -363,6 +371,8 @@ type DocumentLine = {
   readonly discountAmount: Kurus;
   readonly vatRate: Pct2;
   readonly exemptionCode: string | null;
+  /** The special VAT base as entered (özel matrah), or null when VAT is on the whole amount. */
+  readonly specialVatBase: Kurus | null;
   readonly otv: OtvInput | null;
   readonly withholding: WithholdingInput | null;
   readonly stopajRate: Pct2 | null;

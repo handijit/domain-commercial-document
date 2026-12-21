@@ -231,6 +231,17 @@ const BUILT_IN_DOCUMENT_TYPES: readonly DocumentTypeDefinition[] =
     }),
   ]);
 
+/**
+ * The types of what is sold and given back: a sales invoice and its return, which is an invoice
+ * of type IADE. A program whose debt comes from its own records keeps both off the ledger
+ * (`unpostedTypes: [...SALES_INVOICE_TYPES, "proforma"]`): with the invoice alone kept off, its
+ * return would credit an amount the invoice never debited.
+ */
+const SALES_INVOICE_TYPES = Object.freeze([
+  "sales_invoice",
+  "sales_return",
+] as const);
+
 /** The types of a program: the built-in ones and a sector package's, by id. */
 type DocumentTypeRegistry = {
   readonly get: (id: string) => DocumentTypeDefinition | null;
@@ -268,5 +279,10 @@ const createTypeRegistry = (
   };
 };
 
-export { BUILT_IN_DOCUMENT_TYPES, createTypeRegistry, defineDocumentType };
+export {
+  BUILT_IN_DOCUMENT_TYPES,
+  createTypeRegistry,
+  defineDocumentType,
+  SALES_INVOICE_TYPES,
+};
 export type { DocumentTypeRegistry };

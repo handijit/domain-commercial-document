@@ -336,10 +336,20 @@ ALTER TABLE commercialdocument_document ADD COLUMN edocument_uuid TEXT
   CHECK (edocument_uuid IS NULL OR length(edocument_uuid) = 36);
 `;
 
+/**
+ * Step 3: a line's special VAT base (özel matrah), without VAT; NULL for a line whose VAT is on
+ * its whole amount.
+ */
+const SPECIAL_BASE_STEP = `
+ALTER TABLE commercialdocument_line ADD COLUMN special_vat_base INTEGER
+  CHECK (special_vat_base IS NULL OR special_vat_base >= 0);
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
   E_DOCUMENT_STEP,
+  SPECIAL_BASE_STEP,
 ]);
 
 /** The version this package's service expects. */

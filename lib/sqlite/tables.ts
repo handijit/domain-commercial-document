@@ -216,6 +216,12 @@ const line = {
     discount_amount: kurus("iskonto_tutari"),
     vat_rate: { type: "integer", scale: "pct2", specName: "kdv_orani" },
     exemption_code: { type: "text", nullable: true, specName: "istisna_kodu" },
+    special_vat_base: {
+      type: "integer",
+      nullable: true,
+      scale: "kurus",
+      specName: "ozel_matrah",
+    },
     otv_kind: { type: "text", nullable: true },
     otv_rate: { type: "integer", nullable: true, scale: "pct2" },
     otv_per_unit: { type: "integer", nullable: true, scale: "price4" },

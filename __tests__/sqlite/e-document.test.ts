@@ -1,12 +1,17 @@
 import { DatabaseSync } from "node:sqlite";
 
-import { migrateDataTables, migrateModule } from "@handijitcom/data/sqlite";
+import {
+  createDataContext,
+  migrateDataTables,
+  migrateModule,
+} from "@handijitcom/data/sqlite";
 import { migratePartySchema } from "@handijitcom/domain-party/sqlite";
 import { describe, expect, test } from "vitest";
 
 import {
   COMMERCIAL_DOCUMENT_SCHEMA_STEPS,
   commercialDocumentSchemaVersion,
+  createCommercialDocumentService,
   migrateCommercialDocumentSchema,
 } from "../../lib/sqlite";
 import { product, refusal, setup } from "../support/world";
@@ -145,9 +150,56 @@ describe("schema step 2", () => {
         }[]
       ).map((column) => column.name);
     expect(columns()).not.toContain("edocument_number");
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 1, to: 2 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 1, to: 3 });
     expect(columns()).toEqual(
       expect.arrayContaining(["edocument_number", "edocument_uuid"])
     );
+  });
+});
+
+describe("schema step 3", () => {
+  test("a published file keeps its rows; its lines have no special base", () => {
+    const world = setup();
+    const invoice = finalInvoice(world);
+    const db = new DatabaseSync(":memory:");
+    migrateDataTables(db);
+    migratePartySchema(db);
+    migrateModule(db, {
+      name: "commercialdocument",
+      steps: COMMERCIAL_DOCUMENT_SCHEMA_STEPS.slice(0, 2),
+    });
+    // The ledger stays behind: a movement the invoice names is not in the copy.
+    db.exec("PRAGMA foreign_keys = OFF");
+    // The rows of a real file, without the column the step adds.
+    for (const table of [
+      "party_contact",
+      "party_account",
+      "commercialdocument_series",
+      "commercialdocument_document",
+      "commercialdocument_line",
+      "commercialdocument_tax",
+    ]) {
+      const columns = (
+        db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]
+      ).map((column) => column.name);
+      const rows = world.db
+        .prepare(`SELECT ${columns.join(", ")} FROM ${table}`)
+        .all() as Record<string, string | number | null>[];
+      const insert = db.prepare(
+        `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`
+      );
+      for (const row of rows)
+        insert.run(...columns.map((column) => row[column] ?? null));
+    }
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 2, to: 3 });
+    const read = createCommercialDocumentService(createDataContext(db)).get(
+      invoice.id
+    );
+    expect(read?.lines[0]?.specialVatBase).toBeNull();
+    // The account and its ledger are not in this copy's service: the rest is the same.
+    expect({ ...read, openAmount: null }).toEqual({
+      ...invoice,
+      openAmount: null,
+    });
   });
 });

@@ -4,6 +4,7 @@ import type { Kurus, Qty4 } from "@handijitcom/decimal";
 import {
   calculateCommercialDocument,
   effectiveOption,
+  lineVatBase,
   resolveState,
 } from "@handijitcom/domain-commercial-document";
 import type {
@@ -17,8 +18,10 @@ import type {
   LineProgress,
   QuoteDecision,
   QuoteOption,
+  QuoteOptionInput,
   StoredStatus,
 } from "@handijitcom/domain-commercial-document";
+import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
 
 import type { Context } from "./context";
 import type { DocumentRow, LineRow, TaxRow } from "./rows";
@@ -112,6 +115,47 @@ const isRejected = (ctx: Context, documentId: string): boolean => {
 const isVoid = (ctx: Context, documentId: string): boolean =>
   isCancelled(ctx, documentId) || isRejected(ctx, documentId);
 
+/**
+ * A final document's stored breakdown with what its special bases leave outside VAT
+ * (`outsideVatBase`), from its lines: the rows are stored without it. The lines of a special
+ * base have a row of their own, the last of its rate and code.
+ */
+const withOutsideBase = (
+  row: DocumentRow,
+  taxes: readonly TaxBreakdownRow[],
+  lines: readonly DocumentLine[],
+  options: readonly QuoteOptionInput[]
+): TaxBreakdownRow[] => {
+  const priced = effectiveOption(options, row.selected_option);
+  const outside = new Map<number, number>();
+  for (const line of lines) {
+    if (
+      line.specialVatBase === null ||
+      line.inclusion === "excluded" ||
+      (line.option !== null && line.option !== priced)
+    )
+      continue;
+    const at = taxes.findLastIndex(
+      (tax) =>
+        tax.type === "kdv" &&
+        tax.rate === line.vatRate &&
+        tax.exemptionCode === line.exemptionCode
+    );
+    outside.set(
+      at,
+      (outside.get(at) ?? 0) +
+        line.baseAmount -
+        lineVatBase(line, row.prices_include_vat === 1)
+    );
+  }
+  return taxes.map((tax, index) => {
+    const amount = outside.get(index);
+    return amount === undefined
+      ? tax
+      : { ...tax, outsideVatBase: amount as Kurus };
+  });
+};
+
 /** The document as the API gives it, its state worked out from its ledgers and its chain. */
 const readDocument = (
   ctx: Context,
@@ -198,6 +242,7 @@ const readDocument = (
         .map(toTax)
     : [];
   const optionInputs = toOptions(row);
+  if (final) taxes = withOutsideBase(row, taxes, lines, optionInputs);
   // A quote's chosen option: the accepted one, else the selected; null when none is chosen, as
   // `setOutcome` and `convert` see it (they refuse OPTION_REQUIRED then).
   const accepted =

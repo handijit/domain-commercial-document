@@ -24,7 +24,7 @@ import type {
 import { isDay } from "@handijitcom/domain-tax";
 import type { DocumentLineResult } from "@handijitcom/domain-tax";
 
-import { carriedDiscounts } from "./carry";
+import { carriedLines } from "./carry";
 import { checkOpenSource, finalRow, refreshProgress, roleOf } from "./chain";
 import type { Context } from "./context";
 import { calculationOf, draftInputOf } from "./drafts";
@@ -37,7 +37,7 @@ import {
   undeliveredOf,
 } from "./read";
 import type { DocumentRow, LineRow, SeriesRow } from "./rows";
-import { ref, toOptions } from "./rows";
+import { ref, toLine, toOptions } from "./rows";
 import { findSeries, highestGiven } from "./series";
 
 /**
@@ -232,6 +232,20 @@ const ownerNumber = (
   return number;
 };
 
+/**
+ * Whether a series numbers a document of this type: its own type's, and for a return the series
+ * of the document it gives back (a sales return is an invoice of type IADE, numbered in the
+ * sales invoices' series).
+ */
+const numbersType = (
+  ctx: Context,
+  series: SeriesRow,
+  type: DocumentTypeDefinition
+): boolean =>
+  series.document_type === type.id ||
+  (type.role === "return" &&
+    ctx.types.get(series.document_type)?.convertsTo.includes(type.id) === true);
+
 /** The series a document is numbered from, checked for its type and this node. */
 const seriesFor = (
   ctx: Context,
@@ -250,7 +264,7 @@ const seriesFor = (
       : findSeries(ctx, id);
   if (series.is_active !== 1)
     ctx.fail("SERIES_INACTIVE", { prefix: series.prefix });
-  if (series.document_type !== row.type)
+  if (!numbersType(ctx, series, ctx.type(row.type)))
     ctx.fail("SERIES_TYPE_MISMATCH", { prefix: series.prefix });
   if (series.node_id !== ctx.data.nodeId)
     ctx.fail("SERIES_OTHER_NODE", { prefix: series.prefix });
@@ -306,6 +320,16 @@ const postToLedger = (
   return movement.id;
 };
 
+/** Options of `finalize`. */
+type FinalizeOptions = {
+  /** The series to number it from; default the draft's, else the type's default series. */
+  readonly seriesId?: string | null;
+  /** The owner's number, for a type its owner numbers. */
+  readonly number?: string;
+  /** The e-document scenario it is issued with, over the draft's. */
+  readonly scenario?: string;
+};
+
 /**
  * Makes a draft final in one transaction (`kesinlestir`, engine specification §4.4): it is
  * checked again, numbered, posted to its cari account, its lines and breakdown frozen, its
@@ -316,7 +340,7 @@ const finalize = (
   ctx: Context,
   id: string,
   version: number,
-  options: { seriesId?: string | null; number?: string } = {}
+  options: FinalizeOptions = {}
 ): CommercialDocument =>
   ctx.data.transaction(() => {
     const row = ctx.documentRow(id);
@@ -332,24 +356,10 @@ const finalize = (
     const type = ctx.type(row.type);
     const lines = ctx.linesOf(id);
     const stored = draftInputOf(row, lines);
-    // The amount discounts carried from source lines, again: a part finalized since the draft
-    // was saved has taken its share.
-    const carried = carriedDiscounts(
-      ctx,
-      type.role,
-      lines.map((line) => ({
-        sourceLineId: line.source_line_id,
-        quantity: line.quantity,
-        discountAmount: line.discount_amount,
-      }))
-    );
-    const input = {
-      ...stored,
-      lines: stored.lines.map((line, index) => ({
-        ...line,
-        discountAmount: carried[index] as Kurus,
-      })),
-    };
+    // The amounts carried from source lines, again: a part finalized since the draft was saved
+    // has taken its share.
+    const carried = carriedLines(ctx, type.role, lines.map(toLine), stored);
+    const input = { ...stored, lines: carried };
     if (
       row.status === "draft" &&
       ctx.requiresApproval(readDocument(ctx, row, { withLines: true }))
@@ -405,7 +415,8 @@ const finalize = (
     lines.forEach((line, index) => {
       const result = calculation.result.lines[index] as DocumentLineResult;
       ctx.stores.line.update(line.id, line.version, {
-        discount_amount: carried[index],
+        discount_amount: carried[index]?.discountAmount,
+        special_vat_base: carried[index]?.specialVatBase,
         gross_amount: result.gross,
         line_discount: result.lineDiscount,
         allocated_discount: result.allocatedDiscount,
@@ -424,6 +435,7 @@ const finalize = (
       status: "final",
       series_id: seriesId,
       number,
+      scenario: options.scenario ?? row.scenario,
       line_total: totals.lineTotal,
       discount_total: totals.discountTotal,
       document_discount: totals.documentDiscount,
@@ -726,6 +738,7 @@ const addReference = (
   });
 };
 
+export type { FinalizeOptions };
 export {
   addReference,
   cancel,

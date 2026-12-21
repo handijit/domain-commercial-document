@@ -1,4 +1,4 @@
-import { BASE_CURRENCY, BASE_RATE } from "@handijitcom/decimal";
+import { BASE_CURRENCY, BASE_RATE, mulDiv } from "@handijitcom/decimal";
 import type { Kurus, Rate6 } from "@handijitcom/decimal";
 import { calculateDocument, isDay } from "@handijitcom/domain-tax";
 import type {
@@ -15,6 +15,7 @@ import type {
   DocumentIssue,
   DocumentIssueCode,
   DocumentDiscount,
+  DocumentLine,
   DocumentTotals,
   DocumentTypeDefinition,
   LineInput,
@@ -65,6 +66,7 @@ const toTaxLine = (line: LineInput): DocumentLineInput => ({
   discountAmount: line.discountAmount ?? (0 as Kurus),
   vatRate: line.vatRate ?? (0 as DocumentLineInput["vatRate"]),
   exemptionCode: line.exemptionCode ?? null,
+  specialVatBase: line.specialVatBase ?? null,
   otv: line.otv ?? null,
   withholding: line.withholding ?? null,
   stopajRate: line.stopajRate ?? null,
@@ -258,6 +260,32 @@ const storedRate = (
   rate: Rate6 | null | undefined
 ): Rate6 | null => (currency === BASE_CURRENCY ? BASE_RATE : (rate ?? null));
 
+/** What `lineVatBase` reads of a line. */
+type VatBaseLine = Pick<
+  DocumentLine,
+  | "specialVatBase"
+  | "allocatedDiscount"
+  | "baseAmount"
+  | "vatAmount"
+  | "vatRate"
+>;
+
+/**
+ * The amount a saved line's VAT is taken on, without VAT: its base, or for a line with a special
+ * base (özel matrah) that base less the line's share of the document discount, which comes off
+ * it whole. `baseAmount` less this is what VAT is not taken on (the bullion's value, the
+ * purchase price).
+ */
+const lineVatBase = (line: VatBaseLine, pricesIncludeVat: boolean): Kurus => {
+  const special = line.specialVatBase;
+  if (special === null) return line.baseAmount;
+  // Prices with VAT: the discount comes off the base with its VAT, whose VAT is the line's.
+  const vat = pricesIncludeVat
+    ? mulDiv(special, line.vatRate, 10_000) - line.vatAmount
+    : 0;
+  return (special + vat - line.allocatedDiscount) as Kurus;
+};
+
 /** What `validateDocument` reads beyond the calculation. */
 type ValidationInput = CalculationInput & {
   readonly dueDate?: string | null;
@@ -362,6 +390,7 @@ const validateDocument = (
     if (
       !taxDocument &&
       (issue.code.startsWith("EXEMPTION_") ||
+        issue.code === "SPECIAL_BASE_CODE_REQUIRED" ||
         issue.code.startsWith("WITHHOLDING_"))
     )
       continue;
@@ -373,6 +402,7 @@ const validateDocument = (
 export {
   calculateCommercialDocument,
   effectiveOption,
+  lineVatBase,
   storedRate,
   validateDocument,
 };
@@ -381,4 +411,5 @@ export type {
   CalculationInput,
   OptionCalculation,
   ValidationInput,
+  VatBaseLine,
 };
