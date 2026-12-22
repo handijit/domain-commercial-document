@@ -162,11 +162,12 @@ const CommercialDocumentEditor = ({
     format: (value: number | null) => string,
     parse: (text: string) => number | null,
     write: (line: LineInput, value: number | null) => Partial<LineInput>,
-    empty: number | null
+    empty: number | null,
+    width = "minmax(90px, 1fr)"
   ): GridColumn<EditorRow> => ({
     key,
     label,
-    width: "minmax(90px, 1fr)",
+    width,
     align: "end",
     render: (row) => format(read(row.line)),
     edit: {
@@ -217,7 +218,9 @@ const CommercialDocumentEditor = ({
       (price) => formatPrice(price as Price4),
       parsePrice,
       (_line, price) => ({ unitPrice: price as Price4 }),
-      0
+      0,
+      // Ten digits fit on one line, here and in the amount beside its currency.
+      "minmax(126px, 1fr)"
     ),
     number(
       "discount",
@@ -246,13 +249,16 @@ const CommercialDocumentEditor = ({
     {
       key: "amount",
       label: t.amount,
-      width: "minmax(110px, 1fr)",
+      width: "minmax(150px, 1fr)",
       align: "end",
-      render: (row) =>
-        formatMoney(
-          editor.calculation.result.lines[row.index]?.total as Kurus,
-          currency
-        ),
+      render: (row) => (
+        <span className="hd-commercialdocument-amount">
+          {formatMoney(
+            editor.calculation.result.lines[row.index]?.total as Kurus,
+            currency
+          )}
+        </span>
+      ),
     },
   ];
   const keyOf = (index: number): string =>

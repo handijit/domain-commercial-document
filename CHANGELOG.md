@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.17.3] - 2026-12-23
+
+### Fixed
+
+- `CommercialDocumentEditor`: a line's amount stays on one line ("362.112,00 TL" broke in two at
+  1280x800); the amount and the unit price have room for ten digits.
+
 ## [2.17.2] - 2026-12-23
 
 ### Fixed

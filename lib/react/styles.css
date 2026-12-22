@@ -9,6 +9,10 @@
   min-width: 0;
 }
 
+.hd-commercialdocument-amount {
+  white-space: nowrap;
+}
+
 .hd-commercialdocument-issues {
   display: flex;
   flex-direction: column;
