@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.17.2] - 2026-12-23
+
+### Fixed
+
+- The refusals about whose document it is say "cari", never "hesap" or "cari hesap": the latter is a word
+  the design standard keeps out of the screens.
+
 ## [2.17.1] - 2026-12-23
 
 ### Fixed

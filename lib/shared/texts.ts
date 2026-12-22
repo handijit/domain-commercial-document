@@ -64,7 +64,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     DATE_INVALID: "Belge tarihini GG.AA.YYYY biçiminde girin.",
     DUE_BEFORE_DATE: "Vade tarihi belge tarihinden önce olamaz.",
     VALID_UNTIL_BEFORE_DATE: "Geçerlilik tarihi belge tarihinden önce olamaz.",
-    ACCOUNT_REQUIRED: "Bu belge türü için cari hesap seçin.",
+    ACCOUNT_REQUIRED: "Cariyi seçin.",
     PARTY_REQUIRED: "Belgenin kime düzenlendiğini (unvan) girin.",
     LINES_REQUIRED: "Belgeye en az bir satır girin.",
     LINE_DESCRIPTION_REQUIRED: "Satıra bir açıklama girin.",
@@ -211,10 +211,10 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "Bu belge türünün numarasını seri verir; kesinleştirirken numara yazılamaz.",
     SERIES_FULL:
       "{prefix} serisinde {year} yılı için numara kalmadı (999.999.999).",
-    LEDGER_MISSING: "Cari hesaba işleyen belge için cari modülü bağlı değil.",
-    ACCOUNT_NOT_FOUND: "Cari hesap bulunamadı.",
+    LEDGER_MISSING: "Bu belge cariye işler; cari modülü bağlı değil.",
+    ACCOUNT_NOT_FOUND: "Cari bulunamadı; silinmiş olabilir.",
     CURRENCY_MISMATCH:
-      "Belgenin para birimi ({currency}) cari hesabınkiyle ({accountCurrency}) aynı olmalı ya da hesap TL olmalı.",
+      "Belgenin para birimi ({currency}) carinin para birimiyle ({accountCurrency}) aynı olmalı ya da cari TL olmalı.",
     ITEM_NOT_FOUND: "Kalem bulunamadı: {item}.",
     CONVERSION_NOT_ALLOWED:
       "{source} belgesi {target} belgesine dönüştürülemez.",
@@ -225,7 +225,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     QUOTE_NOT_CURRENT:
       "{document} teklifi artık geçerli değil ({outcome}); ondan belge düzenlenemez.",
     SOURCE_MIXED:
-      "Aktarılan belgelerin cari hesabı aynı olmalı; para birimi ve fiyatların KDV dahil ya da hariç oluşu da aktarıldıkları belgedeki gibi olmalı.",
+      "Aktarılan belgelerin carisi aynı olmalı; para birimi ve fiyatların KDV dahil ya da hariç oluşu da aktarıldıkları belgedeki gibi olmalı.",
     NOTHING_REMAINING: "Kaynak belgelerde aktarılacak miktar kalmadı.",
     QUANTITY_EXCEEDS_REMAINING:
       "{line}. satırın miktarı kaynak satırda kalan miktarı aşıyor (kalan {remaining}).",
