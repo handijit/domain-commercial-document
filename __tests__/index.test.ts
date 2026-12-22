@@ -26,6 +26,7 @@ const PURE_EXPORTS = [
   "compareRevisions",
   "createTypeRegistry",
   "defineDocumentType",
+  "dispatchNumberOf",
   "documentFields",
   "eArchivePortalSheet",
   "eInvoiceIssues",
@@ -69,6 +70,7 @@ const SQLITE_EXPORTS = [
 const REACT_EXPORTS = [
   "CommercialDocumentEditor",
   "CommercialDocumentTextsProvider",
+  "DispatchNumberDialog",
   "EDITOR_COLUMNS",
   "IssueList",
   "SalesInvoicePage",

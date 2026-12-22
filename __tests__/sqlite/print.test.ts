@@ -155,8 +155,25 @@ describe("printed through @handijitcom/doc-template", () => {
     const dispatchData = commercialDocumentPrintData(dispatch, { company });
     expect(dispatchData.partyAddress).toBe("Cumhuriyet Cad. 5, Konak, İzmir");
     expect(render(dispatch).html).toContain("35 B 1000");
-    // Only an invoice's layout carries the e-document notice.
+    // It is neither an invoice nor the irsaliye the goods travel with, and says the latter.
     expect(render(dispatch).html).not.toContain("e-Arşiv fatura değildir");
+    expect(dispatchData.document.title).toBe("Sevk fişi");
+    const { html } = render(dispatch);
+    expect(html).toContain(
+      "Bu belge e-İrsaliye ya da matbu sevk irsaliyesi değildir; onların yerine geçmez."
+    );
+    expect(html).not.toContain("irsaliye no");
+    const sent = service.finalize(dispatch.id, dispatch.version);
+    const onForm = render(service.recordDispatchNumber(sent.id, "A-004512"));
+    expect(onForm.missing).toEqual([]);
+    expect(onForm.html).toContain("Matbu irsaliye no");
+    expect(onForm.html).toContain("A-004512");
+    const electronic = render(
+      service.recordDispatchNumber(sent.id, "IRS2026000000001")
+    ).html;
+    expect(electronic).toContain("e-İrsaliye no");
+    expect(electronic).toContain("IRS2026000000001");
+    expect(electronic).not.toContain("Matbu irsaliye no");
     const receipt = service.createDraft({
       type: "receipt",
       date: "2026-11-10",

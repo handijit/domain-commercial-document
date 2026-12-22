@@ -78,5 +78,29 @@ const recordFormNumber = (
     return getDocument(ctx, id) as CommercialDocument;
   });
 
-export { recordEDocument, recordFormNumber };
+/**
+ * Records the number of the sevk irsaliyesi a final dispatch's goods left with, as the user reads it:
+ * an e-İrsaliye's (GİB's 16 characters) is kept as the e-document's, any other as the printed
+ * form's, so a dispatch has one of the two; null or a blank one clears it.
+ */
+const recordDispatchNumber = (
+  ctx: Context,
+  id: string,
+  number: string | null
+): CommercialDocument =>
+  ctx.data.transaction(() => {
+    const type = ctx.type(finalRow(ctx, id).type);
+    if (type.role !== "dispatch" || type.stock !== "out")
+      ctx.fail("DISPATCH_NUMBER_NOT_ALLOWED");
+    const typed = cleaned(number);
+    const isEDocument = typed !== null && isDocumentNumber(typed);
+    ctx.stores.document.link(
+      id,
+      "edocument_number",
+      isEDocument ? typed : null
+    );
+    return recordFormNumber(ctx, id, isEDocument ? null : number);
+  });
+
+export { recordDispatchNumber, recordEDocument, recordFormNumber };
 export type { EDocumentInput };

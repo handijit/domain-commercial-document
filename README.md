@@ -24,8 +24,8 @@ Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/docum
 the invoice's says it is not the e-document.
 
 - No runtime dependency of its own: every import is a `@handijitcom` peer.
-- Three entries: pure (`.`, 36.4 kB gzip), SQLite (`/sqlite`, 47.6 kB) and React (`/react`,
-  10.1 kB); ESM and CommonJS with types for both.
+- Three entries: pure (`.`, 37.1 kB gzip), SQLite (`/sqlite`, 47.8 kB) and React (`/react`,
+  10.3 kB); ESM and CommonJS with types for both.
 - 265 tests, 100 % statements, branches, functions and lines; the e-invoice files are checked
   against GİB's own schema and schematron.
 - Node 24+, Electron's main and utility processes, any evergreen browser for the pure and React
@@ -210,14 +210,14 @@ payment plan of `@handijitcom/domain-billing-schedule`), and takes them back whe
 domain-party merges two (`createPartyStore`'s `onAccountMerge`); a final document keeps its number,
 its amounts and the party it was issued to.
 
-| Group    | Operations                                                                                                                                                                                       |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                                             |
-| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                                                                   |
-| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport`, `recordEDocument`, `recordFormNumber` |
-| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                                                          |
-| Reads    | `get`, `list`, `events`, `types`                                                                                                                                                                 |
-| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                                            |
+| Group    | Operations                                                                                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                                                                     |
+| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                                                                                           |
+| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport`, `recordEDocument`, `recordFormNumber`, `recordDispatchNumber` |
+| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                                                                                  |
+| Reads    | `get`, `list`, `events`, `types`                                                                                                                                                                                         |
+| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                                                                    |
 
 The schema: `migrateCommercialDocumentSchema(db, { transaction? })` after `migratePartySchema`,
 `COMMERCIAL_DOCUMENT_SCHEMA_VERSION` steps (the seventh indexes the words of the documents there are),
@@ -403,6 +403,13 @@ document in the transaction that issues it; left to the first time a user prints
 would be kept as it stands then. The account line is part of what is kept: it is the debt on the
 day of the invoice, and a later collection does not change it. A draft is not kept.
 
+A dispatch is printed as "Sevk fişi" (a goods receipt as "Mal kabul fişi"), never as an irsaliye: its
+layout says first that it is neither an e-İrsaliye nor the authorised printer's sevk irsaliyesi and does
+not replace them. `recordDispatchNumber(id, number)` writes the number of the one the goods left with,
+GİB's 16 characters as an e-İrsaliye's and any other as a printed form's; the printout names it,
+`dispatchNumberOf(document)` reads it back and `DispatchNumberDialog` (`/react`) asks for it. A dispatch
+kept as first printed before 2.18 keeps its old printout.
+
 ## E-invoice file
 
 `eInvoiceXml(document, { supplier, buyer, returned?, timeZone?, texts? })` writes a final sales
@@ -530,9 +537,9 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
-| `build/index.mjs`  | 36.39 kB | 40.00 kB |
-| `build/sqlite.mjs` | 47.59 kB | 48.50 kB |
-| `build/react.mjs`  | 10.12 kB | 10.80 kB |
+| `build/index.mjs`  | 37.07 kB | 40.00 kB |
+| `build/sqlite.mjs` | 47.78 kB | 48.50 kB |
+| `build/react.mjs`  | 10.34 kB | 10.80 kB |
 | `build/styles.css` | 0.45 kB  | 0.50 kB  |
 
 ## Contributing

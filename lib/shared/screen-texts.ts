@@ -99,6 +99,14 @@ const SCREEN_TEXTS = {
     saved: "e-Belge bilgisi kaydedildi.",
     failed: "e-Belge bilgisi kaydedilemedi. Yeniden deneyin.",
   },
+  dispatchNumberDialog: {
+    title: "İrsaliye numarası",
+    help: "Malın birlikte gittiği e-İrsaliye'nin ya da matbu sevk irsaliyesinin numarasını yazın. Programın bastığı sevk fişi onların yerine geçmez.",
+    label: "İrsaliye / e-İrsaliye no",
+    submit: "Kaydet",
+    saved: "İrsaliye numarası kaydedildi.",
+    failed: "İrsaliye numarası kaydedilemedi. Yeniden deneyin.",
+  },
 };
 
 export { SCREEN_TEXTS };

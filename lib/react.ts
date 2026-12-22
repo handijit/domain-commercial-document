@@ -5,6 +5,8 @@ export {
   documentTotals,
 } from "./react/document-editor";
 export type { CommercialDocumentEditorProps } from "./react/document-editor";
+export { DispatchNumberDialog } from "./react/dispatch-number-dialog";
+export type { DispatchNumberDialogProps } from "./react/dispatch-number-dialog";
 export { useEDocument } from "./react/e-document";
 export type { EDocumentNumbers, EDocumentPort } from "./react/e-document";
 export { invoiceBadge, invoiceColumns } from "./react/invoice-list";

@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-23
+
+### Added
+
+- `recordDispatchNumber`, `dispatchNumberOf` and `DispatchNumberDialog`: the number of the e-İrsaliye or
+  the printed sevk irsaliyesi a dispatch's goods left with; the printout names it.
+
+### Changed
+
+- A dispatch's printout is called "Sevk fişi" (a goods receipt's "Mal kabul fişi") and says that it is
+  neither an e-İrsaliye nor the printed sevk irsaliyesi and does not replace them (VUK 230/5, VUK GT 509).
+  The records' own names stay; a document kept as first printed keeps its printout.
+
 ## [2.17.3] - 2026-12-23
 
 ### Fixed

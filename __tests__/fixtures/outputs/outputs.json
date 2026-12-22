@@ -16,9 +16,9 @@
     },
     "dispatch": {
       "key": "commercialdocument.dispatch",
-      "name": "Satış irsaliyesi",
+      "name": "Sevk fişi",
       "kind": "dispatch",
-      "source": "{{> letterhead}}\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\">{{#if party}}<span class=\"hd-text\">{{party.name}}</span>{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\">{{#if party}}{{party.taxOffice | default:\"\"}} {{party.taxNumber | default:\"\"}}{{/if}}</span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\">{{partyAddress}}</span></div>\n{{#if facts.dueDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Vade</span><span class=\"hd-field__value\">{{facts.dueDate | day}}</span></div>{{/if}}\n{{#if facts.validUntil}}<div class=\"hd-field\"><span class=\"hd-field__label\">Geçerlilik</span><span class=\"hd-field__value\">{{facts.validUntil | day}}</span></div>{{/if}}\n{{#if facts.deliveryDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Teslim tarihi</span><span class=\"hd-field__value\">{{facts.deliveryDate | day}}</span></div>{{/if}}\n{{#if facts.revisionNo}}<div class=\"hd-field\"><span class=\"hd-field__label\">Sürüm</span><span class=\"hd-field__value\">{{facts.revisionNo}}</span></div>{{/if}}\n{{#unless facts.isLira}}<div class=\"hd-field\"><span class=\"hd-field__label\">Kur</span><span class=\"hd-field__value\">{{facts.rate | rate}} {{facts.currency}}</span></div>{{/unless}}\n</div>\n{{#if shipment}}<div class=\"hd-boxes\">\n<div class=\"hd-field\"><span class=\"hd-field__label\">Plaka</span><span class=\"hd-field__value\"><span class=\"hd-mono\">{{shipment.plate | default:\"\"}}</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Sürücü</span><span class=\"hd-field__value\">{{shipment.driverName | default:\"\"}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Taşıyıcı</span><span class=\"hd-field__value\">{{shipment.carrier | default:\"\"}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Fiili sevk</span><span class=\"hd-field__value\">{{shipment.shippedAt | datetime}}</span></div>\n</div>{{/if}}\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th>Teslim tarihi</th></tr></thead>\n<tbody>\n{{#each lines as line}}\n<tr><td>{{line.number}}</td><td>{{line.code | default:\"\"}}</td><td>{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class=\"hd-muted\">Lot: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class=\"hd-muted\">Seri: <span class=\"hd-mono\">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class=\"hd-muted\">{{line.note}}</span>{{/if}}</td><td class=\"num\">{{line.quantity | quantity:4:line.unit}}</td><td>{{line.deliveryDate | day}}</td></tr>\n{{/each}}\n</tbody>\n</table>\n{{#if facts.deliveryTerms}}<p class=\"hd-note\">Teslim şartı: {{facts.deliveryTerms}}</p>{{/if}}\n{{#if facts.note}}<p class=\"hd-note hd-text\">{{facts.note}}</p>{{/if}}\n<div class=\"hd-signs\"><div><span class=\"hd-sign__title\">Teslim eden</span></div><div><span class=\"hd-sign__title\">Teslim alan</span></div></div>\n{{> footer}}",
+      "source": "{{> letterhead}}\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Sayın</span><span class=\"hd-field__value\">{{#if party}}<span class=\"hd-text\">{{party.name}}</span>{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Tarih</span><span class=\"hd-field__value\">{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Vergi dairesi / no</span><span class=\"hd-field__value\">{{#if party}}{{party.taxOffice | default:\"\"}} {{party.taxNumber | default:\"\"}}{{/if}}</span></div>\n<div class=\"hd-field hd-field--2\"><span class=\"hd-field__label\">Adres</span><span class=\"hd-field__value\">{{partyAddress}}</span></div>\n{{#if facts.dueDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Vade</span><span class=\"hd-field__value\">{{facts.dueDate | day}}</span></div>{{/if}}\n{{#if facts.validUntil}}<div class=\"hd-field\"><span class=\"hd-field__label\">Geçerlilik</span><span class=\"hd-field__value\">{{facts.validUntil | day}}</span></div>{{/if}}\n{{#if facts.deliveryDate}}<div class=\"hd-field\"><span class=\"hd-field__label\">Teslim tarihi</span><span class=\"hd-field__value\">{{facts.deliveryDate | day}}</span></div>{{/if}}\n{{#if facts.revisionNo}}<div class=\"hd-field\"><span class=\"hd-field__label\">Sürüm</span><span class=\"hd-field__value\">{{facts.revisionNo}}</span></div>{{/if}}\n{{#unless facts.isLira}}<div class=\"hd-field\"><span class=\"hd-field__label\">Kur</span><span class=\"hd-field__value\">{{facts.rate | rate}} {{facts.currency}}</span></div>{{/unless}}\n</div>\n<div class=\"hd-boxes\">\n<div class=\"hd-field hd-field--4 hd-field--accent\"><span class=\"hd-field__label\">İrsaliye</span><span class=\"hd-field__value\">Bu belge e-İrsaliye ya da matbu sevk irsaliyesi değildir; onların yerine geçmez.{{#if facts.eDocumentNumber}}<br>e-İrsaliye no: <span class=\"hd-mono\">{{facts.eDocumentNumber}}</span>{{/if}}{{#if facts.eDocumentUuid}}<br>ETTN: <span class=\"hd-mono\">{{facts.eDocumentUuid}}</span>{{/if}}{{#if facts.formNumber}}<br>Matbu irsaliye no: <span class=\"hd-mono\">{{facts.formNumber}}</span>{{/if}}</span></div>\n</div>\n{{#if shipment}}<div class=\"hd-boxes\">\n<div class=\"hd-field\"><span class=\"hd-field__label\">Plaka</span><span class=\"hd-field__value\"><span class=\"hd-mono\">{{shipment.plate | default:\"\"}}</span></span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Sürücü</span><span class=\"hd-field__value\">{{shipment.driverName | default:\"\"}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Taşıyıcı</span><span class=\"hd-field__value\">{{shipment.carrier | default:\"\"}}</span></div>\n<div class=\"hd-field\"><span class=\"hd-field__label\">Fiili sevk</span><span class=\"hd-field__value\">{{shipment.shippedAt | datetime}}</span></div>\n</div>{{/if}}\n<table class=\"hd-table\">\n<thead><tr><th>#</th><th>Kod</th><th>Açıklama</th><th class=\"num\">Miktar</th><th>Teslim tarihi</th></tr></thead>\n<tbody>\n{{#each lines as line}}\n<tr><td>{{line.number}}</td><td>{{line.code | default:\"\"}}</td><td>{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class=\"hd-muted\">Lot: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class=\"hd-muted\">Seri: <span class=\"hd-mono\">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class=\"hd-muted\">{{line.note}}</span>{{/if}}</td><td class=\"num\">{{line.quantity | quantity:4:line.unit}}</td><td>{{line.deliveryDate | day}}</td></tr>\n{{/each}}\n</tbody>\n</table>\n{{#if facts.deliveryTerms}}<p class=\"hd-note\">Teslim şartı: {{facts.deliveryTerms}}</p>{{/if}}\n{{#if facts.note}}<p class=\"hd-note hd-text\">{{facts.note}}</p>{{/if}}\n<div class=\"hd-signs\"><div><span class=\"hd-sign__title\">Teslim eden</span></div><div><span class=\"hd-sign__title\">Teslim alan</span></div></div>\n{{> footer}}",
       "paper": "A4"
     },
     "receipt": {
@@ -63,7 +63,8 @@
           "withheld": false,
           "stamp": null,
           "eDocumentNumber": null,
-          "eDocumentUuid": null
+          "eDocumentUuid": null,
+          "formNumber": null
         },
         "party": {
           "name": "Ali Veli",
@@ -400,7 +401,8 @@
           "withheld": false,
           "stamp": null,
           "eDocumentNumber": null,
-          "eDocumentUuid": null
+          "eDocumentUuid": null,
+          "formNumber": null
         },
         "party": {
           "name": "Ali Veli",
@@ -742,7 +744,8 @@
           "withheld": false,
           "stamp": null,
           "eDocumentNumber": null,
-          "eDocumentUuid": null
+          "eDocumentUuid": null,
+          "formNumber": null
         },
         "party": {
           "name": "Ali Veli",
@@ -1094,7 +1097,8 @@
           "withheld": true,
           "stamp": null,
           "eDocumentNumber": null,
-          "eDocumentUuid": null
+          "eDocumentUuid": null,
+          "formNumber": null
         },
         "party": {
           "name": "Ali Veli",
@@ -1456,7 +1460,8 @@
           "withheld": false,
           "stamp": null,
           "eDocumentNumber": null,
-          "eDocumentUuid": null
+          "eDocumentUuid": null,
+          "formNumber": null
         },
         "party": {
           "name": "Ali Veli",
@@ -1793,7 +1798,8 @@
           "withheld": false,
           "stamp": null,
           "eDocumentNumber": null,
-          "eDocumentUuid": null
+          "eDocumentUuid": null,
+          "formNumber": null
         },
         "party": {
           "name": "Ali Veli",

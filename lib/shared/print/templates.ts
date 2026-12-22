@@ -112,6 +112,12 @@ ${field(l.address, "{{partyAddress}}", " hd-field--2")}
   const notEDocument = `<div class="hd-boxes">
 ${field(l.eDocument, `${text(l.notEDocument)}{{#if facts.eDocumentNumber}}<br>${text(l.eDocumentNumber)}: <span class="hd-mono">{{facts.eDocumentNumber}}</span>{{/if}}{{#if facts.eDocumentUuid}}<br>${text(l.eDocumentUuid)}: <span class="hd-mono">{{facts.eDocumentUuid}}</span>{{/if}}`, " hd-field--4 hd-field--accent")}
 </div>`;
+  // Goods travel with a sevk irsaliyesi of the authorised printer or an e-İrsaliye (VUK 230/5, VUK
+  // GT 509 IV.3); the dispatch layout says first that it is neither, with the number of the one
+  // the goods went with once the user recorded it.
+  const notDispatchNote = `<div class="hd-boxes">
+${field(l.dispatchNote, `${text(l.notDispatchNote)}{{#if facts.eDocumentNumber}}<br>${text(l.eDispatchNumber)}: <span class="hd-mono">{{facts.eDocumentNumber}}</span>{{/if}}{{#if facts.eDocumentUuid}}<br>${text(l.eDocumentUuid)}: <span class="hd-mono">{{facts.eDocumentUuid}}</span>{{/if}}{{#if facts.formNumber}}<br>${text(l.dispatchFormNumber)}: <span class="hd-mono">{{facts.formNumber}}</span>{{/if}}`, " hd-field--4 hd-field--accent")}
+</div>`;
   const signs = `<div class="hd-signs"><div><span class="hd-sign__title">${text(l.deliveredBy)}</span></div><div><span class="hd-sign__title">${text(l.receivedBy)}</span></div></div>`;
   const definition = (
     layout: CommercialDocumentLayout,
@@ -145,9 +151,10 @@ ${field(l.eDocument, `${text(l.notEDocument)}{{#if facts.eDocumentNumber}}<br>${
     ),
     dispatch: definition(
       "dispatch",
-      typeName("sales_dispatch"),
+      texts.print.titles.sales_dispatch,
       "dispatch",
-      `{{#if shipment}}<div class="hd-boxes">
+      `${notDispatchNote}
+{{#if shipment}}<div class="hd-boxes">
 ${field(l.plate, '<span class="hd-mono">{{shipment.plate | default:""}}</span>')}
 ${field(l.driver, `{{shipment.driverName | default:""}}`)}
 ${field(l.carrier, `{{shipment.carrier | default:""}}`)}

@@ -102,6 +102,8 @@ type CommercialDocumentPrintData = {
     /** The recorded e-document's number and ETTN (`recordEDocument`), or null. */
     readonly eDocumentNumber: string | null;
     readonly eDocumentUuid: string | null;
+    /** The number of the printed form it was written on (`recordFormNumber`), or null. */
+    readonly formNumber: string | null;
   };
   readonly party: Party | null;
   /** The party's address in one line (address, district, city). */
@@ -136,20 +138,26 @@ type CommercialDocumentLiveData = {
   readonly document: Pick<CommercialDocumentPrintData["document"], "subtitle">;
   readonly facts: Pick<
     CommercialDocumentPrintData["facts"],
-    "stamp" | "eDocumentNumber" | "eDocumentUuid"
+    "stamp" | "eDocumentNumber" | "eDocumentUuid" | "formNumber"
   >;
 };
 
 /**
  * What is born after a document is final, as it stands now: its cancellation's stamp (in the
- * letterhead's subtitle too, beside the number) and the recorded e-document's number and ETTN.
+ * letterhead's subtitle too, beside the number), the recorded e-document's number and ETTN, and
+ * the printed form's number.
  * The `live` of an output whose final documents are kept as first printed
  * (`@handijitcom/doc-template`'s `createOutputs`); nothing of the document's own content.
  */
 const commercialDocumentLiveData = (
   document: Pick<
     CommercialDocument,
-    "status" | "storedStatus" | "number" | "eDocumentNumber" | "eDocumentUuid"
+    | "status"
+    | "storedStatus"
+    | "number"
+    | "eDocumentNumber"
+    | "eDocumentUuid"
+    | "formNumber"
   >,
   { texts = COMMERCIAL_DOCUMENT_TEXTS }: Pick<PrintDataOptions, "texts"> = {}
 ): CommercialDocumentLiveData => {
@@ -171,6 +179,7 @@ const commercialDocumentLiveData = (
       stamp,
       eDocumentNumber: document.eDocumentNumber,
       eDocumentUuid: document.eDocumentUuid,
+      formNumber: document.formNumber,
     },
   };
 };
@@ -186,6 +195,8 @@ const commercialDocumentPrintData = (
 ): CommercialDocumentPrintData => {
   // A sector package's type is named in the program's texts (`mergeCommercialDocumentTexts`).
   const label = texts.types[document.type] ?? document.type;
+  const titles: Readonly<Record<string, string | undefined>> =
+    texts.print.titles;
   const live = commercialDocumentLiveData(document, { texts });
   const optionName = new Map(
     document.options.map((option) => [option.key, option.name])
@@ -250,7 +261,11 @@ const commercialDocumentPrintData = (
   const party = document.party;
   return {
     company,
-    document: { title: label, ...live.document },
+    document: {
+      // A dispatch is not printed under the name of the tax document it does not replace.
+      title: titles[document.type] ?? label,
+      ...live.document,
+    },
     facts: {
       id: document.id,
       type: document.type,
@@ -292,7 +307,16 @@ const commercialDocumentPrintData = (
   };
 };
 
-export { commercialDocumentLiveData, commercialDocumentPrintData };
+/** The number of the sevk irsaliyesi a dispatch's goods left with (`recordDispatchNumber`), or null. */
+const dispatchNumberOf = (
+  document: Pick<CommercialDocument, "eDocumentNumber" | "formNumber">
+): string | null => document.eDocumentNumber ?? document.formNumber;
+
+export {
+  dispatchNumberOf,
+  commercialDocumentLiveData,
+  commercialDocumentPrintData,
+};
 export type {
   CommercialDocumentLiveData,
   CommercialDocumentPrintData,

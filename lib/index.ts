@@ -56,6 +56,7 @@ export {
 } from "./shared/numbers";
 export {
   commercialDocumentLiveData,
+  dispatchNumberOf,
   commercialDocumentPrintData,
 } from "./shared/print/document-data";
 export type {

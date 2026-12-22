@@ -39,7 +39,11 @@ import { createDriverApi, createVehicleApi } from "./cards";
 import type { DriverApi, VehicleApi } from "./cards";
 import { createContext } from "./context";
 import type { CommercialDocumentServiceOptions } from "./context";
-import { recordEDocument, recordFormNumber } from "./e-document";
+import {
+  recordDispatchNumber,
+  recordEDocument,
+  recordFormNumber,
+} from "./e-document";
 import type { EDocumentInput } from "./e-document";
 import {
   createDraft,
@@ -227,6 +231,14 @@ type CommercialDocumentService = {
     input: EDocumentInput
   ) => CommercialDocument;
   /**
+   * Records the number of the sevk irsaliyesi (an e-İrsaliye's or a printed form's) a final
+   * dispatch's goods left with; null clears it.
+   */
+  readonly recordDispatchNumber: (
+    id: string,
+    number: string | null
+  ) => CommercialDocument;
+  /**
    * Records the number of the printed form a final document was written on; null
    * clears it.
    */
@@ -313,6 +325,7 @@ const createCommercialDocumentService = (
       excludeFromExport(ctx, id, reason),
     events: (id) => eventsOf(ctx, id),
     recordEDocument: (id, input) => recordEDocument(ctx, id, input),
+    recordDispatchNumber: (id, number) => recordDispatchNumber(ctx, id, number),
     recordFormNumber: (id, number) => recordFormNumber(ctx, id, number),
     movePartyAccount: createAccountMerge(data),
   };

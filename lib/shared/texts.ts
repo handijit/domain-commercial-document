@@ -261,6 +261,8 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "Bu dosya bir e-Fatura ya da e-Arşiv fatura XML dosyası değil. Entegratörünüzden faturanın XML dosyasını indirip onu seçin.",
     E_DOCUMENT_NOT_ALLOWED:
       "e-Belge bilgisi yalnız satış faturasına ve satış iade faturasına yazılır.",
+    DISPATCH_NUMBER_NOT_ALLOWED:
+      "İrsaliye numarası yalnız mal çıkışı yapan sevk belgesine yazılır.",
     NOT_SALES_INVOICE:
       "Bu işlem yalnız satış faturasında ve satış iade faturasında yapılır.",
     RECORD_NOT_CREATED:
@@ -280,6 +282,14 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     /** Stamped on a document that is not final yet, or cancelled. */
     draft: "TASLAK",
     cancelled: "İPTAL EDİLDİ",
+    /**
+     * What a printout is called where the record's own name would mislead: the program's dispatch
+     * is neither an e-İrsaliye nor the authorised printer's form.
+     */
+    titles: {
+      sales_dispatch: "Sevk fişi",
+      purchase_dispatch: "Mal kabul fişi",
+    },
     /** The headings and words of the printed layouts. */
     labels: {
       party: "Sayın",
@@ -321,6 +331,11 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       eDocument: "e-Belge",
       notEDocument:
         "Bu belge e-Fatura ya da e-Arşiv fatura değildir; onların yerine geçmez.",
+      dispatchNote: "İrsaliye",
+      notDispatchNote:
+        "Bu belge e-İrsaliye ya da matbu sevk irsaliyesi değildir; onların yerine geçmez.",
+      eDispatchNumber: "e-İrsaliye no",
+      dispatchFormNumber: "Matbu irsaliye no",
       eDocumentNumber: "e-Belge no",
       eDocumentUuid: "ETTN",
     },
@@ -405,7 +420,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     quantity: "Miktar sıfırdan büyük olmalı.",
     eDocumentNumber:
       "e-Belge numarası ABC2026000000001 biçiminde 16 karakter olmalı.",
-    formNumber: "Form no en çok 40 karakter olabilir.",
+    formNumber: "Numara en çok 40 karakter olabilir.",
     eDocumentUuid:
       "ETTN 8-4-4-4-12 biçiminde 36 karakter olmalı (F47AC10B-58CC-4372-A567-0E02B2C3D479 gibi).",
   },

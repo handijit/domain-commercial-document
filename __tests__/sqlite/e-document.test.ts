@@ -8,6 +8,7 @@ import {
 import { migratePartySchema } from "@handijitcom/domain-party/sqlite";
 import { describe, expect, test } from "vitest";
 
+import { dispatchNumberOf } from "../../lib/index";
 import {
   COMMERCIAL_DOCUMENT_SCHEMA_STEPS,
   commercialDocumentSchemaVersion,
@@ -57,6 +58,38 @@ describe("recordFormNumber", () => {
     expect(() => world.service.recordFormNumber(draft.id, "1")).toThrow(
       refusal("NOT_FINAL")
     );
+  });
+});
+
+describe("recordDispatchNumber", () => {
+  test("keeps an e-İrsaliye's number and a printed form's apart, one at a time", () => {
+    const world = setup();
+    const dispatch = finalInvoice(world, "sales_dispatch");
+    const record = (number: string | null) =>
+      world.service.recordDispatchNumber(dispatch.id, number);
+    expect(dispatchNumberOf(dispatch)).toBeNull();
+    const form = record(" A-004512 ");
+    expect(form).toMatchObject({
+      eDocumentNumber: null,
+      formNumber: "A-004512",
+    });
+    expect(dispatchNumberOf(form)).toBe("A-004512");
+    const electronic = record("irs 2026000000001");
+    expect(electronic).toMatchObject({
+      eDocumentNumber: "IRS2026000000001",
+      formNumber: null,
+    });
+    expect(dispatchNumberOf(electronic)).toBe("IRS2026000000001");
+    expect(dispatchNumberOf(record(null))).toBeNull();
+    expect(() => record("9".repeat(41))).toThrow(refusal("INVALID_INPUT"));
+  });
+
+  test("only goods that leave have one", () => {
+    const world = setup();
+    for (const type of ["purchase_dispatch", "sales_invoice"])
+      expect(() =>
+        world.service.recordDispatchNumber(finalInvoice(world, type).id, "1")
+      ).toThrow(refusal("DISPATCH_NUMBER_NOT_ALLOWED"));
   });
 });
 
