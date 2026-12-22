@@ -424,6 +424,19 @@ const progress = defineTable({
     "How far a final line is delivered, invoiced and returned, from the final lines that come from it; rebuilt, never synced.",
 });
 
+const searchRow = defineTable({
+  name: "commercialdocument_search_row",
+  prefix: PREFIX,
+  class: "auxiliary",
+  key: ["rowid"],
+  columns: {
+    rowid: { type: "integer" },
+    document_id: { type: "id" },
+  },
+  description:
+    "This installation's integer key of a document in the full-text index (explicit, so a VACUUM keeps it).",
+});
+
 const COMMERCIAL_DOCUMENT_TABLES = Object.freeze({
   series,
   document: defineTable(documentTable),
@@ -434,6 +447,7 @@ const COMMERCIAL_DOCUMENT_TABLES = Object.freeze({
   progress,
   vehicle,
   driver,
+  searchRow,
   schema: schemaTable(PREFIX),
 });
 

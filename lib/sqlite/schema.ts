@@ -12,6 +12,7 @@ import type {
   Transaction,
 } from "@handijitcom/data/sqlite";
 
+import { DOCUMENT_SEARCH_SQL } from "./search";
 import { COMMERCIAL_DOCUMENT_TABLES } from "./tables";
 
 const PCT = (column: string): string =>
@@ -68,6 +69,8 @@ const EVENT_KINDS = [
  * - `commercialdocument_vehicle`, `_driver`: the vehicle and driver cards of a dispatch; a plate
  *   (`plate_key`, its folded form) and a TCKN are unique among live cards.
  * - `commercialdocument_line_progress`: derived, rebuilt from the final lines.
+ * - `commercialdocument_document_fts`, `commercialdocument_search_row`: the full-text index of the
+ *   documents and its integer keys (`search.ts`), kept by triggers.
  */
 const COMMERCIAL_DOCUMENT_SCHEMA_SQL = `
 CREATE TABLE commercialdocument_series (
@@ -384,6 +387,8 @@ const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   PRICE_BASIS_STEP,
   FORM_NUMBER_STEP,
   searchByExternalRef,
+  // Step 7: the full-text index of the documents.
+  DOCUMENT_SEARCH_SQL,
 ]);
 
 /** The version this package's service expects. */

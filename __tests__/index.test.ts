@@ -59,6 +59,7 @@ const SQLITE_EXPORTS = [
   "createCommercialDocumentService",
   "createSalesInvoices",
   "documentRecordService",
+  "documentSearchFilter",
   "migrateCommercialDocumentSchema",
   "seriesRecordService",
 ];

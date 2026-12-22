@@ -44,6 +44,8 @@ export {
   migrateCommercialDocumentSchema,
 } from "./sqlite/schema";
 export type { MigrateCommercialDocumentOptions } from "./sqlite/schema";
+export { documentSearchFilter } from "./sqlite/search";
+export type { DocumentSearchFilter } from "./sqlite/search";
 export type { SeriesApi } from "./sqlite/series";
 export { seriesRecordService } from "./sqlite/series-record";
 export type {

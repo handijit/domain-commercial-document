@@ -1,4 +1,3 @@
-import { searchWords } from "@handijitcom/data";
 import type { SqlValue } from "@handijitcom/data/sqlite";
 import type { Kurus, Qty4 } from "@handijitcom/decimal";
 import {
@@ -27,6 +26,7 @@ import { compareTr } from "@handijitcom/tr";
 
 import type { Context } from "./context";
 import type { DocumentRow, LineRow, TaxRow } from "./rows";
+import { documentSearchFilter } from "./search";
 import {
   ref,
   toBaseTotals,
@@ -484,9 +484,10 @@ const listDocuments = (
       WHERE o.document_id = d.id AND o.deleted_at IS NULL AND ${isAsked("o")}))`);
     params.push(pairs, pairs);
   }
-  for (const word of searchWords(query.search ?? "", 8)) {
-    where.push("(' ' || search) LIKE ?");
-    params.push(`% ${word}%`);
+  const found = documentSearchFilter(ctx, query.search ?? "", "d");
+  if (found !== null) {
+    where.push(found.sql);
+    params.push(...found.params);
   }
   if (query.holdReason !== undefined) {
     where.push("hold_reason = ?");

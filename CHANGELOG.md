@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-22
+
+### Added
+
+- The documents have a full-text index (schema step 7, which indexes those already written).
+  Triggers keep it, so every write reaches it. `documentSearchFilter(db, query, alias?)` gives the
+  search as a condition for a host's own statement.
+- A document is found by the number of its e-document, and a 16-character number by its running
+  number alone: `123` finds `SFT2026000000123`.
+
+### Changed
+
+- A search of `documents.list` that finds few documents no longer reads every document.
+
 ## [2.14.0] - 2026-12-22
 
 ### Added

@@ -219,13 +219,17 @@ its amounts and the party it was issued to.
 | Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                                            |
 
 The schema: `migrateCommercialDocumentSchema(db, { transaction? })` after `migratePartySchema`,
-three steps (`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` 3: the second adds the recorded e-document's
-number and ETTN, the third a line's special VAT base, empty on the lines there are),
+`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` steps (the seventh indexes the words of the documents there are),
 `COMMERCIAL_DOCUMENT_MODULE` for an engine's
 chain, `COMMERCIAL_DOCUMENT_TABLES`, `COMMERCIAL_DOCUMENT_SCHEMA_SQL`.
 
 `documents.list(query)` takes an order (`sort: { by, direction }`, an empty value last), several
 origins (`origins`) and a page.
+
+Documents are found by a full-text index that triggers keep: every word is the beginning of a word,
+Turkish letters folded, and a 16-character number is found by its running number too (`123`).
+`documentSearchFilter(db, query, alias?)` gives the same search as a condition for a host's own
+statement (`{ sql, params, isNarrow }`, or null when nothing is searchable).
 
 ### Screens (`@handijitcom/domain-commercial-document/react`)
 

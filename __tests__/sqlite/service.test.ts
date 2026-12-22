@@ -43,8 +43,8 @@ describe("the module", () => {
     expect(commercialDocumentSchemaVersion(db)).toBe(
       COMMERCIAL_DOCUMENT_SCHEMA_VERSION
     );
-    expect(COMMERCIAL_DOCUMENT_SCHEMA_VERSION).toBe(6);
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 6, to: 6 });
+    expect(COMMERCIAL_DOCUMENT_SCHEMA_VERSION).toBe(7);
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 7, to: 7 });
     expect(COMMERCIAL_DOCUMENT_MODULE).toMatchObject({
       name: "commercialdocument",
       after: ["party"],
