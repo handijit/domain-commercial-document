@@ -207,6 +207,31 @@ describe("issue", () => {
     );
   });
 
+  // VUK Genel Tebliği Sıra No: 509 IV.2.4.3: from 1/1/2027 every taxpayer's invoice is an
+  // e-Arşiv one whatever its total. The package never had a limit, so both sides of the day agree.
+  test("the smallest invoice is an e-Arşiv one on both sides of 1/1/2027", () => {
+    const { documents, invoices, draft, issue } = open();
+    const small = { lines: [{ ...LABOUR, quantity: q(1), unitPrice: p(1) }] };
+    const last = issue({ ...small, date: "2026-12-31" });
+    expect(last).toMatchObject({
+      number: "SFT2026000000001",
+      scenario: "EARSIVFATURA",
+    });
+    expect(issue({ ...small, date: "2027-01-01" })).toMatchObject({
+      number: "SFT2027000000001",
+      scenario: "EARSIVFATURA",
+    });
+    // A draft moved over the new year is numbered by the day it carries when it is issued.
+    const moved = draft({ ...small, date: "2026-12-31" });
+    const { version } = documents.updateDraft(moved.id, moved.version, {
+      date: "2027-01-02",
+    });
+    const issued = invoices.issue(moved.id, version);
+    expect(issued.number).toBe("SFT2027000000002");
+    for (const { id } of [last, issued])
+      expect(invoices.check(id).kind).toBe("earsiv");
+  });
+
   test("a file without any series is told to open one", () => {
     for (const eInvoice of [true, false]) {
       const { issue } = open({ eInvoice }, false);
