@@ -114,6 +114,7 @@ describe("readReceivedInvoice", () => {
         discountAmount: 4860,
         amount: 43_740,
         vatRate: pct(1),
+        specialVatBase: null,
         otv: null,
         otherTaxes: [],
         withholding: null,
@@ -125,6 +126,43 @@ describe("readReceivedInvoice", () => {
         vatRate: pct(20),
       }),
     ]);
+  });
+
+  test("reads what VAT is taken on when it is not the whole line (özel matrah)", () => {
+    const read = (base: string) =>
+      readReceivedInvoice(
+        invoice(
+          line(
+            `<cbc:InvoicedQuantity unitCode="C62">1</cbc:InvoicedQuantity><cbc:LineExtensionAmount>10000</cbc:LineExtensionAmount>
+             <cac:TaxTotal><cac:TaxSubtotal>${base}<cbc:TaxAmount>200</cbc:TaxAmount><cbc:Percent>20</cbc:Percent>
+             <cac:TaxCategory><cac:TaxScheme><cbc:TaxTypeCode>0015</cbc:TaxTypeCode></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal></cac:TaxTotal>
+             <cac:Item><cbc:Name>Çeyrek altın</cbc:Name></cac:Item><cac:Price><cbc:PriceAmount>10000</cbc:PriceAmount></cac:Price>`
+          )
+        )
+      ).lines[0]!;
+    const { otherTaxes, otv, quantity, specialVatBase, unitPrice, vatRate } =
+      read("<cbc:TaxableAmount>1000</cbc:TaxableAmount>");
+    expect(specialVatBase).toBe(tl(1000));
+    // The purchase drafted from it owes the file's own total.
+    expect(
+      calculateCommercialDocument({
+        date: "2026-12-18",
+        lines: [
+          {
+            description: "Çeyrek altın",
+            exemptionCode: "805",
+            otherTaxes,
+            otv,
+            quantity,
+            specialVatBase,
+            unitPrice,
+            vatRate,
+          },
+        ],
+      }).totals
+    ).toMatchObject({ vatTotal: tl(200), payable: tl(10_200) });
+    // A file that leaves the base out means the whole line.
+    expect(read("").specialVatBase).toBeNull();
   });
 
   test("reads a sparse file of another integrator, a person as the supplier", () => {

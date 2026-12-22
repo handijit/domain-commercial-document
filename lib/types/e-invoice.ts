@@ -198,6 +198,11 @@ type ReceivedInvoiceLine = {
   /** The line's amount without VAT, after the discount. */
   readonly amount: Kurus;
   readonly vatRate: Pct2;
+  /**
+   * What VAT is taken on when that is less than the line's amount (özel matrah: gold less its
+   * bullion, a used car less what it was bought for); null when it is the whole.
+   */
+  readonly specialVatBase: Kurus | null;
   /** The line's ÖTV, its other taxes and its VAT withholding, as a draft's line takes them. */
   readonly otv: OtvInput | null;
   readonly otherTaxes: readonly OtherTaxInput[];

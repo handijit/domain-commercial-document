@@ -165,6 +165,10 @@ const lineOf = (line: XmlElement): ReceivedInvoiceLine => {
     ),
     amount: asKurus(amount),
     vatRate: asPct2(vat?.rate ?? 0),
+    specialVatBase:
+      vat !== undefined && vat.base > 0 && vat.base < amount
+        ? asKurus(vat.base)
+        : null,
     ...lineTaxesOf(taxes, amount, units, vat?.base ?? amount),
     withholding: withholdingOf(subtotalsOf(line, "WithholdingTaxTotal")[0]),
   };

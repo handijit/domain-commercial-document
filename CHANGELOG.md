@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-23
+
+### Added
+
+- `readReceivedInvoice` lines have `specialVatBase`: what VAT is taken on when the file's is less than the
+  line's amount (özel matrah: gold less its bullion). A purchase invoice drafted without it took VAT on
+  the whole amount and owed the supplier too much.
+
 ## [2.16.1] - 2026-12-22
 
 ### Fixed
