@@ -459,3 +459,15 @@ describe("the invoices an invoice is linked to", () => {
     expect(messages.join(" ")).not.toMatch(/müşteri/i);
   });
 });
+
+describe("documentFields", () => {
+  // Guard: an invoice in dollars was listed in "TL".
+  test("should keep every amount in the document's own currency", () => {
+    const amounts = Object.values(documentFields()).filter(
+      (field) => field.kind === "number"
+    );
+    expect(amounts).toHaveLength(6);
+    for (const { currency } of amounts)
+      expect(currency).toEqual({ field: "currency" });
+  });
+});

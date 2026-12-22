@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.17.1] - 2026-12-23
+
+### Fixed
+
+- `documentFields` keeps every amount in the document's own currency (`currency` of
+  `@handijitcom/engine-kit` 2.21): `@handijitcom/app-kit` 8.12 lists an invoice in dollars in "USD", where
+  "TL" stood.
+
 ## [2.17.0] - 2026-12-23
 
 ### Added

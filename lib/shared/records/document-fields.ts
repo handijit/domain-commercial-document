@@ -14,8 +14,15 @@ type DocumentTypeOption<Label = string> = {
   readonly label: Label;
 };
 
+/** An amount of the document, in the document's own currency. */
 const amount = <L extends string>(label: L) =>
-  ({ kind: "number", label, scale: "kurus", readOnly: true }) as const;
+  ({
+    kind: "number",
+    label,
+    scale: "kurus",
+    currency: { field: "currency" },
+    readOnly: true,
+  }) as const;
 
 const buildDocumentFields = ({
   account = "account",
