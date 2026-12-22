@@ -328,6 +328,13 @@ type FinalizeOptions = {
   readonly number?: string;
   /** The e-document scenario it is issued with, over the draft's. */
   readonly scenario?: string;
+  /**
+   * Whether the document posts its debt to its cari account; default true. False when the host
+   * posts this document's debt itself in the same transaction (the lines of a payment plan): the
+   * document then has no movement and no open amount, and the host takes its own postings back
+   * when the document is cancelled or rejected.
+   */
+  readonly postsDebt?: boolean;
 };
 
 /**
@@ -403,14 +410,17 @@ const finalize = (
     // A foreign document without its rate stopped at the issues: the lira totals are there.
     const totals = calculation.totals;
     const baseTotals = calculation.baseTotals as BaseTotals;
-    const movementId = postToLedger(
-      ctx,
-      type,
-      row,
-      number,
-      totals.payable,
-      baseTotals.payable
-    );
+    const movementId =
+      options.postsDebt === false
+        ? null
+        : postToLedger(
+            ctx,
+            type,
+            row,
+            number,
+            totals.payable,
+            baseTotals.payable
+          );
     const finalizedAt = ctx.data.now();
     lines.forEach((line, index) => {
       const result = calculation.result.lines[index] as DocumentLineResult;

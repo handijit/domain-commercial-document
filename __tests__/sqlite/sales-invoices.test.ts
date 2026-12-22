@@ -100,6 +100,28 @@ const open = (options: Partial<SalesInvoicesOptions> = {}, ensure = true) => {
   return { world, documents, invoices, cards, draft, issue, giveBack };
 };
 
+describe("an invoice whose debt the host posts", () => {
+  test.each([true, false])("with e-invoices: %s", (eInvoice) => {
+    const { service, ali } = setup();
+    const invoices = createSalesInvoices(service, {
+      contactOf: () => CONSUMER,
+      company: () => COMPANY,
+      eInvoice,
+    });
+    const issue = (options?: { readonly postsDebt: boolean }) => {
+      const { id, version } = service.createDraft({
+        type: "sales_invoice",
+        date: "2026-12-18",
+        accountId: ali,
+        lines: [LABOUR],
+      });
+      return invoices.issue(id, version, options).movementId;
+    };
+    expect(issue()).not.toBeNull();
+    expect(issue({ postsDebt: false })).toBeNull();
+  });
+});
+
 describe("ensureSeries", () => {
   test("opens the invoices' default series and the e-Fatura one, once", () => {
     const { documents, invoices } = open();

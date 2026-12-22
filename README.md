@@ -199,6 +199,12 @@ invoice **and its return** off the ledger, `unpostedTypes: [...SALES_INVOICE_TYP
 with the invoice alone kept off, its return would credit an amount the invoice never debited. A
 bookkeeping program leaves the option out, and both post.
 
+`finalize(id, version, { postsDebt: false })` keeps **one** document off the ledger: the host posts
+its debt itself in the same transaction, line by line with a day of its own each (the lines of a
+payment plan of `@handijitcom/domain-billing-schedule`), and takes them back when
+`commercialdocument.cancelled` or `commercialdocument.rejected` is raised. The sales invoices'
+`issue(id, version, { postsDebt: false })` does the same.
+
 `movePartyAccount(fromId, toId, reason?)` moves the documents of one account to another when
 domain-party merges two (`createPartyStore`'s `onAccountMerge`); a final document keeps its number,
 its amounts and the party it was issued to.

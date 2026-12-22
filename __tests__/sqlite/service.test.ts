@@ -453,6 +453,21 @@ describe("posting to the ledger", () => {
   });
 });
 
+describe("a document whose debt the host posts", () => {
+  test("has its number and no movement; cancelled, there is nothing to take back", () => {
+    const { service, party, ali } = setup();
+    const draft = service.createDraft(invoice(ali));
+    const final = service.finalize(draft.id, draft.version, {
+      postsDebt: false,
+    });
+    expect(final).toMatchObject({ storedStatus: "final", movementId: null });
+    expect(final.number).not.toBeNull();
+    expect(party.ledger.balance(ali as never).balance).toBe(0);
+    service.cancel(final.id, { reason: "Vazgeçildi", date: "2026-11-12" });
+    expect(party.ledger.balance(ali as never).balance).toBe(0);
+  });
+});
+
 describe("links, close and reopen, references", () => {
   test("a reference between two final documents, once; refusals", () => {
     const { service, ali } = setup();

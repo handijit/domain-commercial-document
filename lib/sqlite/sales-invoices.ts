@@ -25,6 +25,7 @@ import type {
 } from "@handijitcom/domain-commercial-document";
 
 import type { EDocumentInput } from "./e-document";
+import type { FinalizeOptions } from "./finalize";
 import { E_FATURA } from "./series";
 import type { CommercialDocumentService } from "./service";
 
@@ -136,9 +137,14 @@ type SalesInvoices = {
    * Makes a draft invoice or return final, numbered and given its scenario as its customer asks:
    * a registered e-Fatura user's from the e-Fatura series (`TEMELFATURA`, or `TICARIFATURA` when
    * the draft says so), anyone else's from the default one (`EARSIVFATURA`). A return is
-   * numbered in the invoices' series.
+   * numbered in the invoices' series. `postsDebt: false`: the host posts its debt itself, as
+   * `FinalizeOptions` says.
    */
-  readonly issue: (id: string, version: number) => CommercialDocument;
+  readonly issue: (
+    id: string,
+    version: number,
+    options?: Pick<FinalizeOptions, "postsDebt">
+  ) => CommercialDocument;
   /** A return draft of a final invoice: what is left of its lines, or the lines given. */
   readonly returnDraft: (
     invoiceId: string,
@@ -379,13 +385,14 @@ const createSalesInvoices = (
           isDefault: false,
         });
     },
-    issue: (id, version) => {
+    issue: (id, version, { postsDebt = true } = {}) => {
       const draft = documentOf(id);
       const active = invoiceSeries().filter((each) => each.isActive);
       const defaultOf = (series: readonly Series[]): Series | undefined =>
         series.find((each) => each.isDefault) ?? series[0];
       if (!options.eInvoice)
         return documents.finalize(id, version, {
+          postsDebt,
           seriesId: draft.seriesId ?? defaultOf(active)?.id ?? null,
         });
       const eFatura = contactOf(draft)?.eInvoiceStatus === "einvoice";
@@ -398,6 +405,7 @@ const createSalesInvoices = (
         defaultOf(active)?.id ??
         null;
       return documents.finalize(id, version, {
+        postsDebt,
         seriesId: series,
         scenario: !eFatura
           ? "EARSIVFATURA"

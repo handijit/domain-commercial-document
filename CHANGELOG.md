@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-22
+
+### Added
+
+- `finalize(id, version, { postsDebt: false })`, and the same option of the sales invoices' `issue`:
+  the host posts this one document's debt itself (the lines of a payment plan, each on its own
+  day); the document then has no movement of its own. Left out, nothing changes.
+
 ## [2.13.1] - 2026-12-22
 
 ### Changed
