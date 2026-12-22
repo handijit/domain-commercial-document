@@ -1,3 +1,4 @@
+import { searchText } from "@handijitcom/data";
 import {
   COMMON_COLUMNS_SQL,
   liveUniqueIndexSql,
@@ -361,6 +362,20 @@ CREATE INDEX commercialdocument_document_date_idx ON commercialdocument_document
   WHERE deleted_at IS NULL;
 `;
 
+/** Step 6: a document is found by the other side's number too (`external_ref`). */
+const searchByExternalRef: ModuleStep = (db) => {
+  const write = db.prepare(
+    `UPDATE commercialdocument_document SET search = trim(search || ' ' || ?) WHERE id = ?`
+  );
+  const rows = db
+    .prepare(
+      `SELECT id, external_ref FROM commercialdocument_document WHERE external_ref IS NOT NULL`
+    )
+    .all() as { id: string; external_ref: string }[];
+  for (const { external_ref: reference, id } of rows)
+    write.run(searchText(reference), id);
+};
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
@@ -368,6 +383,7 @@ const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   SPECIAL_BASE_STEP,
   PRICE_BASIS_STEP,
   FORM_NUMBER_STEP,
+  searchByExternalRef,
 ]);
 
 /** The version this package's service expects. */

@@ -93,16 +93,18 @@ describe("a line's price basis", () => {
     const at = "2026-12-01T00:00:00.000Z";
     const id = "0193a3c4-7e21-7a3b-9c4d-0000000000d1";
     db.prepare(
-      `INSERT INTO commercialdocument_document (id, created_at, updated_at, type, direction, status, date, currency)
-       VALUES (?, ?, ?, 'quote', 'sales', 'draft', '2026-12-01', 'TRY')`
+      `INSERT INTO commercialdocument_document (id, created_at, updated_at, type, direction, status, date, currency, external_ref, search)
+       VALUES (?, ?, ?, 'quote', 'sales', 'draft', '2026-12-01', 'TRY', 'ŞB-77', 'teklif')`
     ).run(id, at, at);
     db.prepare(
       `INSERT INTO commercialdocument_line (id, created_at, updated_at, document_id, position, quantity, special_vat_base)
        VALUES ('0193a3c4-7e21-7a3b-9c4d-0000000000e1', ?, ?, ?, 1, 10000, 500)`
     ).run(at, at, id);
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 3, to: 5 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 3, to: 6 });
     const service = createCommercialDocumentService(createDataContext(db));
     const old = service.get(id)!;
+    // Step 6: found by the other side's number too.
+    expect(service.list({ search: "teklif sb-77" }).total).toBe(1);
     expect(old.lines[0]).toMatchObject({
       priceBasis: null,
       specialVatBase: 500,

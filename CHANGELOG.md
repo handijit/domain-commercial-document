@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-22
+
+### Changed
+
+- A document is found by the other side's own number (`externalRef`: the supplier's invoice or
+  dispatch number) as by its own; schema step 6 fills it in for the documents already written.
+
 ## [2.12.0] - 2026-12-22
 
 ### Changed

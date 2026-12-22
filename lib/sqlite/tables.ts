@@ -171,6 +171,7 @@ const documentTable = {
     "party_tax_number",
     "note",
     "channel_order_no",
+    "external_ref",
   ],
   description:
     "A commercial document (belge): a draft changes freely; once final it is numbered, its amounts are the calculation's and it never changes again. Its lira totals are kept at its fixed rate.",
