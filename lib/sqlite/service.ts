@@ -23,6 +23,8 @@ import type {
   UninvoicedDispatch,
 } from "@handijitcom/domain-commercial-document";
 
+import { createAccountMerge } from "./account-merge";
+import type { MovePartyAccount } from "./account-merge";
 import {
   compareRevisions,
   convert,
@@ -224,6 +226,12 @@ type CommercialDocumentService = {
     id: string,
     input: EDocumentInput
   ) => CommercialDocument;
+  /**
+   * Moves the documents of one party account to another, for domain-party's `onAccountMerge`.
+   * What a final document says stays as it was issued. Answers how many rows moved per
+   * `table.column`.
+   */
+  readonly movePartyAccount: MovePartyAccount;
 };
 
 /**
@@ -297,6 +305,7 @@ const createCommercialDocumentService = (
       excludeFromExport(ctx, id, reason),
     events: (id) => eventsOf(ctx, id),
     recordEDocument: (id, input) => recordEDocument(ctx, id, input),
+    movePartyAccount: createAccountMerge(data),
   };
 };
 

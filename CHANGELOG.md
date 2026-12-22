@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-22
+
+### Added
+
+- `movePartyAccount(fromId, toId, reason?)` on the service: the documents of an account that
+  domain-party merges into another move with it (`onAccountMerge`). Type `MovePartyAccount`.
+
 ## [2.6.0] - 2026-12-22
 
 ### Added

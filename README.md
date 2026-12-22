@@ -198,6 +198,10 @@ invoice **and its return** off the ledger, `unpostedTypes: [...SALES_INVOICE_TYP
 with the invoice alone kept off, its return would credit an amount the invoice never debited. A
 bookkeeping program leaves the option out, and both post.
 
+`movePartyAccount(fromId, toId, reason?)` moves the documents of one account to another when
+domain-party merges two (`createPartyStore`'s `onAccountMerge`); a final document keeps its number,
+its amounts and the party it was issued to.
+
 | Group    | Operations                                                                                                                                                                   |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                         |

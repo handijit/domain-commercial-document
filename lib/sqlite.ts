@@ -52,4 +52,5 @@ export type {
 } from "./sqlite/series-record";
 export { createCommercialDocumentService } from "./sqlite/service";
 export type { CommercialDocumentService } from "./sqlite/service";
+export type { MovePartyAccount } from "./sqlite/account-merge";
 export { COMMERCIAL_DOCUMENT_TABLES } from "./sqlite/tables";
