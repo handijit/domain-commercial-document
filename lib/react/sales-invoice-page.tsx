@@ -273,11 +273,16 @@ const Amounts = ({
   const { invoicePage, fields } = useCommercialDocumentTexts();
   const money = (amount: SalesInvoiceRow["payable"]): string =>
     formatMoney(amount, invoice.currency);
+  const otherTaxes = (isAdded: boolean) =>
+    (invoice.other_taxes ?? [])
+      .filter(({ amount }) => amount > 0 === isAdded)
+      .map(({ name, amount }) => ({ term: name, description: money(amount) }));
   return (
     <TotalsList
       items={[
         { term: fields.subtotal, description: money(invoice.subtotal) },
         { term: fields.vat_total, description: money(invoice.vat_total) },
+        ...otherTaxes(true),
         ...(invoice.withholding_total === 0
           ? []
           : [
@@ -286,6 +291,7 @@ const Amounts = ({
                 description: `-${money(invoice.withholding_total)}`,
               },
             ]),
+        ...otherTaxes(false),
         {
           term: invoicePage.total,
           description: money(invoice.payable),

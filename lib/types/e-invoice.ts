@@ -1,9 +1,14 @@
 import type { Kurus, Pct2, Price4, Qty4 } from "@handijitcom/decimal";
+import type {
+  OtherTaxInput,
+  OtvInput,
+  WithholdingInput,
+} from "@handijitcom/domain-tax";
 
 // The shapes of the e-invoice export: a final sales invoice written as GİB's UBL-TR 1.2 invoice
 // (an unsigned XML file the user uploads to his own integrator, who signs and sends it).
 import type { CommercialDocumentTexts } from "../shared/texts";
-import type { PartyInput } from "./model";
+import type { OtherTaxTotal, PartyInput } from "./model";
 
 /**
  * GİB's scenarios (`ProfileID`) the export writes: an e-Fatura (`TEMELFATURA`, or
@@ -193,6 +198,10 @@ type ReceivedInvoiceLine = {
   /** The line's amount without VAT, after the discount. */
   readonly amount: Kurus;
   readonly vatRate: Pct2;
+  /** The line's ÖTV, its other taxes and its VAT withholding, as a draft's line takes them. */
+  readonly otv: OtvInput | null;
+  readonly otherTaxes: readonly OtherTaxInput[];
+  readonly withholding: WithholdingInput | null;
 };
 
 /** What `readReceivedInvoice` reads from a received e-invoice's file. */
@@ -215,6 +224,10 @@ type ReceivedInvoice = {
   readonly totals: {
     readonly base: Kurus;
     readonly vat: Kurus;
+    /** The taxes beside VAT, by name; a withheld one (stopaj) below zero. */
+    readonly otherTaxes: readonly OtherTaxTotal[];
+    /** The VAT withheld. */
+    readonly withholding: Kurus;
     readonly payable: Kurus;
   };
 };

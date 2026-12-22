@@ -18,7 +18,7 @@ import { setup } from "./world";
 
 // What the package writes for ordinary documents (no special base, prices without VAT): the
 // layouts' sources, the printed pages, the UBL files and the portal sheets, as one plain value.
-// `fixtures/outputs-2.2` holds what 2.2.0 wrote for them.
+// `fixtures/outputs` holds them as released: a change of it is a change of what a program prints.
 
 const LABOUR: LineInput = {
   description: "İşçilik",

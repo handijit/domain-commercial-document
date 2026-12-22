@@ -124,10 +124,6 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "Müşteri e-Fatura mükellefi: faturası e-Arşiv portalından değil, e-Fatura olarak kesilir.",
     /** A line's issue: "2. satır: …". */
     lineIssue: "{line}. satır: {message}",
-    /** The tax kinds the export does not write. */
-    otv: "ÖTV",
-    otherTax: "Başka vergi",
-    stopaj: "Stopaj",
   },
   /**
    * GİB's e-Arşiv portal form, field by field in its order (`eArchivePortalSheet`): the labels
@@ -156,6 +152,9 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     specialVatBase: "Özel matrah tutarı",
     vatRate: "KDV oranı (%)",
     vatAmount: "KDV tutarı",
+    /** A line's tax beside VAT, added on the form by its name. */
+    taxRate: "{tax} oranı (%)",
+    taxAmount: "{tax} tutarı",
     lineTotal: "Mal/hizmet toplam tutarı",
     discountTotal: "Toplam iskonto",
     vatTotal: "Hesaplanan KDV",

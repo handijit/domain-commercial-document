@@ -220,6 +220,33 @@ describe("the badge and the columns", () => {
 });
 
 describe("the invoice's page", () => {
+  test("names each tax beside VAT, so the rows add up to the total", async () => {
+    await show({
+      subtotal: tl(14_753.78),
+      vat_total: tl(1_496.22),
+      other_taxes: [
+        { name: "Konaklama vergisi", amount: tl(145.45) },
+        { name: "Gelir vergisi stopajı", amount: tl(-100) },
+      ],
+      payable: tl(16_295.45),
+    });
+    const terms = [...document.querySelectorAll("dt")].map(
+      ({ textContent }) => textContent
+    );
+    expect(terms.slice(terms.indexOf("Ara toplam"))).toEqual([
+      "Ara toplam",
+      "KDV",
+      "Konaklama vergisi",
+      "Gelir vergisi stopajı",
+      "Toplam",
+      "Kalan",
+    ]);
+    const amountOf = (term: string) =>
+      screen.getByText(term).nextSibling?.textContent;
+    expect(amountOf("Konaklama vergisi")).toMatch(/^145,45/);
+    expect(amountOf("Gelir vergisi stopajı")).toMatch(/^-100,00/);
+  });
+
   test("shows the invoice, its links and its amounts; accessible", async () => {
     const onOpen = vi.fn();
     const onOpenParty = vi.fn();

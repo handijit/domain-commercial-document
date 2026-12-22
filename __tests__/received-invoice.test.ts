@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  calculateCommercialDocument,
   eInvoiceXml,
   isCommercialDocumentError,
   readReceivedInvoice,
 } from "../lib/index";
-import { p, pct, q } from "./support/units";
+import { p, pct, q, tl } from "./support/units";
 import { setup } from "./support/world";
 
 const line = (inner: string): string =>
@@ -95,6 +96,8 @@ describe("readReceivedInvoice", () => {
       totals: {
         base: 88_740,
         vat: 9437,
+        otherTaxes: [],
+        withholding: 0,
         payable: document.totals.payable,
       },
     });
@@ -111,6 +114,9 @@ describe("readReceivedInvoice", () => {
         discountAmount: 4860,
         amount: 43_740,
         vatRate: pct(1),
+        otv: null,
+        otherTaxes: [],
+        withholding: null,
       },
       expect.objectContaining({
         name: "Beyaz peynir",
@@ -150,6 +156,107 @@ describe("readReceivedInvoice", () => {
       ],
       totals: { base: 0, vat: 0, payable: 0 },
     });
+  });
+
+  test("tells each tax beside VAT, and a draft of the lines comes to the same total", () => {
+    const tax = (
+      code: string,
+      name: string,
+      base: number,
+      rate: number,
+      amount: number
+    ) =>
+      `<cac:TaxSubtotal><cbc:TaxableAmount>${String(base)}</cbc:TaxableAmount><cbc:TaxAmount>${String(amount)}</cbc:TaxAmount>${
+        rate === 0 ? "" : `<cbc:Percent>${String(rate)}</cbc:Percent>`
+      }<cac:TaxCategory><cac:TaxScheme><cbc:Name>${name}</cbc:Name><cbc:TaxTypeCode>${code}</cbc:TaxTypeCode></cac:TaxScheme></cac:TaxCategory></cac:TaxSubtotal>`;
+    const total = (name: string, ...taxes: string[]) =>
+      `<cac:${name}>${taxes.join("")}</cac:${name}>`;
+    const item = (quantity: number, amount: number, taxes: string) =>
+      line(
+        `<cbc:InvoicedQuantity unitCode="C62">${String(quantity)}</cbc:InvoicedQuantity>
+         <cbc:LineExtensionAmount>${String(amount)}</cbc:LineExtensionAmount>${taxes}
+         <cac:Item><cbc:Name>Kalem</cbc:Name></cac:Item>
+         <cac:Price><cbc:PriceAmount>${String(amount / quantity)}</cbc:PriceAmount></cac:Price>`
+      );
+    const VAT = ["0015", "KDV GERCEK"] as const;
+    const read = readReceivedInvoice(
+      invoice(
+        [
+          total(
+            "TaxTotal",
+            tax(...VAT, 630, 20, 126),
+            tax("0074", "ÖTV 4.LİSTE", 100, 20, 20),
+            tax("8004", "TRT PAYI", 100, 0, 10),
+            tax("0059", "", 500, 2, 10),
+            tax("9999", "Özel pay", 500, 0, 5),
+            tax("0003", "GV STOPAJI", 500, 20, 100)
+          ),
+          total("WithholdingTaxTotal", tax("616", "Diğer", 100, 50, 50)),
+          "<cac:LegalMonetaryTotal><cbc:TaxExclusiveAmount>600</cbc:TaxExclusiveAmount><cbc:PayableAmount>621</cbc:PayableAmount></cac:LegalMonetaryTotal>",
+          item(
+            4,
+            100,
+            total(
+              "TaxTotal",
+              tax(...VAT, 130, 20, 26),
+              tax("0074", "ÖTV 4.LİSTE", 100, 20, 20),
+              tax("8004", "TRT PAYI", 100, 0, 10),
+              tax("0003", "GV STOPAJI", 100, 0, 0)
+            )
+          ),
+          item(
+            1,
+            500,
+            total(
+              "TaxTotal",
+              tax(...VAT, 500, 20, 100),
+              tax("0059", "", 500, 2, 10),
+              tax("9999", "Özel pay", 500, 0, 5)
+            ) + total("WithholdingTaxTotal", tax("616", "Diğer", 100, 50, 50))
+          ),
+        ].join("")
+      )
+    );
+    expect(read.totals).toEqual({
+      base: tl(600),
+      vat: tl(126),
+      otherTaxes: [
+        { name: "ÖTV (IV sayılı liste)", amount: tl(20) },
+        { name: "TRT payı", amount: tl(10) },
+        { name: "Konaklama vergisi", amount: tl(10) },
+        { name: "Özel pay", amount: tl(5) },
+        { name: "Gelir vergisi stopajı", amount: tl(-100) },
+      ],
+      withholding: tl(50),
+      payable: tl(621),
+    });
+    expect(read.lines).toMatchObject([
+      {
+        otv: { kind: "percent", rate: pct(20), code: "0074" },
+        otherTaxes: [
+          { kind: "fixed", perUnit: p(2.5), code: "8004", inVatBase: true },
+        ],
+        withholding: null,
+      },
+      {
+        otv: null,
+        otherTaxes: [
+          { kind: "percent", rate: pct(2), code: "0059", inVatBase: false },
+          { kind: "fixed", perUnit: p(5), code: "9999", inVatBase: false },
+        ],
+        withholding: { code: "616", numerator: 5, denominator: 10 },
+      },
+    ]);
+    const { totals } = calculateCommercialDocument({
+      date: read.date,
+      lines: read.lines.map(({ name, ...each }) => ({
+        ...each,
+        description: name,
+      })),
+    });
+    // The file's stopaj is on no line of it.
+    expect(totals.payable).toBe(tl(721));
+    expect(totals.vatTotal).toBe(read.totals.vat);
   });
 
   test("a file without a supplier's number still reads", () => {

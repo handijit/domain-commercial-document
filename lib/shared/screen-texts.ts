@@ -15,6 +15,8 @@ const SCREEN_TEXTS = {
     currency: "Para birimi",
     subtotal: "Ara toplam",
     vat_total: "KDV",
+    other_tax_total: "Diğer vergiler",
+    other_tax_text: "Diğer vergilerin dökümü",
     withholding_total: "KDV tevkifatı",
     payable: "Tutar",
     open_amount: "Kalan",

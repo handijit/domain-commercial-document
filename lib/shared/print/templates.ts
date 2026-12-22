@@ -89,17 +89,13 @@ ${field(l.address, "{{partyAddress}}", " hd-field--2")}
   const totals = `<div class="hd-summary">
 <div>
 {{#if facts.isLira}}<p class="hd-note">${text(l.inWords)} {{totals.payable | words}}</p>{{/if}}
+{{#if baseTotals}}<p class="hd-note">${text(l.inBase)}: {{baseTotals.payable | money}}</p>{{/if}}
 {{#if facts.paymentMethod}}<p class="hd-note">${text(l.payment)}: {{facts.paymentMethod}}</p>{{/if}}
 {{#if facts.deliveryTerms}}<p class="hd-note">${text(l.deliveryTerms)}: {{facts.deliveryTerms}}</p>{{/if}}
 {{#if facts.note}}<p class="hd-note hd-text">{{facts.note}}</p>{{/if}}
 </div>
 <table class="hd-totals">
-<tr><td>${text(l.lineTotal)}</td><td>{{totals.lineTotal | money:facts.currency}}</td></tr>
-{{#if totals.discountTotal}}<tr><td>${text(l.discountTotal)}</td><td>{{totals.discountTotal | money:facts.currency}}</td></tr>{{/if}}
-{{#each taxes as tax}}<tr><td>{{tax.label}}{{#if tax.rate}} {{tax.rate | pct}}{{/if}}{{#if tax.share}} ({{tax.share}}){{/if}}{{#if tax.exemptionCode}} (${text(l.exemption)} {{tax.exemptionCode}}){{/if}}</td><td>{{tax.amount | money:facts.currency}}</td></tr>{{/each}}
-{{#if baseTotals}}<tr><td>${text(l.inBase)}</td><td>{{baseTotals.payable | money}}</td></tr>{{/if}}
-{{#if facts.withheld}}<tr><td>${text(l.grandTotal)}</td><td>{{totals.grandTotal | money:facts.currency}}</td></tr>
-<tr><td>${text(l.payable)}</td><td>{{totals.payable | money:facts.currency}}</td></tr>{{else}}<tr><td>${text(l.grandTotal)}</td><td>{{totals.grandTotal | money:facts.currency}}</td></tr>{{/if}}
+{{#each breakdown as row}}<tr><td>{{row.label}}</td><td>{{row.amount | money:facts.currency}}</td></tr>{{/each}}
 </table>
 </div>`;
   const options = `{{#if options}}

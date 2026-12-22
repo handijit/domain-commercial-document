@@ -14,6 +14,8 @@ import type {
   QuoteOption,
   Shipment,
 } from "../../types/model";
+import { breakdownRows, isWithheld, taxName } from "../breakdown";
+import type { BreakdownRow } from "../breakdown";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
 import type { CommercialDocumentTexts } from "../texts";
 
@@ -56,6 +58,8 @@ type PrintTax = {
   readonly exemptionCode: string | null;
   readonly base: Kurus;
   readonly amount: Kurus;
+  /** Taken off the grand total instead of being in it (VAT withholding, stopaj). */
+  readonly isWithheld: boolean;
   /**
    * Only on the row of a special VAT base (özel matrah), whose label names both: its GİB code
    * (801–812; `exemptionCode` is null, it is no exemption) and what VAT is not taken on.
@@ -109,6 +113,11 @@ type CommercialDocumentPrintData = {
   readonly options: readonly QuoteOption[];
   readonly lines: readonly PrintLine[];
   readonly taxes: readonly PrintTax[];
+  /**
+   * The amounts as the totals block lists them, signed: the lines without VAT, the discount, each
+   * tax, the grand total, then what is withheld and what is left to pay.
+   */
+  readonly breakdown: readonly BreakdownRow[];
   readonly totals: DocumentTotals;
   /** The lira totals of a foreign document; null for a lira one. */
   readonly baseTotals: BaseTotals | null;
@@ -224,7 +233,7 @@ const commercialDocumentPrintData = (
     };
   };
   const taxes = document.taxes.map((tax): PrintTax => ({
-    label: texts.print.taxes[tax.type],
+    label: taxName(tax, texts),
     code: tax.code,
     rate: tax.rate,
     share:
@@ -234,6 +243,7 @@ const commercialDocumentPrintData = (
     exemptionCode: tax.exemptionCode,
     base: tax.base,
     amount: tax.amount,
+    isWithheld: isWithheld(tax),
     ...specialBaseOf(tax),
   }));
   const isLira = document.currency === BASE_CURRENCY;
@@ -276,6 +286,7 @@ const commercialDocumentPrintData = (
     options: document.options,
     lines,
     taxes,
+    breakdown: breakdownRows(document, texts),
     totals: document.totals,
     baseTotals: isLira ? null : document.baseTotals,
   };

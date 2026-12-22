@@ -445,6 +445,13 @@ type BaseTotals = {
   readonly grandTotal: Kurus;
   readonly payable: Kurus;
 };
+/** What a tax beside VAT comes to on a document. */
+type OtherTaxTotal = {
+  /** The tax as a reader knows it: "Konaklama vergisi", "ÖTV". */
+  readonly name: string;
+  /** What it adds to the document, below zero for one that is withheld (stopaj). */
+  readonly amount: Kurus;
+};
 /** A document as read: the row, its lines, its breakdown and its state. */
 type CommercialDocument = {
   readonly id: string;
@@ -491,6 +498,11 @@ type CommercialDocument = {
   readonly formNumber: string | null;
   readonly note: string | null;
   readonly totals: DocumentTotals;
+  /**
+   * The taxes beside VAT and its withholding, each name once, so that `subtotal + vatTotal + Σ
+   * amount − withholdingTotal` is `payable`; a row of a list has them too.
+   */
+  readonly otherTaxes: readonly OtherTaxTotal[];
   /** The lira totals: stored when the document is final, worked out for a draft. */
   readonly baseTotals: BaseTotals | null;
   readonly lines: readonly DocumentLine[];
@@ -811,7 +823,6 @@ type DocumentEventRecord = {
 };
 
 export type {
-  PriceBasis,
   AccountEffect,
   BaseTotals,
   ClosedBy,
@@ -846,8 +857,10 @@ export type {
   LineProgress,
   LinkKind,
   NumberedBy,
+  OtherTaxTotal,
   Party,
   PartyInput,
+  PriceBasis,
   QuoteDecision,
   QuoteOption,
   QuoteOptionInput,

@@ -453,7 +453,7 @@ describe("eInvoiceIssues", () => {
           },
           {
             type: "diger",
-            code: "4080",
+            code: "kendi_vergim",
             rate: 500 as never,
             numerator: null,
             denominator: null,
@@ -477,7 +477,6 @@ describe("eInvoiceIssues", () => {
       })
     ).toEqual([
       "INTERNET_SALE@internetSale",
-      "TAX_NOT_SUPPORTED@lines",
       "TAX_NOT_SUPPORTED@lines",
       "TAX_NOT_SUPPORTED@lines",
     ]);

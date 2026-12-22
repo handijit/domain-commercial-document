@@ -16,7 +16,9 @@ import type {
 } from "@handijitcom/app-kit/react";
 import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2, Price4, Qty4 } from "@handijitcom/decimal";
+import { breakdownRows } from "@handijitcom/domain-commercial-document";
 import type {
+  CalculationInput,
   CommercialDocumentTexts,
   DocumentCalculation,
   DocumentIssue,
@@ -37,41 +39,34 @@ import {
 import type { EditorColumn, EditorRow } from "./use-document-editor";
 
 /**
- * The totals of a calculation as the document editor lists them: the lines' total, the
- * discount, each row of `@handijitcom/domain-tax`'s breakdown, the grand total, what is payable
- * after withholding and stopaj, and a foreign document's lira payable.
+ * The totals of a draft as the document editor lists them (`breakdownRows`): the lines without
+ * VAT, the discount, each tax, the grand total, what is withheld down to the amount to pay, and a
+ * foreign document's lira payable.
  */
 const documentTotals = (
-  calculation: DocumentCalculation,
-  currency: string,
+  draft: CalculationInput,
+  { totals, baseTotals, result }: DocumentCalculation,
   texts: CommercialDocumentTexts
 ): DocumentTotal[] => {
-  const t = texts.editor;
-  const { totals, baseTotals, result } = calculation;
-  const money = (amount: Kurus): string => formatMoney(amount, currency);
+  const { currency = BASE_CURRENCY } = draft;
+  const rows = breakdownRows(
+    { ...draft, totals, taxes: result.taxes },
+    texts,
+    texts.editor
+  );
   return [
-    { label: t.lineTotal, value: money(totals.lineTotal) },
-    ...(totals.discountTotal > 0
-      ? [{ label: t.discountTotal, value: money(totals.discountTotal) }]
-      : []),
-    ...result.taxes.map((tax) => ({
-      label: `${texts.print.taxes[tax.type]}${tax.rate === null ? "" : ` ${formatPct(tax.rate)}`}${
-        tax.numerator === null
-          ? ""
-          : ` (${String(tax.numerator)}/${String(tax.denominator)})`
-      }`,
-      value: money(tax.amount),
+    ...rows.map(({ label, amount }, index) => ({
+      label,
+      value: formatMoney(amount, currency),
+      ...(index === rows.length - 1 ? { isGrand: true } : {}),
     })),
-    {
-      label: t.grandTotal,
-      value: money(totals.grandTotal),
-      isGrand: totals.payable === totals.grandTotal,
-    },
-    ...(totals.payable === totals.grandTotal
-      ? []
-      : [{ label: t.payable, value: money(totals.payable), isGrand: true }]),
     ...(currency !== BASE_CURRENCY && baseTotals !== null
-      ? [{ label: t.payableBase, value: formatMoney(baseTotals.payable) }]
+      ? [
+          {
+            label: texts.editor.payableBase,
+            value: formatMoney(baseTotals.payable),
+          },
+        ]
       : []),
   ];
 };
@@ -326,7 +321,7 @@ const CommercialDocumentEditor = ({
           editor.removeLine(row.index);
         }}
         lineErrors={lineErrors}
-        totals={documentTotals(editor.calculation, currency, texts)}
+        totals={documentTotals(value, editor.calculation, texts)}
         actions={actions}
         footer={
           isChecked ? (

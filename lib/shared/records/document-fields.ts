@@ -63,6 +63,12 @@ const buildDocumentFields = ({
     currency: { kind: "text", label: label.currency, readOnly: true },
     subtotal: amount(label.subtotal),
     vat_total: amount(label.vat_total),
+    other_tax_total: amount(label.other_tax_total),
+    other_tax_text: {
+      kind: "text",
+      label: label.other_tax_text,
+      readOnly: true,
+    },
     withholding_total: amount(label.withholding_total),
     payable: amount(label.payable),
     open_amount: amount(label.open_amount),

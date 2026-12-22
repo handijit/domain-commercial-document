@@ -6,6 +6,37 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-22
+
+Needs `@handijitcom/tr-codes` 1.5.0.
+
+### Added
+
+- `otherTaxes` on a document and on a list's row: each tax beside VAT by its name ("Konaklama
+  vergisi", "ÖTV") and what it adds; a stopaj is below zero. A document record has `other_taxes`,
+  `other_tax_total` and `other_tax_text`, the last two as fields for a list, a report or an export.
+- `breakdownRows(document)`: a document's amounts as every list of them has them, signed, so the
+  rows above a total add up to it. The print data has them as `breakdown`; `otherTaxesOf(taxes)`.
+- The e-invoice file and the e-Arşiv portal sheet carry ÖTV and any other tax GİB has a code of
+  (the accommodation tax, 0059, on a SATIS invoice). Before, they refused such an invoice.
+- `readReceivedInvoice` reads a line's ÖTV, other taxes and VAT withholding as a draft takes them,
+  and the invoice's `totals.otherTaxes` and `totals.withholding`.
+
+### Changed
+
+- `documentTotals` takes the draft before its calculation: `documentTotals(draft, calculation, texts)`.
+- The layouts `invoice` and `offer` print the discount with a minus, and what is withheld after the
+  grand total, down to the amount to pay. The lira value of a foreign document is a note beside the
+  totals.
+- A tax is named by its GİB code: a corporate stopaj is no longer called an income tax one.
+
+### Fixed
+
+- The invoice's page left out ÖTV, other taxes and stopaj, so its rows did not add up to its total.
+- The printed totals and the editor's did not add up where something was withheld, nor where prices
+  include VAT: the lines' total had the VAT in it, which its row added again.
+- `readReceivedInvoice` counted every tax of the file as VAT.
+
 ## [2.15.0] - 2026-12-22
 
 ### Added

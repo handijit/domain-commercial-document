@@ -1,7 +1,7 @@
 import type { Kurus } from "@handijitcom/decimal";
 
 import type { EInvoiceIssue } from "./e-invoice";
-import type { DocumentStatus } from "./model";
+import type { DocumentStatus, OtherTaxTotal } from "./model";
 
 /**
  * A document as its record answers it (`/sqlite`'s `documentRecordService`) and as the invoice's
@@ -26,6 +26,12 @@ type DocumentRecordRow = {
   readonly currency: string;
   readonly subtotal: Kurus;
   readonly vat_total: Kurus;
+  /** The taxes beside VAT, by name; a withheld one (stopaj) below zero. */
+  readonly other_taxes: readonly OtherTaxTotal[];
+  /** Σ `other_taxes`: `subtotal + vat_total + other_tax_total − withholding_total` is `payable`. */
+  readonly other_tax_total: Kurus;
+  /** `other_taxes` in words, for a list, a report or an export; null when there is none. */
+  readonly other_tax_text: string | null;
   readonly withholding_total: Kurus;
   readonly payable: Kurus;
   /**

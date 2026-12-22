@@ -1,3 +1,5 @@
+import { formatMoney } from "@handijitcom/app-kit";
+import type { Kurus } from "@handijitcom/decimal";
 import {
   CommercialDocumentError,
   commercialDocumentError,
@@ -160,6 +162,18 @@ const documentRecordService = (
     currency: document.currency,
     subtotal: document.totals.subtotal,
     vat_total: document.totals.vatTotal,
+    other_taxes: document.otherTaxes,
+    other_tax_total: document.otherTaxes.reduce(
+      (sum, { amount }) => sum + amount,
+      0
+    ) as Kurus,
+    other_tax_text:
+      document.otherTaxes
+        .map(
+          ({ name, amount }) =>
+            `${name} ${formatMoney(amount, document.currency)}`
+        )
+        .join(", ") || null,
     withholding_total: document.totals.withholdingTotal,
     payable: document.totals.payable,
     open_amount: document.openAmount,

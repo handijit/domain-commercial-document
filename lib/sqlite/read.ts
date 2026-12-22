@@ -4,6 +4,7 @@ import {
   calculateCommercialDocument,
   effectiveOption,
   lineVatBase,
+  otherTaxesOf,
   resolveState,
 } from "@handijitcom/domain-commercial-document";
 import type {
@@ -235,14 +236,18 @@ const readDocument = (
   const lines: DocumentLine[] = lineRows.map(toLine);
   let totals = toTotals(row);
   let baseTotals = toBaseTotals(row);
-  let taxes = final
-    ? ctx
-        .all<TaxRow>(
-          "SELECT * FROM commercialdocument_tax WHERE document_id = ? ORDER BY position",
-          row.id
-        )
-        .map(toTax)
-    : [];
+  // A row of a list is read without its breakdown, unless a tax beside VAT is in it.
+  const hasTaxes =
+    withLines || row.otv_total + row.other_tax_total + row.stopaj_total !== 0;
+  let taxes =
+    final && hasTaxes
+      ? ctx
+          .all<TaxRow>(
+            "SELECT * FROM commercialdocument_tax WHERE document_id = ? ORDER BY position",
+            row.id
+          )
+          .map(toTax)
+      : [];
   const optionInputs = toOptions(row);
   if (final) taxes = withOutsideBase(row, taxes, lines, optionInputs);
   // A quote's chosen option: the accepted one, else the selected; null when none is chosen, as
@@ -260,7 +265,7 @@ const readDocument = (
     !final ||
     pricedOption !== effectiveOption(optionInputs, row.selected_option);
   let options: QuoteOption[] = [];
-  if ((!final && withLines) || optionInputs.length > 0) {
+  if ((!final && hasTaxes) || optionInputs.length > 0) {
     // A draft's breakdown and lira totals are worked out, never stored; so are a final quote's
     // when its accepted option is not the one stored.
     const calculation = calculateCommercialDocument({
@@ -332,6 +337,7 @@ const readDocument = (
     formNumber: row.form_number,
     note: row.note,
     totals,
+    otherTaxes: otherTaxesOf(taxes, ctx.texts),
     baseTotals,
     lines: withLines ? lines : [],
     taxes: withLines ? taxes : [],

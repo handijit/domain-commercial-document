@@ -3,7 +3,7 @@ import { instantToZonedTime } from "@handijitcom/date";
 import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2 } from "@handijitcom/decimal";
 import { isDay } from "@handijitcom/domain-tax";
-import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
+import type { DocumentLineResult } from "@handijitcom/domain-tax";
 import { isTckn, isVkn } from "@handijitcom/tr";
 import {
   findCode,
@@ -32,7 +32,8 @@ import type {
   DocumentLine,
   PartyInput,
 } from "../../types/model";
-import { calculateCommercialDocument, lineVatBase } from "../calculate";
+import { taxName } from "../breakdown";
+import { calculateCommercialDocument } from "../calculate";
 import { commercialDocumentError } from "../errors";
 import { isDocumentNumber } from "../numbers";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
@@ -422,14 +423,14 @@ const prepare = (
     add("CURRENCY_DIGITS", "currency", { currency: document.currency });
   if (document.currency !== BASE_CURRENCY && document.rate === null)
     add("RATE_REQUIRED", "rate");
-  const unsupported: readonly (readonly [TaxBreakdownRow["type"], string])[] = [
-    ["otv", texts.eInvoice.otv],
-    ["diger", texts.eInvoice.otherTax],
-    ["stopaj", texts.eInvoice.stopaj],
-  ];
-  for (const [kind, label] of unsupported)
-    if (document.taxes.some((tax) => tax.type === kind))
-      add("TAX_NOT_SUPPORTED", "lines", { tax: label });
+  // A tax is written by GİB's code of it; a stopaj is no part of a sales invoice.
+  for (const tax of document.taxes)
+    if (
+      tax.type === "stopaj" ||
+      ((tax.type === "otv" || tax.type === "diger") &&
+        findCode(TAX_TYPES, String(tax.code)) === null)
+    )
+      add("TAX_NOT_SUPPORTED", "lines", { tax: taxName(tax, texts) });
   const invoiceType = invoiceTypeOf(document, add);
   const returned = options.returned ?? [];
   if (invoiceType === "IADE") {
@@ -472,6 +473,47 @@ const eInvoiceIssues = (
   document: CommercialDocument,
   options: EInvoiceOptions
 ): EInvoiceIssue[] => prepare(document, options).issues;
+
+/** A tax of the invoice or of one of its lines, by GİB's code. */
+type InvoiceTax = {
+  readonly code: string;
+  /** Null for a fixed amount. */
+  readonly rate: Pct2 | null;
+  readonly base: Kurus;
+  readonly amount: Kurus;
+};
+
+/** The document's lines as calculated: their VAT bases, their taxes and their withheld shares. */
+const lineResultsOf = (
+  document: CommercialDocument
+): readonly DocumentLineResult[] =>
+  calculateCommercialDocument({
+    date: document.date,
+    currency: document.currency,
+    rate: document.rate,
+    pricesIncludeVat: document.pricesIncludeVat,
+    vatRounding: document.vatRounding,
+    documentDiscount: document.documentDiscountInput,
+    lines: document.lines,
+  }).result.lines;
+
+/** A line's taxes beside VAT. */
+const lineTaxesOf = (
+  line: DocumentLine,
+  { base, otherTaxes, otv }: DocumentLineResult
+): InvoiceTax[] => [
+  ...(line.otv === null
+    ? []
+    : [
+        {
+          code: String(line.otv.code),
+          rate: line.otv.kind === "percent" ? line.otv.rate : null,
+          base,
+          amount: otv,
+        },
+      ]),
+  ...otherTaxes,
+];
 
 /** The time of issue: the document's own, else the moment it was made final in `timeZone`. */
 const issueTimeOf = (document: CommercialDocument, timeZone: string): string =>
@@ -562,7 +604,6 @@ const eInvoiceXml = (
     leaf(name, amountOf(value, plan.digits), { currencyID: currency });
   const number = document.number as string;
   const uuid = document.id.toUpperCase();
-  const vatName = (findCode(TAX_TYPES, VAT_CODE) as TaxType).shortName;
   const exemptionNodes = (code: string | null): (XmlNode | null)[] =>
     code === null
       ? [null, null]
@@ -573,21 +614,23 @@ const eInvoiceXml = (
             (findCode(TAX_EXEMPTION_REASONS, code) as TaxExemptionReason).name
           ),
         ];
-  const vatSubtotal = (
-    base: Kurus,
-    amount: Kurus,
-    rate: Pct2,
-    exemptionCode: string | null
-  ): XmlNode =>
+  const taxSubtotal = ({
+    amount,
+    base,
+    code,
+    exemptionCode = null,
+    rate,
+  }: InvoiceTax & { readonly exemptionCode?: string | null }): XmlNode =>
     node("cac:TaxSubtotal", [
       money("cbc:TaxableAmount", base),
       money("cbc:TaxAmount", amount),
-      leaf("cbc:Percent", percentOf(rate)),
+      // A fixed amount has no percentage.
+      rate === null ? null : leaf("cbc:Percent", percentOf(rate)),
       node("cac:TaxCategory", [
         ...exemptionNodes(exemptionCode),
         node("cac:TaxScheme", [
-          leaf("cbc:Name", vatName),
-          leaf("cbc:TaxTypeCode", VAT_CODE),
+          leaf("cbc:Name", (findCode(TAX_TYPES, code) as TaxType).shortName),
+          leaf("cbc:TaxTypeCode", code),
         ]),
       ]),
     ]);
@@ -610,19 +653,11 @@ const eInvoiceXml = (
         ]),
       ]),
     ]);
-  // The withheld share each line was calculated with (a line may leave it to the code list).
-  const calculated = calculateCommercialDocument({
-    date: document.date,
-    currency,
-    rate: document.rate,
-    pricesIncludeVat: document.pricesIncludeVat,
-    vatRounding: document.vatRounding,
-    documentDiscount: document.documentDiscountInput,
-    lines: document.lines,
-  }).result.lines;
+  const calculated = lineResultsOf(document);
   const figures = invoiceFigures(document, plan.digits);
   const lineNode = (line: DocumentLine, index: number): XmlNode => {
-    const result = calculated[index] as (typeof calculated)[number];
+    const result = calculated[index] as DocumentLineResult;
+    const others = lineTaxesOf(line, result);
     const { price, gross, discount } = figures.lines[index] as LineFigures;
     return node("cac:InvoiceLine", [
       leaf("cbc:ID", String(line.position)),
@@ -639,13 +674,21 @@ const eInvoiceXml = (
             money("cbc:BaseAmount", gross),
           ]),
       node("cac:TaxTotal", [
-        money("cbc:TaxAmount", line.vatAmount),
-        vatSubtotal(
-          lineVatBase(line, document.pricesIncludeVat),
-          line.vatAmount,
-          line.vatRate,
-          line.exemptionCode
+        money(
+          "cbc:TaxAmount",
+          others.reduce(
+            (sum, { amount }) => sum + amount,
+            line.vatAmount as number
+          )
         ),
+        taxSubtotal({
+          code: VAT_CODE,
+          base: result.vatBase,
+          amount: line.vatAmount,
+          rate: line.vatRate,
+          exemptionCode: line.exemptionCode,
+        }),
+        ...others.map((tax) => taxSubtotal(tax)),
       ]),
       line.withholdingAmount === 0
         ? null
@@ -674,7 +717,8 @@ const eInvoiceXml = (
       ]),
     ]);
   };
-  const vatRows = document.taxes.filter((tax) => tax.type === "kdv");
+  // No issue: what is not withheld VAT is VAT, ÖTV or a tax of GİB's list.
+  const taxRows = document.taxes.filter((tax) => tax.type !== "tevkifat");
   const withholdingRows = document.taxes.filter(
     (tax) => tax.type === "tevkifat"
   );
@@ -735,9 +779,15 @@ const eInvoiceXml = (
             optionalLeaf("cbc:Date", document.rateDate),
           ]),
       node("cac:TaxTotal", [
-        money("cbc:TaxAmount", totals.vatTotal),
-        ...vatRows.map((tax) =>
-          vatSubtotal(tax.base, tax.amount, tax.rate as Pct2, tax.exemptionCode)
+        money(
+          "cbc:TaxAmount",
+          totals.vatTotal + totals.otvTotal + totals.otherTaxTotal
+        ),
+        ...taxRows.map((tax) =>
+          taxSubtotal({
+            ...tax,
+            code: tax.type === "kdv" ? VAT_CODE : (tax.code as string),
+          })
         ),
       ]),
       withholdingRows.length === 0
@@ -785,4 +835,11 @@ const eInvoiceXml = (
 };
 
 export type { PrepareOptions, Purpose, UblParty };
-export { eInvoiceIssues, eInvoiceXml, prepare, UNKNOWN_TCKN };
+export {
+  eInvoiceIssues,
+  eInvoiceXml,
+  lineResultsOf,
+  lineTaxesOf,
+  prepare,
+  UNKNOWN_TCKN,
+};

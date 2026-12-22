@@ -24,8 +24,8 @@ Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/docum
 the invoice's says it is not the e-document.
 
 - No runtime dependency of its own: every import is a `@handijitcom` peer.
-- Three entries: pure (`.`, 29.5 kB gzip), SQLite (`/sqlite`, 39.5 kB) and React (`/react`,
-  4.0 kB); ESM and CommonJS with types for both.
+- Three entries: pure (`.`, 36.4 kB gzip), SQLite (`/sqlite`, 47.0 kB) and React (`/react`,
+  10.1 kB); ESM and CommonJS with types for both.
 - 265 tests, 100 % statements, branches, functions and lines; the e-invoice files are checked
   against GİB's own schema and schematron.
 - Node 24+, Electron's main and utility processes, any evergreen browser for the pure and React
@@ -172,6 +172,7 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
 | Export                                                                                                                                      | What it does                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `calculateCommercialDocument(input)`                                                                                                        | The totals, lira totals, breakdown and each option's totals, from domain-tax's `calculateDocument`.                                                                                                                                                                                                                                                                                                                                                               |
+| `breakdownRows(document, texts?)`, `otherTaxesOf(taxes, texts?)`                                                                            | A document's amounts as rows that add up (lines, discount, each tax by name, grand total, what is withheld, amount to pay), and its taxes beside VAT by name.                                                                                                                                                                                                                                                                                                     |
 | `validateDocument(input, type, { texts?, calculation? })`                                                                                   | What stops a draft from being final, as Turkish sentences; the check `finalize` runs.                                                                                                                                                                                                                                                                                                                                                                             |
 | `effectiveOption`, `storedRate`, `lineVatBase`                                                                                              | The option a quote is priced with; the rate a final document stores; the amount a saved line's VAT is taken on.                                                                                                                                                                                                                                                                                                                                                   |
 | `BUILT_IN_DOCUMENT_TYPES`, `SALES_INVOICE_TYPES`, `defineDocumentType`, `createTypeRegistry`                                                | The built-in types (the sales invoice and its return in `SALES_INVOICE_TYPES`) and a sector package's own.                                                                                                                                                                                                                                                                                                                                                        |
@@ -435,7 +436,9 @@ neither.
 - **The parties:** the company's VKN (or a sole proprietor's TCKN with the owner's names), tax
   office, district and province; the buyer from `buyer.party` (the customer's current card) or the
   document's party.
-- **Not written** (an issue instead): ÖTV, other taxes, stopaj, an internet sale, a special
+- **Other taxes:** ÖTV, the accommodation tax (0059, on a `SATIS` invoice) and any other tax GİB
+  has a code of stand beside VAT in the same `TaxTotal`, a fixed amount without a percentage.
+- **Not written** (an issue instead): a tax GİB has no code of, stopaj, an internet sale, a special
   base code without its base, a registered export, a withholding return, a buyer abroad, a
   currency with more than two decimals.
 
@@ -527,9 +530,9 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
-| `build/index.mjs`  | 31.76 kB | 35.00 kB |
-| `build/sqlite.mjs` | 44.03 kB | 48.50 kB |
-| `build/react.mjs`  | 9.78 kB  | 10.80 kB |
+| `build/index.mjs`  | 36.39 kB | 40.00 kB |
+| `build/sqlite.mjs` | 46.97 kB | 48.50 kB |
+| `build/react.mjs`  | 10.12 kB | 10.80 kB |
 | `build/styles.css` | 0.45 kB  | 0.50 kB  |
 
 ## Contributing

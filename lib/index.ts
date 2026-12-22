@@ -3,6 +3,12 @@
 // state of a document, revision comparison, the e-invoice file (GİB's UBL-TR), the refusals, the
 // texts and the printed layouts for `@handijitcom/doc-template`. It holds no tables and no Node module, so it loads in Electron's
 // main process, the data process, a renderer and a worker alike. This file holds no logic.
+export { breakdownRows, otherTaxesOf } from "./shared/breakdown";
+export type {
+  BreakdownLabels,
+  BreakdownRow,
+  BreakdownSource,
+} from "./shared/breakdown";
 export {
   calculateCommercialDocument,
   effectiveOption,

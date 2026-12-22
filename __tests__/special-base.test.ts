@@ -9,7 +9,12 @@ import {
   eInvoiceIssues,
   lineVatBase,
 } from "../lib/index";
-import type { CommercialDocument, DraftInput, LineInput } from "../lib/index";
+import type {
+  CommercialDocument,
+  DocumentLine,
+  DraftInput,
+  LineInput,
+} from "../lib/index";
 import { FIRM, PERSON, SUPPLIER, validFile, valuesOf } from "./support/parties";
 import { p, pct, q, tl } from "./support/units";
 import { refusal, setup } from "./support/world";
@@ -57,6 +62,11 @@ const kdv = (document: CommercialDocument) =>
   ]);
 
 describe("a line's special VAT base", () => {
+  test("a line without one is taxed on its base", () => {
+    const [line] = issue(setup(), { lines: [REPAIR] }).lines;
+    expect(lineVatBase(line as DocumentLine, false)).toBe(tl(100));
+  });
+
   test("is saved, taxed and read back, in the draft and in the final document alike", () => {
     const world = setup();
     const made = world.service.createDraft({

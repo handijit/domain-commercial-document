@@ -6,11 +6,13 @@ import {
 } from "@handijitcom/app-kit";
 import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus } from "@handijitcom/decimal";
+import type { DocumentLineResult } from "@handijitcom/domain-tax";
 import { toTitleTr } from "@handijitcom/tr";
 import {
   findCode,
   getCurrency,
   TAX_EXEMPTION_REASONS,
+  TAX_TYPES,
   UNIT_CODES,
   WITHHOLDINGS,
 } from "@handijitcom/tr-codes";
@@ -23,8 +25,9 @@ import type {
 } from "../../types/e-invoice";
 import type { CommercialDocument } from "../../types/model";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
+import { taxName } from "../breakdown";
 import { lineVatBase } from "../calculate";
-import { prepare } from "./e-invoice";
+import { lineResultsOf, lineTaxesOf, prepare } from "./e-invoice";
 import type { UblParty } from "./e-invoice";
 import { invoiceFigures } from "./figures";
 import type { LineFigures } from "./figures";
@@ -156,6 +159,7 @@ const eArchivePortalSheet = (
     ...(address === "" ? [] : [field("buyer.address", words.address, address)]),
   ];
   const figures = invoiceFigures(document, plan.digits);
+  const results = lineResultsOf(document);
   const lines: EArchivePortalLine[] = document.lines.map((line, index) => {
     const { price, discount } = figures.lines[index] as LineFigures;
     return {
@@ -184,6 +188,28 @@ const eArchivePortalSheet = (
             ]),
         field("vatRate", words.vatRate, formatScaled(line.vatRate, 2)),
         field("vatAmount", words.vatAmount, money(line.vatAmount)),
+        // "Vergi ekle" on the form: each other tax with its rate (none for a fixed amount).
+        ...lineTaxesOf(line, results[index] as DocumentLineResult).flatMap(
+          ({ amount, code, rate }) => {
+            const name = findCode(TAX_TYPES, code)?.title ?? code;
+            return [
+              ...(rate === null
+                ? []
+                : [
+                    field(
+                      `tax.${code}.rate`,
+                      fillText(words.taxRate, { tax: name }),
+                      formatScaled(rate, 2)
+                    ),
+                  ]),
+              field(
+                `tax.${code}.amount`,
+                fillText(words.taxAmount, { tax: name }),
+                money(amount)
+              ),
+            ];
+          }
+        ),
       ],
     };
   });
@@ -200,6 +226,15 @@ const eArchivePortalSheet = (
           ),
         ]),
     field("vatTotal", words.vatTotal, money(totals.vatTotal)),
+    ...document.taxes
+      .filter(({ type }) => type === "otv" || type === "diger")
+      .map((tax) =>
+        field(
+          `taxTotal.${String(tax.code)}`,
+          taxName(tax, texts),
+          money(tax.amount)
+        )
+      ),
     field("grandTotal", words.grandTotal, money(totals.grandTotal)),
     ...(totals.withholdingTotal === 0
       ? []

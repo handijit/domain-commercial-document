@@ -5,6 +5,8 @@ import type {
   DocumentDiscount,
   LineInput,
 } from "../../lib/index";
+import { generator } from "../support/random";
+import type { Rng } from "../support/random";
 import { product, PRODUCTS, setup } from "../support/world";
 import { pct, q } from "../support/units";
 
@@ -13,24 +15,7 @@ import { pct, q } from "../support/units";
 // source, and once the source is used up they add up to it exactly. The VAT is each document's
 // own rounding (line by line), so a total may be off by half a kuruş a line, never by a discount.
 
-/** A small seeded generator (mulberry32): the same seed, the same documents. */
-const generator = (seed: number) => {
-  let state = seed >>> 0;
-  const next = (): number => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-  /** An integer from `min` to `max`, both included. */
-  const int = (min: number, max: number): number =>
-    min + Math.floor(next() * (max - min + 1));
-  return { next, int };
-};
-
 type Fixture = ReturnType<typeof setup>;
-type Rng = ReturnType<typeof generator>;
 
 const ITEMS = ["vida", "boya", "montaj"] as const;
 
