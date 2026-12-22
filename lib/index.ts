@@ -149,6 +149,7 @@ export type {
   QuoteOption,
   QuoteOptionInput,
   QuoteOutcome,
+  PriceBasis,
   RecordRef,
   RemainingLine,
   RevisionComparison,

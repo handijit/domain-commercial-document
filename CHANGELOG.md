@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-22
+
+### Added
+
+- `priceBasis` on a line: a JSON object the program keeps with the price (a rate and its hour, grams,
+  labour); carried to the documents made from the line. Type `PriceBasis`, text
+  `validation.priceBasis`.
+- Schema step 4 (`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` 4): the nullable column `price_basis_json`.
+
 ## [2.5.0] - 2026-12-22
 
 ### Added

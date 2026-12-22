@@ -19,6 +19,7 @@ import type {
   LineInclusion,
   LineInput,
   PartyInput,
+  PriceBasis,
   RecordRef,
 } from "@handijitcom/domain-commercial-document";
 import { isDay } from "@handijitcom/domain-tax";
@@ -50,6 +51,17 @@ const OFFERS: ReadonlySet<DocumentRole> = new Set<DocumentRole>([
   "proforma",
 ]);
 
+/** Null, or a plain object JSON keeps (no cycle, no BigInt). */
+const isPriceBasis = (value: unknown): boolean => {
+  if (value === null) return true;
+  if (typeof value !== "object" || Array.isArray(value)) return false;
+  try {
+    return JSON.stringify(value).startsWith("{");
+  } catch {
+    return false;
+  }
+};
+
 /** A line with every field it is stored with. */
 type NormalLine = {
   /** Left out for a new line. */
@@ -65,6 +77,7 @@ type NormalLine = {
   readonly vatRate: Pct2;
   readonly exemptionCode: string | null;
   readonly specialVatBase: Kurus | null;
+  readonly priceBasis: PriceBasis | null;
   readonly otv: LineInput["otv"];
   readonly withholding: LineInput["withholding"];
   readonly stopajRate: Pct2 | null;
@@ -224,6 +237,8 @@ const checkShape = (
         ))
     )
       bad(`lines.${String(index)}.serialNumbers`, validation.serial);
+    if (!isPriceBasis(line.priceBasis ?? null))
+      bad(`lines.${String(index)}.priceBasis`, validation.priceBasis);
     const option = line.option ?? null;
     if (option !== null && !keys.includes(option))
       bad(`lines.${String(index)}.option`, unknown(option));
@@ -264,6 +279,7 @@ const normalizeLine = (ctx: Context, line: LineInput): NormalLine => {
         ? (info?.exemptionCode ?? null)
         : line.exemptionCode,
     specialVatBase: line.specialVatBase ?? null,
+    priceBasis: line.priceBasis ?? null,
     otv: line.otv === undefined ? (info?.otv ?? null) : line.otv,
     withholding:
       line.withholding === undefined
@@ -314,6 +330,7 @@ const lineValues = (
     vat_rate: line.vatRate,
     exemption_code: line.exemptionCode,
     special_vat_base: line.specialVatBase,
+    price_basis_json: line.priceBasis,
     otv_kind: otv?.kind ?? null,
     otv_rate: otv?.kind === "percent" ? otv.rate : null,
     otv_per_unit: otv?.kind === "fixed" ? otv.perUnit : null,
@@ -495,6 +512,7 @@ const lineInputOf = (row: LineRow): LineInput => {
     vatRate: line.vatRate,
     exemptionCode: line.exemptionCode,
     specialVatBase: line.specialVatBase,
+    priceBasis: line.priceBasis,
     otv: line.otv,
     withholding: line.withholding,
     stopajRate: line.stopajRate,

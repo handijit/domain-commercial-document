@@ -386,6 +386,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     tooManyDiscounts: "Bir satıra en fazla 3 iskonto oranı girilir.",
     recordRef: 'Kayıt türü "paket.varlık" biçiminde olmalı.',
     reason: "Bir gerekçe yazın.",
+    priceBasis: "Fiyat dayanağı okunamadı.",
     serial: "Seri numaraları boş olmayan metinlerden oluşmalı.",
     plate: "Plakayı 34 ABC 123 biçiminde girin.",
     tckn: "T.C. kimlik numarası 11 haneli ve geçerli olmalı.",

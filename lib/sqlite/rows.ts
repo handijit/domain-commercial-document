@@ -11,6 +11,7 @@ import type {
   LinkKind,
   Party,
   QuoteOptionInput,
+  PriceBasis,
   RecordRef,
   Series,
   Shipment,
@@ -140,6 +141,7 @@ type LineRow = {
   vat_rate: number;
   exemption_code: string | null;
   special_vat_base: number | null;
+  price_basis_json: string | null;
   otv_kind: string | null;
   otv_rate: number | null;
   otv_per_unit: number | null;
@@ -257,6 +259,10 @@ const toLine = (row: LineRow): DocumentLine => ({
   vatRate: row.vat_rate as Pct2,
   exemptionCode: row.exemption_code,
   specialVatBase: row.special_vat_base as Kurus | null,
+  priceBasis:
+    row.price_basis_json === null
+      ? null
+      : (JSON.parse(row.price_basis_json) as PriceBasis),
   otv: toOtv(row),
   withholding: toWithholding(row),
   stopajRate: row.stopaj_rate as Pct2 | null,

@@ -150,7 +150,7 @@ describe("schema step 2", () => {
         }[]
       ).map((column) => column.name);
     expect(columns()).not.toContain("edocument_number");
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 1, to: 3 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 1, to: 4 });
     expect(columns()).toEqual(
       expect.arrayContaining(["edocument_number", "edocument_uuid"])
     );
@@ -191,7 +191,7 @@ describe("schema step 3", () => {
       for (const row of rows)
         insert.run(...columns.map((column) => row[column] ?? null));
     }
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 2, to: 3 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 2, to: 4 });
     const read = createCommercialDocumentService(createDataContext(db)).get(
       invoice.id
     );

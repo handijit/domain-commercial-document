@@ -151,6 +151,9 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
   bullion's value or the purchase price), with GİB's code in `exemptionCode` (801–812). The
   breakdown keeps such lines in a row of their own with `outsideVatBase`, what VAT is not taken on.
   A conversion carries the source's share; a return always has it.
+- **Price basis:** a line's `priceBasis` is the program's own JSON object of what the unit price was
+  worked out from (the day's gold rate and its hour, grams, labour). It is stored with the line,
+  carried to the documents made from it, never read by the package.
 - **A sales return is an invoice** of type `IADE`: `finalize` numbers it from its own type's series
   or, given the `seriesId`, from the series of the invoice it gives back.
 - **Quotes:** up to four options priced on their own beside the shared lines, a discussed option

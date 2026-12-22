@@ -345,11 +345,17 @@ ALTER TABLE commercialdocument_line ADD COLUMN special_vat_base INTEGER
   CHECK (special_vat_base IS NULL OR special_vat_base >= 0);
 `;
 
+/** Step 4: what a line's price was worked out from, the program's own; NULL for none. */
+const PRICE_BASIS_STEP = `
+ALTER TABLE commercialdocument_line ADD COLUMN ${JSON_OF("price_basis_json", "object")};
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
   E_DOCUMENT_STEP,
   SPECIAL_BASE_STEP,
+  PRICE_BASIS_STEP,
 ]);
 
 /** The version this package's service expects. */

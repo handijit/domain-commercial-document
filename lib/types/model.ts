@@ -241,6 +241,8 @@ type DocumentDiscount =
   | {
       readonly rate: Pct2;
     };
+/** The program's own record of a price's origin (`LineInput.priceBasis`). */
+type PriceBasis = Readonly<Record<string, unknown>>;
 /** One line as given to a draft. Fields an item source knows are filled from it when absent. */
 type LineInput = {
   /** A line of the draft being changed keeps its id; left out, a new line. */
@@ -271,6 +273,12 @@ type LineInput = {
    * is given here. Null or left out: the line has none.
    */
   readonly specialVatBase?: Kurus | null;
+  /**
+   * What the unit price was worked out from (the day's gold rate and its hour, the grams, the
+   * labour), as the program keeps it: a JSON object the package stores, carries on to the
+   * documents made from the line and never reads. Null or left out: none.
+   */
+  readonly priceBasis?: PriceBasis | null;
   readonly otv?: OtvInput | null;
   readonly withholding?: WithholdingInput | null;
   readonly stopajRate?: Pct2 | null;
@@ -373,6 +381,8 @@ type DocumentLine = {
   readonly exemptionCode: string | null;
   /** The special VAT base as entered (özel matrah), or null when VAT is on the whole amount. */
   readonly specialVatBase: Kurus | null;
+  /** What the unit price was worked out from, as given; null for none. */
+  readonly priceBasis: PriceBasis | null;
   readonly otv: OtvInput | null;
   readonly withholding: WithholdingInput | null;
   readonly stopajRate: Pct2 | null;
@@ -799,6 +809,7 @@ type DocumentEventRecord = {
 };
 
 export type {
+  PriceBasis,
   AccountEffect,
   BaseTotals,
   ClosedBy,

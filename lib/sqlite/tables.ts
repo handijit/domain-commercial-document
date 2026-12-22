@@ -222,6 +222,11 @@ const line = {
       scale: "kurus",
       specName: "ozel_matrah",
     },
+    price_basis_json: {
+      type: "json",
+      nullable: true,
+      specName: "fiyat_dayanagi",
+    },
     otv_kind: { type: "text", nullable: true },
     otv_rate: { type: "integer", nullable: true, scale: "pct2" },
     otv_per_unit: { type: "integer", nullable: true, scale: "price4" },
