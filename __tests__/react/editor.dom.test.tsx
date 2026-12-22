@@ -119,10 +119,13 @@ describe("the document editor", () => {
     );
     expect(screen.getByText("Ürün seçin")).toBeTruthy();
     expect(screen.queryByRole("button", { name: /Satır ekle/ })).toBeNull();
+    // An unfinished draft is no mistake: nothing is missing until it is issued.
+    expect(screen.queryByText("Düzeltilecekler")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Taslağı kaydet/ }));
     expect(onSaveDraft).toHaveBeenCalledWith(start);
     fireEvent.click(screen.getByRole("button", { name: /Faturayı kes/ }));
     expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Düzeltilecekler")).toBeTruthy();
   });
 
   test("cells edited from the keyboard; a cell that is no number refused", async () => {

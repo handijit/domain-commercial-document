@@ -24,7 +24,7 @@ import type {
   DraftInput,
   LineInput,
 } from "@handijitcom/domain-commercial-document";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { IssueList } from "./issue-list";
@@ -96,7 +96,8 @@ type CommercialDocumentEditorProps = {
   /** What submitting does ("Faturayı kes"); default "Kaydet". */
   readonly submitLabel?: string;
   /**
-   * Keeps the draft as it stands, its issues too (⌘S); submitting is then its own step (⌘↵).
+   * Keeps the draft as it stands, its issues too (⌘S); submitting is then its own step (⌘↵), and
+   * what is missing is said once it is tried.
    */
   readonly onSaveDraft?: (value: DraftInput) => void;
   /** The host's form that adds a line (a card's picker), in place of "Satır ekle". */
@@ -131,6 +132,9 @@ const CommercialDocumentEditor = ({
   const t = texts.editor;
   const editor = useDocumentEditor({ value, onChange, type });
   const root = useRef<HTMLDivElement>(null);
+  // A draft that may be kept unfinished is no mistake until its issuing is tried.
+  const [isTried, setIsTried] = useState(false);
+  const isChecked = onSaveDraft === undefined || isTried;
   const currency = value.currency ?? BASE_CURRENCY;
   const select = (issue: DocumentIssue): void => {
     if (issue.line === null) {
@@ -259,7 +263,7 @@ const CommercialDocumentEditor = ({
   const keyOf = (index: number): string =>
     (editor.rows[index] as EditorRow).key;
   const lineErrors: Record<string, string> = {};
-  for (const issue of editor.issues)
+  for (const issue of isChecked ? editor.issues : [])
     if (issue.line !== null && editor.rows[issue.line] !== undefined) {
       const id = `${keyOf(issue.line)}:${columnOf(issue.field)}`;
       lineErrors[id] ??= issue.message;
@@ -287,8 +291,12 @@ const CommercialDocumentEditor = ({
             isPrimary: true,
             run: () => {
               const first = editor.issues[0];
-              if (first === undefined) onSubmit(value);
-              else select(first);
+              if (first === undefined) {
+                onSubmit(value);
+                return;
+              }
+              setIsTried(true);
+              select(first);
             },
           },
         ]),
@@ -320,7 +328,11 @@ const CommercialDocumentEditor = ({
         lineErrors={lineErrors}
         totals={documentTotals(editor.calculation, currency, texts)}
         actions={actions}
-        footer={<IssueList issues={editor.issues} onSelect={select} />}
+        footer={
+          isChecked ? (
+            <IssueList issues={editor.issues} onSelect={select} />
+          ) : null
+        }
         problem={problem}
       />
     </div>

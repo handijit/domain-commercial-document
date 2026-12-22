@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-22
+
+### Changed
+
+- `CommercialDocumentEditor` with `onSaveDraft`: what is missing (the list and the cells' errors) is
+  said once issuing is tried, not on a draft just opened. Without `onSaveDraft` nothing changes.
+
 ## [2.11.1] - 2026-12-22
 
 ### Fixed
