@@ -329,6 +329,7 @@ const readDocument = (
     scopeId: row.scope_id,
     origin: ref(row.origin_type, row.origin_id),
     externalRef: row.external_ref,
+    formNumber: row.form_number,
     note: row.note,
     totals,
     baseTotals,

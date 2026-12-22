@@ -487,6 +487,8 @@ type CommercialDocument = {
   readonly scopeId: string | null;
   readonly origin: RecordRef | null;
   readonly externalRef: string | null;
+  /** The number of the printed form it was written on (`recordFormNumber`), or null. */
+  readonly formNumber: string | null;
   readonly note: string | null;
   readonly totals: DocumentTotals;
   /** The lira totals: stored when the document is final, worked out for a draft. */

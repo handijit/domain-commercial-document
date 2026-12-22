@@ -100,7 +100,7 @@ describe("a line's price basis", () => {
       `INSERT INTO commercialdocument_line (id, created_at, updated_at, document_id, position, quantity, special_vat_base)
        VALUES ('0193a3c4-7e21-7a3b-9c4d-0000000000e1', ?, ?, ?, 1, 10000, 500)`
     ).run(at, at, id);
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 3, to: 4 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 3, to: 5 });
     const service = createCommercialDocumentService(createDataContext(db));
     const old = service.get(id)!;
     expect(old.lines[0]).toMatchObject({

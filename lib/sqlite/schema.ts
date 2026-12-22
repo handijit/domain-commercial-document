@@ -350,12 +350,24 @@ const PRICE_BASIS_STEP = `
 ALTER TABLE commercialdocument_line ADD COLUMN ${JSON_OF("price_basis_json", "object")};
 `;
 
+/**
+ * Step 5: the number of the printed form a final document was written on, a bond column like the
+ * e-document's; and an index over the day, for a list of every type newest first.
+ */
+const FORM_NUMBER_STEP = `
+ALTER TABLE commercialdocument_document ADD COLUMN form_number TEXT
+  CHECK (form_number IS NULL OR length(form_number) BETWEEN 1 AND 40);
+CREATE INDEX commercialdocument_document_date_idx ON commercialdocument_document (date, number)
+  WHERE deleted_at IS NULL;
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
   E_DOCUMENT_STEP,
   SPECIAL_BASE_STEP,
   PRICE_BASIS_STEP,
+  FORM_NUMBER_STEP,
 ]);
 
 /** The version this package's service expects. */

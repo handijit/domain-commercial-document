@@ -405,6 +405,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     quantity: "Miktar sıfırdan büyük olmalı.",
     eDocumentNumber:
       "e-Belge numarası ABC2026000000001 biçiminde 16 karakter olmalı.",
+    formNumber: "Form no en çok 40 karakter olabilir.",
     eDocumentUuid:
       "ETTN 8-4-4-4-12 biçiminde 36 karakter olmalı (F47AC10B-58CC-4372-A567-0E02B2C3D479 gibi).",
   },

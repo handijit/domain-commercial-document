@@ -120,6 +120,12 @@ describe("the document editor", () => {
       unitPrice: p(12.5),
       discountRates: [],
     });
+    // A unit goes by its name; one the texts do not name stays the code it is typed as.
+    expect(cell(0, 2).textContent).toContain("kg");
+    await type(0, 2, "Adet");
+    expect(seen.mock.lastCall?.[0].lines[0].unitCode).toBe("C62");
+    await type(0, 2, "zz");
+    expect(cell(0, 2).textContent).toContain("ZZ");
     await type(0, 4, "5");
     await type(0, 5, "10");
     await type(0, 2, "");

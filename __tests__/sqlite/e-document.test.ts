@@ -28,6 +28,38 @@ const finalInvoice = (world: World, type = "sales_invoice") => {
   return world.service.finalize(draft.id, draft.version);
 };
 
+describe("recordFormNumber", () => {
+  test("writes the printed form's number on a final document, and clears it", () => {
+    const world = setup();
+    const invoice = finalInvoice(world);
+    expect(
+      world.service.recordFormNumber(invoice.id, " A-004512 ").formNumber
+    ).toBe("A-004512");
+    expect(
+      world.service.recordFormNumber(invoice.id, "").formNumber
+    ).toBeNull();
+    expect(
+      world.service.recordFormNumber(invoice.id, null).formNumber
+    ).toBeNull();
+    expect(() =>
+      world.service.recordFormNumber(invoice.id, "9".repeat(41))
+    ).toThrow(refusal("INVALID_INPUT"));
+  });
+
+  test("a draft has none yet", () => {
+    const world = setup();
+    const draft = world.service.createDraft({
+      type: "sales_invoice",
+      date: "2026-12-18",
+      accountId: world.ali,
+      lines: [product("vida", 1)],
+    });
+    expect(() => world.service.recordFormNumber(draft.id, "1")).toThrow(
+      refusal("NOT_FINAL")
+    );
+  });
+});
+
 describe("recordEDocument", () => {
   test("records the e-document's number and ETTN on a final invoice, in capitals", () => {
     const world = setup();
@@ -150,7 +182,7 @@ describe("schema step 2", () => {
         }[]
       ).map((column) => column.name);
     expect(columns()).not.toContain("edocument_number");
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 1, to: 4 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 1, to: 5 });
     expect(columns()).toEqual(
       expect.arrayContaining(["edocument_number", "edocument_uuid"])
     );
@@ -191,7 +223,7 @@ describe("schema step 3", () => {
       for (const row of rows)
         insert.run(...columns.map((column) => row[column] ?? null));
     }
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 2, to: 4 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 2, to: 5 });
     const read = createCommercialDocumentService(createDataContext(db)).get(
       invoice.id
     );

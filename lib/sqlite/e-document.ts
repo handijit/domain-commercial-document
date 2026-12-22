@@ -58,5 +58,25 @@ const recordEDocument = (
     return getDocument(ctx, id) as CommercialDocument;
   });
 
-export { recordEDocument };
+/**
+ * Records the number of the printed form a final document was written on (an invoice of the
+ * printer's own numbered sheets); null or a blank one clears it.
+ */
+const recordFormNumber = (
+  ctx: Context,
+  id: string,
+  number: string | null
+): CommercialDocument =>
+  ctx.data.transaction(() => {
+    finalRow(ctx, id);
+    const text = (number ?? "").trim();
+    if (text.length > 40)
+      ctx.fail("INVALID_INPUT", {}, [
+        { field: "number", message: ctx.texts.validation.formNumber },
+      ]);
+    ctx.stores.document.link(id, "form_number", text === "" ? null : text);
+    return getDocument(ctx, id) as CommercialDocument;
+  });
+
+export { recordEDocument, recordFormNumber };
 export type { EDocumentInput };

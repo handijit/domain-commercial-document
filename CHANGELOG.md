@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-22
+
+### Added
+
+- `recordFormNumber(id, number)` on the service: the number of the printed form a final document was
+  written on, read back as `formNumber`.
+
+### Fixed
+
+- `CommercialDocumentEditor` shows a line's unit by its name (adet, kg) and takes the name or
+  GİB's code; it showed the code (`C62`).
+
+### Changed
+
+- Schema version 5: the form number's column and an index over the documents' date, for a list of every type newest first.
+
 ## [2.9.0] - 2026-12-22
 
 ### Added

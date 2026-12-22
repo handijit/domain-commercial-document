@@ -88,6 +88,7 @@ type DocumentRow = {
   origin_type: string | null;
   origin_id: string | null;
   external_ref: string | null;
+  form_number: string | null;
   note: string | null;
   line_total: number;
   discount_total: number;

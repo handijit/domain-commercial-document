@@ -133,6 +133,18 @@ const CommercialDocumentEditor = ({
     cell?.click();
     cell?.focus();
   };
+  // A unit is read and typed by its name (adet, kg); GİB's code is what the draft keeps.
+  const unitName = (code: string | null): string =>
+    code === null ? "" : (texts.print.units[code] ?? code);
+  const unitCodeOf = (text: string): string | null => {
+    const typed = text.trim();
+    const name = typed.toLocaleLowerCase("tr");
+    return typed === ""
+      ? null
+      : (Object.keys(texts.print.units).find(
+          (code) => texts.print.units[code]?.toLocaleLowerCase("tr") === name
+        ) ?? typed.toUpperCase());
+  };
   const number = (
     key: EditorColumn,
     label: string,
@@ -182,13 +194,10 @@ const CommercialDocumentEditor = ({
       key: "unitCode",
       label: t.unit,
       width: "80px",
-      render: (row) => row.line.unitCode ?? "",
+      render: (row) => unitName(row.line.unitCode ?? null),
       edit: {
-        text: (row) => row.line.unitCode ?? "",
-        parse: (text) => {
-          const code = text.trim().toUpperCase();
-          return { value: { unitCode: code === "" ? null : code } };
-        },
+        text: (row) => unitName(row.line.unitCode ?? null),
+        parse: (text) => ({ value: { unitCode: unitCodeOf(text) } }),
       },
     },
     number(
