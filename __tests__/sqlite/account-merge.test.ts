@@ -22,11 +22,9 @@ test("an account's documents move to the one it is merged into, as they were iss
     "commercialdocument_document.account_id": 1,
   });
 
-  const { accountId, ...same } = service.get(issued.id) as typeof issued;
-  const { accountId: _before, ...before } = issued;
-  expect(accountId).toBe(supplier);
-  expect({ ...same, openAmount: null }).toEqual({
-    ...before,
+  expect({ ...service.get(issued.id), openAmount: null }).toEqual({
+    ...issued,
+    accountId: supplier,
     openAmount: null,
   });
   expect(service.get(other.id)).toEqual(other);
