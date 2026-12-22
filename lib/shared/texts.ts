@@ -378,6 +378,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     /** An issue of a line: "2. satır: …". */
     lineIssue: "{line}. satır: {message}",
     submit: "Kaydet",
+    saveDraft: "Taslağı kaydet",
   },
   validation: {
     required: "Bu alanı doldurun.",

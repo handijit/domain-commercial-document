@@ -75,6 +75,7 @@ const REACT_EXPORTS = [
   "invoiceColumns",
   "useCommercialDocumentTexts",
   "useDocumentEditor",
+  "useEDocument",
 ];
 
 describe("the public surface", () => {

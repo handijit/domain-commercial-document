@@ -5,6 +5,7 @@ export {
   documentTotals,
 } from "./react/document-editor";
 export type { CommercialDocumentEditorProps } from "./react/document-editor";
+export { useEDocument } from "./react/e-document";
 export type { EDocumentNumbers, EDocumentPort } from "./react/e-document";
 export { invoiceBadge, invoiceColumns } from "./react/invoice-list";
 export type { SalesInvoiceRow } from "./react/invoice-list";

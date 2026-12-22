@@ -93,6 +93,14 @@ type CommercialDocumentEditorProps = {
   readonly onHeaderIssue?: (issue: DocumentIssue) => void;
   /** Called with the draft when it has no issue (⌘S); otherwise its first issue is shown. */
   readonly onSubmit?: (value: DraftInput) => void;
+  /** What submitting does ("Faturayı kes"); default "Kaydet". */
+  readonly submitLabel?: string;
+  /**
+   * Keeps the draft as it stands, its issues too (⌘S); submitting is then its own step (⌘↵).
+   */
+  readonly onSaveDraft?: (value: DraftInput) => void;
+  /** The host's form that adds a line (a card's picker), in place of "Satır ekle". */
+  readonly addForm?: ReactNode;
   /** A final document: its lines read only. */
   readonly isFinal?: boolean;
   /** The service's refusal of the last save (`CommercialDocumentError`'s message). */
@@ -113,6 +121,9 @@ const CommercialDocumentEditor = ({
   header,
   onHeaderIssue,
   onSubmit,
+  submitLabel,
+  onSaveDraft,
+  addForm,
   isFinal = false,
   problem = null,
 }: CommercialDocumentEditorProps): ReactElement => {
@@ -253,14 +264,26 @@ const CommercialDocumentEditor = ({
       const id = `${keyOf(issue.line)}:${columnOf(issue.field)}`;
       lineErrors[id] ??= issue.message;
     }
-  const actions: DocumentAction[] =
-    onSubmit === undefined
+  const actions: DocumentAction[] = [
+    ...(onSaveDraft === undefined
+      ? []
+      : [
+          {
+            id: "commercialdocument.save-draft",
+            label: t.saveDraft,
+            shortcut: "Mod+S",
+            run: () => {
+              onSaveDraft(value);
+            },
+          },
+        ]),
+    ...(onSubmit === undefined
       ? []
       : [
           {
             id: "commercialdocument.submit",
-            label: t.submit,
-            shortcut: "Mod+S",
+            label: submitLabel ?? t.submit,
+            shortcut: onSaveDraft === undefined ? "Mod+S" : "Mod+Enter",
             isPrimary: true,
             run: () => {
               const first = editor.issues[0];
@@ -268,7 +291,8 @@ const CommercialDocumentEditor = ({
               else select(first);
             },
           },
-        ];
+        ]),
+  ];
   return (
     <div ref={root} className="hd-commercialdocument-editor">
       <DocumentEditor<EditorRow>
@@ -289,6 +313,7 @@ const CommercialDocumentEditor = ({
           );
         }}
         onAddLine={editor.addLine}
+        {...(addForm === undefined ? {} : { addForm })}
         onRemoveLine={(row) => {
           editor.removeLine(row.index);
         }}

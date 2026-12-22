@@ -105,6 +105,26 @@ describe("the document editor", () => {
     expect(onSubmit).toHaveBeenCalledWith(START);
   });
 
+  test("a draft kept with its issues, issued in its own words, lines added by the host's form", () => {
+    const [onSaveDraft, onSubmit] = [vi.fn(), vi.fn()];
+    const start = { ...START, lines: [] };
+    render(
+      <Host
+        start={start}
+        onSaveDraft={onSaveDraft}
+        onSubmit={onSubmit}
+        submitLabel="Faturayı kes"
+        addForm={<p>Ürün seçin</p>}
+      />
+    );
+    expect(screen.getByText("Ürün seçin")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Satır ekle/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Taslağı kaydet/ }));
+    expect(onSaveDraft).toHaveBeenCalledWith(start);
+    fireEvent.click(screen.getByRole("button", { name: /Faturayı kes/ }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   test("cells edited from the keyboard; a cell that is no number refused", async () => {
     const seen = vi.fn();
     render(<Host seen={seen} />);

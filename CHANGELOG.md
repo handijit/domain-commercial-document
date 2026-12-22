@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-22
+
+### Added
+
+- `CommercialDocumentEditor`: `onSaveDraft` keeps a draft with its issues (⌘S) and submitting becomes
+  its own step (⌘↵) in the words of `submitLabel`; `addForm` is the host's form that adds a line.
+- `useEDocument` is exported: the e-document card, dialogs and actions for a program's own invoice
+  page.
+
 ## [2.10.0] - 2026-12-22
 
 ### Added
