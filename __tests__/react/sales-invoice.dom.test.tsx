@@ -1,5 +1,5 @@
 import { ProgramRefusalError } from "@handijitcom/app-kit";
-import { AppKitProvider } from "@handijitcom/app-kit/react";
+import { AppKitProvider, ReadOnlyProvider } from "@handijitcom/app-kit/react";
 import { DataTable, ToastHub } from "@handijitcom/ui";
 import {
   act,
@@ -318,6 +318,55 @@ describe("the invoice's page", () => {
         screen.queryByRole("button", { name: "SFT2026000000000" })
       ).toBeNull();
     }
+  });
+
+  test("a draft has the program's next step; an issued one the page's first", async () => {
+    const issue = vi.fn();
+    const nextStep = (row: SalesInvoiceRow) =>
+      row.status === "draft"
+        ? { label: "Faturayı kes", isWrite: true, onClick: issue }
+        : null;
+    const { unmount } = await show(
+      { status: "draft", number: null },
+      { nextStep, renderCollect: () => null }
+    );
+    await press("Faturayı kes");
+    expect(issue).toHaveBeenCalled();
+    unmount();
+    await show({}, { nextStep, renderCollect: () => null });
+    expect(button("Tahsil et")).toBeTruthy();
+    expect(screen.queryByText("Faturayı kes")).toBeNull();
+  });
+
+  test("while the program is read-only every write is greyed, reading stays open", async () => {
+    render(
+      wrap(
+        <ReadOnlyProvider
+          notice={{ message: "Lisans iptal.", tooltip: "Lisans gerekli" }}
+        >
+          <SalesInvoicePage
+            id="i1"
+            port={portOf(ROW)}
+            onBack={vi.fn()}
+            renderCollect={() => null}
+            renderReturn={() => null}
+          />
+        </ReadOnlyProvider>
+      )
+    );
+    await settle();
+    const isGreyed = (name: string) =>
+      button(name).getAttribute("aria-disabled") === "true";
+    expect(isGreyed("Tahsil et")).toBe(true);
+    expect(isGreyed("Yazdır")).toBe(false);
+    expect(isGreyed("e-Fatura XML olarak kaydet")).toBe(false);
+    await press("Diğer işlemler");
+    for (const name of ["İade et", "e-Belge bilgisi"])
+      expect(
+        screen
+          .getByRole("menuitem", { name: new RegExp(name, "u") })
+          .getAttribute("aria-disabled")
+      ).toBe("true");
   });
 
   test("without e-invoices: no e-Belge part; an unknown debt has no Kalan", async () => {

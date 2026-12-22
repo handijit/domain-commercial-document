@@ -1,5 +1,6 @@
 import { fieldError, fillText } from "@handijitcom/app-kit";
-import { ContentCard } from "@handijitcom/app-kit/react";
+import { ContentCard, WriteFormDialog } from "@handijitcom/app-kit/react";
+import type { RecordAction } from "@handijitcom/app-kit/react";
 import type {
   EArchivePortalSheet,
   SalesInvoiceCheck,
@@ -8,7 +9,6 @@ import {
   Alert,
   Button,
   Field,
-  FormDialog,
   FormGrid,
   FormGridItem,
   Input,
@@ -65,7 +65,7 @@ const useEDocument = (
   onRecorded: () => void
 ): {
   readonly save: readonly MenuItem[];
-  readonly record: readonly MenuItem[];
+  readonly record: readonly RecordAction[];
   readonly card: ReactElement | null;
   readonly dialog: ReactElement | null;
 } => {
@@ -124,6 +124,7 @@ const useEDocument = (
       {
         id: "e-document",
         label: t.record,
+        isWrite: true,
         onSelect: () => {
           setDialog("file");
         },
@@ -273,7 +274,7 @@ const EDocumentDialog = ({
     }
   };
   return (
-    <FormDialog
+    <WriteFormDialog
       isOpen
       onClose={onClose}
       title={t.title}
@@ -325,7 +326,7 @@ const EDocumentDialog = ({
           </Field>
         </FormGridItem>
       </FormGrid>
-    </FormDialog>
+    </WriteFormDialog>
   );
 };
 

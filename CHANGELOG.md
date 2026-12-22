@@ -6,6 +6,22 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-22
+
+### Added
+
+- `SalesInvoicePage`'s `nextStep`: the program's own next step (a draft: "Faturayı kes"), and its
+  `actions` may say `isWrite`.
+
+### Fixed
+
+- While the program is read-only, the invoice page's "Tahsil et", "İade et" and "e-Belge bilgisi"
+  and that form's save are greyed and say why. Printing and GİB's file stay open.
+
+### Changed
+
+- Peer: `@handijitcom/app-kit` `^7.3.0`.
+
 ## [2.8.0] - 2026-12-22
 
 ### Added

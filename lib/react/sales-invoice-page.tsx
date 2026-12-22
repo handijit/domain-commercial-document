@@ -1,5 +1,6 @@
 import { fillText, formatDay, formatMoney } from "@handijitcom/app-kit";
 import { ContentCard, RecordPage } from "@handijitcom/app-kit/react";
+import type { RecordAction, RecordNextStep } from "@handijitcom/app-kit/react";
 import {
   FormGrid,
   FormGridItem,
@@ -7,7 +8,6 @@ import {
   toast,
   TotalsList,
 } from "@handijitcom/ui";
-import type { MenuItem } from "@handijitcom/ui";
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
@@ -49,8 +49,13 @@ type PageProps<Row extends SalesInvoiceRow> = {
   readonly renderCollect?: (dialog: SalesInvoiceDialog<Row>) => ReactNode;
   /** The program's return dialog: "İade et" is offered until the invoice is given back whole. */
   readonly renderReturn?: (dialog: SalesInvoiceDialog<Row>) => ReactNode;
-  /** The program's own actions, after the page's. */
-  readonly actions?: (invoice: Row) => readonly MenuItem[];
+  /**
+   * The program's next step for an invoice that has none on the page (a draft: "Faturayı kes");
+   * "Tahsil et" stands first.
+   */
+  readonly nextStep?: (invoice: Row) => RecordNextStep | null;
+  /** The program's own actions, after the page's; one that writes says `isWrite`. */
+  readonly actions?: (invoice: Row) => readonly RecordAction[];
 };
 
 /** Props of `SalesInvoicePage`: with `eInvoice={false}` the port needs no e-document operations. */
@@ -103,7 +108,7 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
       toast.error(sentenceOf(caught, t.printFailed));
     }
   };
-  const actions: MenuItem[] =
+  const actions: RecordAction[] =
     invoice === null
       ? []
       : [
@@ -123,6 +128,7 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
                 {
                   id: "return",
                   label: t.giveBack,
+                  isWrite: true,
                   onSelect: () => {
                     setDialog("return");
                   },
@@ -131,6 +137,18 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
             : []),
           ...(props.actions?.(invoice) ?? []),
         ];
+  const nextStep: RecordNextStep | null =
+    canCollect && renderCollect !== undefined
+      ? {
+          label: t.collect,
+          isWrite: true,
+          onClick: () => {
+            setDialog("collect");
+          },
+        }
+      : invoice === null
+        ? null
+        : (props.nextStep?.(invoice) ?? null);
   const render = dialog === "collect" ? renderCollect : renderReturn;
   return (
     <>
@@ -149,16 +167,7 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
               meta: `${formatDay(invoice.date)} · ${formatMoney(invoice.payable, invoice.currency)}`,
             })}
         back={{ label: t.list, onClick: onBack }}
-        {...(canCollect && renderCollect !== undefined
-          ? {
-              nextStep: {
-                label: t.collect,
-                onClick: () => {
-                  setDialog("collect");
-                },
-              },
-            }
-          : {})}
+        {...(nextStep === null ? {} : { nextStep })}
         secondaryActions={eDocument.save}
         actions={actions}
         isLoading={invoice === null && error === null}
