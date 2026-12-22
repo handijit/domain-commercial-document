@@ -159,6 +159,7 @@ const EArchivePortalDialog = ({
       footer={
         <>
           <Button
+            type="button"
             variant={UIVariant.SECONDARY}
             size={UISize.MEDIUM}
             onClick={onClose}
@@ -166,6 +167,7 @@ const EArchivePortalDialog = ({
             {t.close}
           </Button>
           <Button
+            type="button"
             ref={writeRef}
             variant={UIVariant.PRIMARY}
             size={UISize.MEDIUM}
@@ -251,6 +253,7 @@ const LoadFailure = ({
       tone="danger"
       action={
         <Button
+          type="button"
           variant={UIVariant.SECONDARY}
           size={UISize.MEDIUM}
           onClick={onRetry}

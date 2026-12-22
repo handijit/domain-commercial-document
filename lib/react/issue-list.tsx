@@ -28,6 +28,7 @@ const IssueList = ({ issues, onSelect }: IssueListProps): ReactElement => {
             {issues.map((issue, index) => (
               <li key={`${issue.code}-${String(issue.line)}-${String(index)}`}>
                 <Button
+                  type="button"
                   variant={UIVariant.GHOST}
                   size={UISize.SMALL}
                   onClick={() => {

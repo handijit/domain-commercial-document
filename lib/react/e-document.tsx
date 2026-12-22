@@ -183,6 +183,7 @@ const EDocumentCard = ({
         ? {
             actions: (
               <Button
+                type="button"
                 variant={UIVariant.SECONDARY}
                 size={UISize.MEDIUM}
                 onClick={onPortal}

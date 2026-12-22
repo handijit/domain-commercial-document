@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.11.1] - 2026-12-22
+
+### Fixed
+
+- No button of the package sends the form it stands in by itself: each says its type, and lint
+  (`handijit/button-has-type`, `@handijitcom/config` 1.6) refuses one that does not.
+
 ## [2.11.0] - 2026-12-22
 
 ### Added
