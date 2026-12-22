@@ -415,14 +415,29 @@ const SORT_COLUMNS: Readonly<
   updatedAt: "updated_at",
 };
 
-/** The query's order in SQL: its column (an empty value last), then newest first. */
+/** The orders whose column may be empty; an empty value goes last. */
+const EMPTY_LAST: ReadonlySet<DocumentSortKey> = new Set<DocumentSortKey>([
+  "number",
+  "dueDate",
+  "eDocumentNumber",
+  "finalizedAt",
+]);
+
+/**
+ * The query's order in SQL: its column (an empty value last), then newest first. A column that is
+ * never empty is ordered by itself alone, which an index gives without sorting.
+ */
 const orderSql = (sort: DocumentQuery["sort"]): string => {
-  const newest = "date DESC, d.number DESC, created_at DESC, id DESC";
+  const newest = "d.date DESC, d.number DESC, d.created_at DESC, d.id DESC";
   if (sort === undefined || sort.by === "party" || sort.by === "status")
     return newest;
   const column = `d.${SORT_COLUMNS[sort.by]}`;
-  return `${column} IS NULL, ${column} ${sort.direction === "desc" ? "DESC" : "ASC"}, ${newest}`;
+  const empty = EMPTY_LAST.has(sort.by) ? `${column} IS NULL, ` : "";
+  return `${empty}${column} ${sort.direction === "desc" ? "DESC" : "ASC"}, ${newest}`;
 };
+
+/** A page further than this is read from every type's documents at once. */
+const FIRST_OF_TYPE = 10_000;
 
 /** The states in the order a document goes through them. */
 const STATUS_ORDER = Object.keys(STORED_OF) as readonly DocumentStatus[];
@@ -451,44 +466,44 @@ const listDocuments = (
   ctx: Context,
   query: DocumentQuery = {}
 ): { rows: DocumentSummary[]; total: number } => {
-  const where = ["deleted_at IS NULL"];
+  const where = ["d.deleted_at IS NULL"];
   const params: SqlValue[] = [];
-  if (query.types !== undefined && query.types.length > 0) {
-    where.push(`type IN (${query.types.map(() => "?").join(", ")})`);
-    params.push(...query.types);
-  }
   if (query.direction !== undefined) {
-    where.push("direction = ?");
+    where.push("d.direction = ?");
     params.push(query.direction);
   }
   if (query.accountId !== undefined) {
-    where.push("account_id = ?");
+    where.push("d.account_id = ?");
     params.push(query.accountId);
   }
   const accountIds = query.accountIds ?? [];
   if (accountIds.length > 0) {
-    where.push(`account_id IN (${accountIds.map(() => "?").join(", ")})`);
+    where.push(`d.account_id IN (${accountIds.map(() => "?").join(", ")})`);
     params.push(...accountIds);
   }
   if (query.dateFrom !== undefined) {
-    where.push("date >= ?");
+    where.push("d.date >= ?");
     params.push(query.dateFrom);
   }
   if (query.dateTo !== undefined) {
-    where.push("date <= ?");
+    where.push("d.date <= ?");
     params.push(query.dateTo);
   }
+  const made: { sql: string; params: SqlValue[] }[] = [];
   for (const origins of [
     query.origin === undefined ? [] : [query.origin],
     query.origins ?? [],
   ]) {
     if (origins.length === 0) continue;
     const pairs = JSON.stringify(origins.map(({ type, id }) => [type, id]));
-    const isAsked = (alias: string): string =>
-      `EXISTS (SELECT 1 FROM json_each(?) r WHERE ${alias}.origin_type = r.value ->> 0 AND ${alias}.origin_id = r.value ->> 1)`;
-    where.push(`(${isAsked("d")} OR EXISTS (SELECT 1 FROM commercialdocument_line o
-      WHERE o.document_id = d.id AND o.deleted_at IS NULL AND ${isAsked("o")}))`);
-    params.push(pairs, pairs);
+    // From the origins to their documents, by the two origin indexes.
+    const madeFrom = (table: string, id: string): string =>
+      `SELECT o.${id} AS id FROM json_each(?) r CROSS JOIN ${table} o
+        WHERE o.origin_type = r.value ->> 0 AND o.origin_id = r.value ->> 1 AND o.deleted_at IS NULL`;
+    made.push({
+      sql: `${madeFrom("commercialdocument_document", "id")} UNION ${madeFrom("commercialdocument_line", "document_id")}`,
+      params: [pairs, pairs],
+    });
   }
   const found = documentSearchFilter(ctx, query.search ?? "", "d");
   if (found !== null) {
@@ -496,13 +511,13 @@ const listDocuments = (
     params.push(...found.params);
   }
   if (query.holdReason !== undefined) {
-    where.push("hold_reason = ?");
+    where.push("d.hold_reason = ?");
     params.push(query.holdReason);
   }
   const statuses = query.status ?? [];
   if (statuses.length > 0) {
     const stored = [...new Set(statuses.map((status) => STORED_OF[status]))];
-    where.push(`status IN (${stored.map(() => "?").join(", ")})`);
+    where.push(`d.status IN (${stored.map(() => "?").join(", ")})`);
     params.push(...stored);
   }
   const { sort } = query;
@@ -512,7 +527,20 @@ const listDocuments = (
     Math.max(0, query.limit ?? 200),
     Number.MAX_SAFE_INTEGER
   );
-  const condition = where.join(" AND ");
+  const types = [...new Set(query.types)];
+  const condition = (typeCount: number): string =>
+    [
+      ...(typeCount === 0
+        ? []
+        : [`d.type IN (${Array(typeCount).fill("?").join(", ")})`]),
+      ...where,
+    ].join(" AND ");
+  // The documents of an origin are few: they lead, whatever else is asked of them.
+  const from = `${made.map(({ sql }, index) => `(${sql}) m${String(index)} CROSS JOIN `).join("")}commercialdocument_document d`;
+  const joined = made
+    .map((_, index) => `d.id = m${String(index)}.id AND `)
+    .join("");
+  const asked = [...made.flatMap((each) => each.params), ...types, ...params];
   const compared =
     sort?.by === "party" || sort?.by === "status"
       ? comparedBy(sort.by, sort.direction)
@@ -521,18 +549,43 @@ const listDocuments = (
   const read = (page: string, ...more: SqlValue[]): CommercialDocument[] =>
     ctx
       .all<DocumentRow>(
-        `SELECT * FROM commercialdocument_document d WHERE ${condition} ORDER BY ${orderBy}${page}`,
-        ...params,
+        `SELECT d.* FROM ${from} WHERE ${joined}${condition(types.length)} ORDER BY ${orderBy}${page}`,
+        ...asked,
         ...more
       )
       .map((row) => readDocument(ctx, row, { withLines: false }));
+  // By day, an index has each type's documents in order but not several types' together: the first
+  // of each type are taken, then the page of those.
+  const readByType = (): CommercialDocument[] =>
+    ctx
+      .all<DocumentRow>(
+        `SELECT d.* FROM (${types
+          .map(
+            () =>
+              `SELECT * FROM (SELECT d.id FROM commercialdocument_document d WHERE ${condition(1)} ORDER BY ${orderBy} LIMIT ?)`
+          )
+          .join(" UNION ALL ")}) t CROSS JOIN commercialdocument_document d
+          WHERE d.id = t.id ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+        ...types.flatMap((type) => [type, ...params, offset + limit]),
+        limit,
+        offset
+      )
+      .map((row) => readDocument(ctx, row, { withLines: false }));
+  const isByType =
+    types.length > 1 &&
+    made.length === 0 &&
+    (sort === undefined || sort.by === "date") &&
+    offset + limit <= FIRST_OF_TYPE;
   if (statuses.length === 0 && compared === null)
     return {
-      rows: read(" LIMIT ? OFFSET ?", limit, offset).map(summaryOf),
+      rows: (isByType
+        ? readByType()
+        : read(" LIMIT ? OFFSET ?", limit, offset)
+      ).map(summaryOf),
       total: (
         ctx.get<{ total: number }>(
-          `SELECT COUNT(*) AS total FROM commercialdocument_document d WHERE ${condition}`,
-          ...params
+          `SELECT COUNT(*) AS total FROM ${from} WHERE ${joined}${condition(types.length)}`,
+          ...asked
         ) as { total: number }
       ).total,
     };

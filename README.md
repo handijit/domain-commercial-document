@@ -24,7 +24,7 @@ Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/docum
 the invoice's says it is not the e-document.
 
 - No runtime dependency of its own: every import is a `@handijitcom` peer.
-- Three entries: pure (`.`, 36.4 kB gzip), SQLite (`/sqlite`, 47.0 kB) and React (`/react`,
+- Three entries: pure (`.`, 36.4 kB gzip), SQLite (`/sqlite`, 47.6 kB) and React (`/react`,
   10.1 kB); ESM and CommonJS with types for both.
 - 265 tests, 100 % statements, branches, functions and lines; the e-invoice files are checked
   against GİB's own schema and schematron.
@@ -531,7 +531,7 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
 | `build/index.mjs`  | 36.39 kB | 40.00 kB |
-| `build/sqlite.mjs` | 46.97 kB | 48.50 kB |
+| `build/sqlite.mjs` | 47.59 kB | 48.50 kB |
 | `build/react.mjs`  | 10.12 kB | 10.80 kB |
 | `build/styles.css` | 0.45 kB  | 0.50 kB  |
 

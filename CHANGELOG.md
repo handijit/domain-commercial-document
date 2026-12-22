@@ -6,6 +6,16 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.16.1] - 2026-12-22
+
+### Fixed
+
+- `documents.list` by an origin, and `liveInvoices`, read every document: an origin now leads to
+  its documents by the two origin indexes (367 ms to under 1 ms in a file of 100,000 documents,
+  2,234 to under 1 in one of 500,000).
+- A list of several types newest first sorted every document of them: the page is now read from
+  each type's index (137 to 7 ms, and 814 to 15 ms). The order is as it was.
+
 ## [2.16.0] - 2026-12-22
 
 Needs `@handijitcom/tr-codes` 1.5.0.
