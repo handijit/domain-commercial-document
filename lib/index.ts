@@ -29,6 +29,7 @@ export type { ProgressField, StateFacts, StockPlanLine } from "./shared/chain";
 export { compareRevisions } from "./shared/compare";
 export type { ComparedLine } from "./shared/compare";
 export { eInvoiceIssues, eInvoiceXml } from "./shared/e-invoice/e-invoice";
+export { readReceivedInvoice } from "./shared/e-invoice/received-invoice";
 export { eArchivePortalSheet } from "./shared/e-invoice/e-archive-portal";
 export {
   COMMERCIAL_DOCUMENT_REFUSAL_CODES,
@@ -103,6 +104,8 @@ export type {
   EInvoiceReturned,
   EInvoiceSupplier,
   EInvoiceType,
+  ReceivedInvoice,
+  ReceivedInvoiceLine,
 } from "./types/e-invoice";
 export type {
   CommercialDocumentEvent,

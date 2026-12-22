@@ -40,6 +40,7 @@ const PURE_EXPORTS = [
   "mergeCommercialDocumentTexts",
   "parseDocumentNumber",
   "progressFieldsOf",
+  "readReceivedInvoice",
   "remainingOf",
   "resolveState",
   "seriesFields",

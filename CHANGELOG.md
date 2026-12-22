@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-22
+
+### Added
+
+- `readReceivedInvoice(xml)`: a received e-Fatura or e-Arşiv invoice's UBL-TR file as the supplier, the
+  number, the day and the lines (codes, barcode, quantity, price, discount, VAT rate) a purchase
+  invoice is drafted from. Types `ReceivedInvoice`, `ReceivedInvoiceLine`; refusal
+  `RECEIVED_INVOICE_FILE`.
+
 ## [2.7.0] - 2026-12-22
 
 ### Added

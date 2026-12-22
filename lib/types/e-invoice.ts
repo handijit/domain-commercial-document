@@ -1,3 +1,5 @@
+import type { Kurus, Pct2, Price4, Qty4 } from "@handijitcom/decimal";
+
 // The shapes of the e-invoice export: a final sales invoice written as GİB's UBL-TR 1.2 invoice
 // (an unsigned XML file the user uploads to his own integrator, who signs and sends it).
 import type { CommercialDocumentTexts } from "../shared/texts";
@@ -174,6 +176,49 @@ type EArchivePortalSheet = {
   readonly note: string | null;
 };
 
+/** A line of a received e-invoice: what the supplier calls the item and what it cost. */
+type ReceivedInvoiceLine = {
+  readonly name: string;
+  readonly sellerCode: string | null;
+  readonly buyerCode: string | null;
+  readonly manufacturerCode: string | null;
+  /** The item's barcode (GTIN) when the supplier wrote it. */
+  readonly gtin: string | null;
+  readonly quantity: Qty4;
+  /** GİB's unit code (`C62`, `KGM`). */
+  readonly unitCode: string | null;
+  /** Without VAT, before the discount. */
+  readonly unitPrice: Price4;
+  readonly discountAmount: Kurus;
+  /** The line's amount without VAT, after the discount. */
+  readonly amount: Kurus;
+  readonly vatRate: Pct2;
+};
+
+/** What `readReceivedInvoice` reads from a received e-invoice's file. */
+type ReceivedInvoice = {
+  readonly number: string;
+  readonly uuid: string;
+  readonly date: string;
+  /** `TEMELFATURA`, `TICARIFATURA`, `EARSIVFATURA` … as the file has it. */
+  readonly scenario: string;
+  /** `SATIS`, `IADE`, `TEVKIFAT` … as the file has it. */
+  readonly invoiceKind: string;
+  readonly currency: string;
+  readonly supplier: {
+    readonly name: string;
+    /** VKN or TCKN. */
+    readonly taxNumber: string | null;
+    readonly taxOffice: string | null;
+  };
+  readonly lines: readonly ReceivedInvoiceLine[];
+  readonly totals: {
+    readonly base: Kurus;
+    readonly vat: Kurus;
+    readonly payable: Kurus;
+  };
+};
+
 export type {
   EArchivePortalField,
   EArchivePortalLine,
@@ -188,4 +233,6 @@ export type {
   EInvoiceReturned,
   EInvoiceSupplier,
   EInvoiceType,
+  ReceivedInvoice,
+  ReceivedInvoiceLine,
 };

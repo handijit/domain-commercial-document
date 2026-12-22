@@ -258,6 +258,8 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     DRIVER_TCKN_TAKEN: "Bu T.C. kimlik numarasıyla başka bir şoför var.",
     E_INVOICE_INVALID:
       "Fatura e-belge dosyası olarak kaydedilemez: {count} sorun var. İlk sorun: {first}",
+    RECEIVED_INVOICE_FILE:
+      "Bu dosya bir e-Fatura ya da e-Arşiv fatura XML dosyası değil. Entegratörünüzden faturanın XML dosyasını indirip onu seçin.",
     E_DOCUMENT_NOT_ALLOWED:
       "e-Belge bilgisi yalnız satış faturasına ve satış iade faturasına yazılır.",
     NOT_SALES_INVOICE:
