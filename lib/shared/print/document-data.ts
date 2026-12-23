@@ -14,10 +14,15 @@ import type {
   QuoteOption,
   Shipment,
 } from "../../types/model";
+import { digitsOf, invoiceFigures } from "../e-invoice/figures";
+import type { LineFigures } from "../e-invoice/figures";
 import { breakdownRows, isWithheld, taxName } from "../breakdown";
 import type { BreakdownRow } from "../breakdown";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
 import type { CommercialDocumentTexts } from "../texts";
+
+/** The decimals of a `Price4`. */
+const PRICE_DECIMALS = 4;
 
 /** A line as a template reads it (`lines[]`). */
 type PrintLine = {
@@ -28,9 +33,13 @@ type PrintLine = {
   readonly quantity: Qty4;
   /** The unit as a page writes it (`adet`, `kg`), or the code. */
   readonly unit: string;
+  /**
+   * Without VAT, as `amount` is, also where the document's prices include it: `quantity × unitPrice −
+   * discount` is `amount`. A price that takes more than four decimals is rounded to them.
+   */
   readonly unitPrice: Price4;
   readonly discountRates: readonly Pct2[];
-  /** What the line's own discounts took. */
+  /** What every discount took off the line, its share of the document's included, without VAT. */
   readonly discount: Kurus;
   readonly vatRate: Pct2;
   readonly vat: Kurus;
@@ -201,33 +210,41 @@ const commercialDocumentPrintData = (
   const optionName = new Map(
     document.options.map((option) => [option.key, option.name])
   );
-  const lines = document.lines.map((line): PrintLine => ({
-    number: line.position,
-    code: line.itemCode,
-    name: line.description,
-    quantity: line.quantity,
-    unit:
-      line.unitCode === null
-        ? ""
-        : (texts.print.units[line.unitCode] ?? line.unitCode),
-    unitPrice: line.unitPrice,
-    discountRates: line.discountRates,
-    discount: line.lineDiscount,
-    vatRate: line.vatRate,
-    vat: line.vatAmount,
-    amount: line.baseAmount,
-    total: line.lineTotal,
-    lotCode: line.lotCode,
-    serials:
-      line.serialNumbers.length === 0 ? null : line.serialNumbers.join(", "),
-    deliveryDate: line.deliveryDate,
-    note: line.note,
-    option:
-      line.option === null
-        ? null
-        : (optionName.get(line.option) ?? line.option),
-    excluded: line.inclusion === "excluded",
-  }));
+  const figures = invoiceFigures(
+    document,
+    digitsOf(document.currency) ?? 2,
+    PRICE_DECIMALS
+  ).lines;
+  const lines = document.lines.map((line, index): PrintLine => {
+    const { discount, price } = figures[index] as LineFigures;
+    return {
+      number: line.position,
+      code: line.itemCode,
+      name: line.description,
+      quantity: line.quantity,
+      unit:
+        line.unitCode === null
+          ? ""
+          : (texts.print.units[line.unitCode] ?? line.unitCode),
+      unitPrice: (price.value * 10 ** (PRICE_DECIMALS - price.scale)) as Price4,
+      discountRates: line.discountRates,
+      discount,
+      vatRate: line.vatRate,
+      vat: line.vatAmount,
+      amount: line.baseAmount,
+      total: line.lineTotal,
+      lotCode: line.lotCode,
+      serials:
+        line.serialNumbers.length === 0 ? null : line.serialNumbers.join(", "),
+      deliveryDate: line.deliveryDate,
+      note: line.note,
+      option:
+        line.option === null
+          ? null
+          : (optionName.get(line.option) ?? line.option),
+      excluded: line.inclusion === "excluded",
+    };
+  });
   const specialBaseOf = (tax: TaxBreakdownRow): Partial<PrintTax> => {
     if (tax.outsideVatBase === undefined) return {};
     // A special base's lines always have its code.

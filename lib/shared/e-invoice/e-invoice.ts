@@ -7,7 +7,6 @@ import type { DocumentLineResult } from "@handijitcom/domain-tax";
 import { isTckn, isVkn } from "@handijitcom/tr";
 import {
   findCode,
-  minorUnitOf,
   TAX_EXEMPTION_REASONS,
   TAX_TYPES,
   WITHHOLDINGS,
@@ -39,7 +38,7 @@ import { isDocumentNumber } from "../numbers";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
 import type { CommercialDocumentTexts } from "../texts";
 import { amountOf, percentOf, priceOf, quantityOf, rateOf } from "./decimals";
-import { invoiceFigures } from "./figures";
+import { digitsOf, invoiceFigures } from "./figures";
 import type { LineFigures } from "./figures";
 import { leaf, node, optionalLeaf, xmlDocument } from "./xml-writer";
 import type { XmlNode } from "./xml-writer";
@@ -177,15 +176,6 @@ const streetOf = (value: string | null | undefined): string | null => {
     .filter((part) => part !== "")
     .join(", ");
   return street === "" ? null : street;
-};
-
-/** A currency's decimals, or null for a unit without them (gold, SDR). */
-const digitsOf = (currency: string): number | null => {
-  try {
-    return minorUnitOf(currency);
-  } catch {
-    return null;
-  }
 };
 
 /** The scenario: an e-Fatura to a registered user (a return never TICARIFATURA), else e-Arşiv. */

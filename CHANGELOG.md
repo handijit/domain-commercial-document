@@ -6,6 +6,19 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.21.0] - 2026-12-23
+
+### Fixed
+
+- Printed documents: a line adds up where the document's prices include VAT. `lines[].unitPrice` is now
+  without VAT, as `amount` is (2 × 2.909,09 TL = 5.818,18 TL, not 2 × 3.200,00 TL), worked out by the same
+  code as GİB's file; at most four decimals. Saved numbers and totals are as they were.
+
+### Changed
+
+- `lines[].discount` of the print data is every discount of the line without VAT, its share of the
+  document's discount included; the layouts print that amount under the rates.
+
 ## [2.20.0] - 2026-12-23
 
 ### Added

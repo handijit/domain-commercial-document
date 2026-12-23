@@ -1,0 +1,257 @@
+import { renderDocument } from "@handijitcom/doc-template";
+import { describe, expect, test } from "vitest";
+
+import {
+  commercialDocumentPrintData,
+  commercialDocumentTemplates,
+  layoutOf,
+} from "../lib/index";
+import type {
+  CommercialDocument,
+  CommercialDocumentPrintData,
+  DraftInput,
+  LineInput,
+} from "../lib/index";
+import { generator } from "./support/random";
+import { p, pct, q, tl } from "./support/units";
+import { setup } from "./support/world";
+import type { World } from "./support/world";
+
+// The guard of a printed page: whoever multiplies a line's quantity by its price and takes its
+// discount off gets its amount, whether the document's prices include VAT or not.
+
+const draft = (world: World, input: Partial<DraftInput>): CommercialDocument =>
+  world.service.createDraft({
+    type: "sales_invoice",
+    date: "2026-12-18",
+    accountId: world.ali,
+    lines: [],
+    ...input,
+  });
+
+const line = (
+  quantity: number,
+  price: number,
+  more: Partial<LineInput> = {}
+): LineInput => ({
+  description: "Konaklama",
+  quantity: q(quantity),
+  unitCode: "C62",
+  unitPrice: p(price),
+  vatRate: pct(20),
+  ...more,
+});
+
+const printed = (document: CommercialDocument): CommercialDocumentPrintData =>
+  commercialDocumentPrintData(document, { company: { name: "Usta Oto" } });
+
+const page = (document: CommercialDocument): string =>
+  renderDocument(
+    commercialDocumentTemplates()[layoutOf(document.role)].source,
+    printed(document),
+    { title: "Belge", stylesheet: "" }
+  ).html;
+
+/** How far each line is from adding up, in kuruş, beyond what its rounded price may cause. */
+const excess = (document: CommercialDocument): number[] =>
+  printed(document).lines.map((each) => {
+    const quantity = each.quantity / 10_000;
+    const off = Math.abs(
+      (quantity * each.unitPrice) / 100 - each.discount - each.amount
+    );
+    // Half a kuruş of the amount, and half a ten-thousandth of a lira for each unit.
+    return Math.max(0, off - 0.5 - quantity * 0.005 - 1e-6);
+  });
+
+const sum = (values: readonly number[]): number =>
+  values.reduce((total, value) => total + value, 0);
+
+const CASES: Readonly<Record<string, Partial<DraftInput>>> = {
+  plain: { lines: [line(2, 3200, { vatRate: pct(10) }), line(1, 99.9)] },
+  "decimal quantities": { lines: [line(1.375, 249.9), line(0.333, 1000)] },
+  "discount rates": {
+    lines: [line(3, 149.9, { discountRates: [pct(10), pct(5)] })],
+  },
+  "discount amounts": { lines: [line(2.5, 80, { discountAmount: tl(13.37) })] },
+  "a discount of the document": {
+    lines: [line(2, 3200, { vatRate: pct(10) }), line(1.5, 45.45)],
+    documentDiscount: { amount: tl(100) },
+  },
+  "every discount at once": {
+    lines: [
+      line(4, 12.35, { discountRates: [pct(7.5)], discountAmount: tl(1) }),
+      line(0.75, 320),
+    ],
+    documentDiscount: { rate: pct(3) },
+  },
+  "a special base": {
+    lines: [
+      line(1, 10_000, { exemptionCode: "805", specialVatBase: tl(1000) }),
+      line(2, 5000, {
+        exemptionCode: "805",
+        specialVatBase: tl(1500),
+        discountAmount: tl(250),
+      }),
+    ],
+  },
+};
+
+describe.each([
+  ["prices with VAT", true],
+  ["prices without VAT", false],
+])("%s", (_name, pricesIncludeVat) => {
+  test.each(Object.keys(CASES))("a printed line adds up: %s", (name) => {
+    const made = draft(setup(), { ...CASES[name], pricesIncludeVat });
+    expect(excess(made)).toEqual(made.lines.map(() => 0));
+    // The amount is the saved one; the page's own totals follow from its lines.
+    const { lines } = printed(made);
+    expect(lines.map((each) => each.amount)).toEqual(
+      made.lines.map((each) => each.baseAmount)
+    );
+  });
+
+  test("300 random documents add up, line by line", () => {
+    const world = setup();
+    const { int } = generator(20_261_223);
+    for (let round = 0; round < 300; round += 1) {
+      const made = draft(world, {
+        pricesIncludeVat,
+        lines: Array.from({ length: int(1, 5) }, () =>
+          line(int(1, 200_000) / 10_000, int(100, 5_000_000) / 100, {
+            vatRate: pct([0, 1, 10, 20][int(0, 3)] as number),
+            discountRates: int(0, 1) === 1 ? [pct(int(1, 60))] : [],
+          })
+        ).map((each) =>
+          each.vatRate === 0 ? { ...each, exemptionCode: "301" } : each
+        ),
+        ...(int(0, 1) === 1 && {
+          documentDiscount: { rate: pct(int(1, 30)) },
+        }),
+      });
+      expect(excess(made)).toEqual(made.lines.map(() => 0));
+    }
+  });
+
+  test.each(["quote", "sales_order"])("a %s adds up too", (type) => {
+    const made = draft(setup(), {
+      type,
+      pricesIncludeVat,
+      lines: [line(2, 3200, { vatRate: pct(10) }), line(1.25, 99.9)],
+      documentDiscount: { rate: pct(5) },
+    });
+    expect(excess(made)).toEqual([0, 0]);
+  });
+});
+
+describe("a document whose prices include VAT", () => {
+  test("prints the hotel's nights without VAT, and saves what it saved", () => {
+    const made = draft(setup(), {
+      pricesIncludeVat: true,
+      lines: [line(2, 3200, { vatRate: pct(10) })],
+    });
+    expect(printed(made).lines[0]).toMatchObject({
+      unitPrice: p(2909.09),
+      discount: 0,
+      amount: tl(5818.18),
+    });
+    expect(page(made)).toContain("2.909,09 TL");
+    expect(page(made)).not.toContain("3.200,00 TL");
+    expect(made.lines[0]?.unitPrice).toBe(p(3200));
+    expect(made.totals.payable).toBe(tl(6400));
+  });
+
+  test("prints the discount without VAT, beside its rate", () => {
+    const made = draft(setup(), {
+      pricesIncludeVat: true,
+      lines: [line(1, 120, { discountRates: [pct(10)] }), line(1, 120)],
+      documentDiscount: { amount: tl(22.8) },
+    });
+    const { lines } = printed(made);
+    expect(lines.map((each) => each.unitPrice)).toEqual([p(100), p(100)]);
+    expect(sum(lines.map((each) => each.discount + each.amount))).toBe(tl(200));
+    const [first, second] = lines;
+    expect(page(made)).toMatch(/%10 <br>\d+,\d\d TL/u);
+    expect(first?.discount).toBeGreaterThan(second?.discount as number);
+    expect(second?.discount).toBeGreaterThan(0);
+  });
+
+  test("a page in a unit without decimals of its own (gold) is worked out to two", () => {
+    const made = draft(setup(), {
+      pricesIncludeVat: true,
+      lines: [line(2, 120)],
+    });
+    expect(printed({ ...made, currency: "XAU" }).lines[0]?.unitPrice).toBe(
+      p(100)
+    );
+  });
+
+  test("a line without a discount leaves its cell empty", () => {
+    const made = draft(setup(), {
+      pricesIncludeVat: true,
+      lines: [line(1, 120)],
+    });
+    expect(page(made)).toContain('100,00 TL</td><td class="num"></td>');
+  });
+
+  test("a price that takes more decimals is rounded to four", () => {
+    const made = draft(setup(), {
+      pricesIncludeVat: true,
+      lines: [line(3000, 1.99)],
+    });
+    expect(printed(made).lines[0]?.unitPrice).toBe(p(1.6583));
+  });
+
+  test("a line outside the offer's price has its price, without VAT", () => {
+    const made = draft(setup(), {
+      type: "quote",
+      pricesIncludeVat: true,
+      lines: [line(1, 120), line(2, 240, { inclusion: "excluded" })],
+    });
+    expect(printed(made).lines[1]).toMatchObject({
+      unitPrice: p(200),
+      discount: 0,
+      amount: 0,
+      excluded: true,
+    });
+  });
+
+  test("the lines of an offer's options add up, whichever is chosen", () => {
+    const made = draft(setup(), {
+      type: "quote",
+      pricesIncludeVat: true,
+      options: [
+        { key: "a", name: "Standart" },
+        { key: "b", name: "Lüks" },
+      ],
+      lines: [
+        line(2, 120, { option: "a", discountRates: [pct(10)] }),
+        line(2, 180, { option: "b" }),
+      ],
+    });
+    expect(excess(made)).toEqual([0, 0]);
+    expect(printed(made).lines.map((each) => each.unitPrice)).toEqual([
+      p(100),
+      p(150),
+    ]);
+  });
+
+  test("a line still without a quantity has a price", () => {
+    const made = draft(setup(), {
+      pricesIncludeVat: true,
+      lines: [line(1, 120)],
+    });
+    const [first] = made.lines;
+    const { lines } = printed({
+      ...made,
+      lines: [{ ...(first as (typeof made.lines)[number]), quantity: q(0) }],
+    });
+    expect(lines[0]?.unitPrice).toBe(p(100));
+  });
+});
+
+describe("a document whose prices are without VAT", () => {
+  test("prints the price as it is saved", () => {
+    const made = draft(setup(), { lines: [line(2, 1250.4375)] });
+    expect(printed(made).lines[0]?.unitPrice).toBe(p(1250.4375));
+  });
+});
