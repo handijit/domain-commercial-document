@@ -52,6 +52,25 @@ const page = (document: CommercialDocument): string =>
     { title: "Belge", stylesheet: "" }
   ).html;
 
+test("the VAT cells are named, and nothing else of the page is", () => {
+  const world = setup();
+  for (const type of ["sales_invoice", "quote"] as const) {
+    const html = page(
+      draft(world, { type, lines: [line(1, 100), line(2, 50)] })
+    );
+    const cells = html.match(/<t[hd] class="[^"]*hd-vat[^"]*">[^<]*/g) ?? [];
+    expect(cells.map((cell) => cell.replace(/^[^>]*>/, ""))).toEqual([
+      "KDV",
+      "%20",
+      "%20",
+    ]);
+    // Drawn as any other figure of the row: the class says what the cell is.
+    expect(cells.every((cell) => cell.includes('class="num hd-vat"'))).toBe(
+      true
+    );
+  }
+});
+
 /** How far each line is from adding up, in kuruş, beyond what its rounded price may cause. */
 const excess = (document: CommercialDocument): number[] =>
   printed(document).lines.map((each) => {

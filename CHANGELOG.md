@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.23.0] - 2026-12-24
+
+### Added
+
+- The VAT cells of the printed line table wear document-theme's `hd-vat`, so a quote can be printed without
+  the column (doc-template 1.7's document choices). Nothing changes until a provider offers the choice; an
+  invoice always shows it.
+
 ## [2.22.0] - 2026-12-23
 
 ### Changed

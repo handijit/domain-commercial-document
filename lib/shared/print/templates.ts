@@ -82,10 +82,10 @@ ${field(l.address, "{{partyAddress}}", " hd-field--2")}
 </div>`;
   const name = `{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class="hd-muted">${text(l.lot)}: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class="hd-muted">${text(l.serial)}: <span class="hd-mono">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class="hd-muted">{{line.note}}</span>{{/if}}`;
   const pricedLines = `<table class="hd-table">
-<thead><tr><th>#</th><th>${text(l.code)}</th><th>${text(l.description)}</th><th class="num">${text(l.quantity)}</th><th class="num">${text(l.unitPrice)}</th><th class="num">${text(l.discount)}</th><th class="num">${text(l.vatRate)}</th><th class="num">${text(l.amount)}</th></tr></thead>
+<thead><tr><th>#</th><th>${text(l.code)}</th><th>${text(l.description)}</th><th class="num">${text(l.quantity)}</th><th class="num">${text(l.unitPrice)}</th><th class="num">${text(l.discount)}</th><th class="num hd-vat">${text(l.vatRate)}</th><th class="num">${text(l.amount)}</th></tr></thead>
 <tbody>
 {{#each lines as line}}
-<tr><td>{{line.number}}</td><td>{{line.code | default:""}}</td><td>${name}</td><td class="num">{{line.quantity | quantity:4:line.unit}}</td><td class="num">{{line.unitPrice | price:facts.currency}}</td><td class="num">{{#each line.discountRates as rate}}{{rate | pct}} {{/each}}{{#if line.discount}}{{#if line.discountRates}}<br>{{/if}}{{line.discount | money:facts.currency}}{{/if}}</td><td class="num">{{line.vatRate | pct}}</td><td class="num">{{#if line.excluded}}${text(l.excluded)}{{else}}{{line.amount | money:facts.currency}}{{/if}}</td></tr>
+<tr><td>{{line.number}}</td><td>{{line.code | default:""}}</td><td>${name}</td><td class="num">{{line.quantity | quantity:4:line.unit}}</td><td class="num">{{line.unitPrice | price:facts.currency}}</td><td class="num">{{#each line.discountRates as rate}}{{rate | pct}} {{/each}}{{#if line.discount}}{{#if line.discountRates}}<br>{{/if}}{{line.discount | money:facts.currency}}{{/if}}</td><td class="num hd-vat">{{line.vatRate | pct}}</td><td class="num">{{#if line.excluded}}${text(l.excluded)}{{else}}{{line.amount | money:facts.currency}}{{/if}}</td></tr>
 {{/each}}
 </tbody>
 </table>`;
