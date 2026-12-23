@@ -218,6 +218,75 @@ describe("printed through @handijitcom/doc-template", () => {
   });
 });
 
+test("a dispatch leaves out what is empty and lists the same goods once", () => {
+  const { service, ali } = setup();
+  const drafted = (lines: readonly object[], shippedAt: string | null) =>
+    service.createDraft({
+      type: "sales_dispatch",
+      date: "2026-11-10",
+      accountId: ali,
+      shipment: { plate: "35 B 1000", shippedAt },
+      lines: lines as never,
+    });
+  const box = (lotCode: string, more: object = {}) =>
+    product("vida", 5, { lotCode, ...more });
+  const boxes = drafted([box("L-1"), box("L-2"), box("L-1")], null);
+  const { lines, facts } = commercialDocumentPrintData(boxes, { company });
+  expect(
+    lines.map(({ lotCode, number, quantity }) => [number, lotCode, quantity])
+  ).toEqual([
+    [1, "L-1", q(10)],
+    [2, "L-2", q(5)],
+  ]);
+  expect(lines[0]?.total).toBe(
+    (boxes.lines[0]?.lineTotal ?? 0) + (boxes.lines[2]?.lineTotal ?? 0)
+  );
+  expect(facts.hasDeliveryDates).toBe(false);
+  // The document itself keeps its lines.
+  expect(boxes.lines).toHaveLength(3);
+  const { html, missing } = render(boxes);
+  expect(missing).toEqual([]);
+  expect(html).not.toContain("Fiili sevk");
+  expect(html).not.toContain("Teslim tarihi");
+  // What the paper says apart stays apart: a note, a day, a serial number.
+  const apart = drafted(
+    [
+      box("L-1"),
+      box("L-1", { note: "KL-1" }),
+      box("L-1", { deliveryDate: "2026-11-12" }),
+      product("vida", 1, { serialNumbers: ["S1"] }),
+      product("vida", 1, { serialNumbers: ["S2"] }),
+    ],
+    "2026-11-10T08:00:00.000Z"
+  );
+  expect(commercialDocumentPrintData(apart, { company }).lines).toHaveLength(5);
+  const full = render(apart).html;
+  expect(full).toContain("Fiili sevk");
+  expect(full).toContain("Teslim tarihi");
+});
+
+test("a goods receipt names the supplier and the paper the goods came with", () => {
+  const { service } = setup();
+  const received = (externalRef: string | null) =>
+    render(
+      service.createDraft({
+        type: "purchase_dispatch",
+        date: "2026-11-10",
+        party: { name: "Levha Pazarı A.Ş." },
+        externalRef,
+        lines: [product("vida", 5)],
+      })
+    );
+  const { html, missing } = received("IRS4007");
+  expect(missing).toEqual([]);
+  expect(html).toContain("Tedarikçi<");
+  expect(html).toContain("Tedarikçinin irsaliye no");
+  expect(html).toContain("IRS4007");
+  expect(html).not.toContain("Sayın");
+  expect(html).not.toContain("yerine geçmez");
+  expect(received(null).html).not.toContain("irsaliye no");
+});
+
 test("a final invoice kept as first printed: its account line stays, its stamp and e-document are laid over", () => {
   const { db, data, service, ali } = setup();
   migrateDocTemplateSchema(db);

@@ -113,6 +113,12 @@ type CommercialDocumentPrintData = {
     readonly eDocumentUuid: string | null;
     /** The number of the printed form it was written on (`recordFormNumber`), or null. */
     readonly formNumber: string | null;
+    /** The other side's number of the paper: a supplier's irsaliye on a goods receipt; or null. */
+    readonly externalRef: string | null;
+    /** The business's own record of what came in: a dispatch of the buying side. */
+    readonly isGoodsReceipt: boolean;
+    /** Whether a line has a delivery day of its own: without one the column is left out. */
+    readonly hasDeliveryDates: boolean;
   };
   readonly party: Party | null;
   /** The party's address in one line (address, district, city). */
@@ -191,6 +197,48 @@ const commercialDocumentLiveData = (
       formNumber: document.formNumber,
     },
   };
+};
+
+/**
+ * A dispatch's lines as its paper lists them: goods that differ in nothing the paper says (the same
+ * product of the same lot, shipped box by box) are one row with their quantities added up. The
+ * amounts, which this paper does not print, are added up too.
+ */
+const joinedLines = (lines: readonly PrintLine[]): PrintLine[] => {
+  const rows = new Map<string, PrintLine>();
+  for (const line of lines) {
+    const { code, deliveryDate, excluded, lotCode, name, note, option } = line;
+    const key = JSON.stringify([
+      code,
+      name,
+      line.unit,
+      line.unitPrice,
+      line.vatRate,
+      line.discountRates,
+      lotCode,
+      // Every serial number is one good: such lines stay as they are.
+      line.serials === null ? null : line.number,
+      deliveryDate,
+      note,
+      option,
+      excluded,
+    ]);
+    const row = rows.get(key);
+    rows.set(
+      key,
+      row === undefined
+        ? { ...line, number: rows.size + 1 }
+        : {
+            ...row,
+            quantity: (row.quantity + line.quantity) as Qty4,
+            discount: (row.discount + line.discount) as Kurus,
+            vat: (row.vat + line.vat) as Kurus,
+            amount: (row.amount + line.amount) as Kurus,
+            total: (row.total + line.total) as Kurus,
+          }
+    );
+  }
+  return [...rows.values()];
 };
 
 /**
@@ -304,6 +352,10 @@ const commercialDocumentPrintData = (
       invoiceKind: document.invoiceKind,
       note: document.note,
       withheld: document.totals.payable !== document.totals.grandTotal,
+      externalRef: document.externalRef,
+      isGoodsReceipt:
+        document.role === "dispatch" && document.direction === "purchase",
+      hasDeliveryDates: lines.some(({ deliveryDate }) => deliveryDate !== null),
       ...live.facts,
     },
     party,
@@ -316,7 +368,7 @@ const commercialDocumentPrintData = (
     shipment: document.shipment,
     internetSale: document.internetSale,
     options: document.options,
-    lines,
+    lines: document.role === "dispatch" ? joinedLines(lines) : lines,
     taxes,
     breakdown: breakdownRows(document, texts),
     totals: document.totals,

@@ -412,6 +412,11 @@ GİB's 16 characters as an e-İrsaliye's and any other as a printed form's; the 
 `dispatchNumberOf(document)` reads it back and `DispatchNumberDialog` (`/react`) asks for it. A dispatch
 kept as first printed before 2.18 keeps its old printout.
 
+A goods receipt is the business's own record and goes to nobody: it names the "Tedarikçi", prints the
+supplier's irsaliye number (`externalRef`) and leaves the notice out. On either paper "Fiili sevk" and
+the lines' "Teslim tarihi" are printed only when there is one, and lines that differ in nothing the
+paper says (one product of one lot, shipped box by box) are one row.
+
 ## E-invoice file
 
 `eInvoiceXml(document, { supplier, buyer, returned?, timeZone?, texts? })` writes a final sales

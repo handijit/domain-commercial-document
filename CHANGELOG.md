@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.22.0] - 2026-12-23
+
+### Changed
+
+- A printed goods receipt ("Mal kabul fişi") names the "Tedarikçi" and the supplier's irsaliye number
+  (`externalRef`), and no longer says it is no irsaliye: it is the business's own record.
+- A printed dispatch leaves "Fiili sevk" and the "Teslim tarihi" column out when they are empty, and
+  lists lines that differ in nothing it prints as one row. The document's own lines are as they were.
+
+### Added
+
+- The print data's `facts.externalRef`, `facts.isGoodsReceipt` and `facts.hasDeliveryDates`; the texts'
+  `print.labels.supplier` and `supplierDispatchNumber`.
+
 ## [2.21.0] - 2026-12-23
 
 ### Fixed

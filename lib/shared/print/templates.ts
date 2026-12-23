@@ -63,11 +63,14 @@ const commercialDocumentTemplates = (
 ): Readonly<Record<CommercialDocumentLayout, TemplateDefinition>> => {
   const l = texts.print.labels;
   const typeName = (id: string): string => texts.types[id] ?? id;
+  const labelled = (label: string, value: string, span = ""): string =>
+    `<div class="hd-field${span}"><span class="hd-field__label">${label}</span><span class="hd-field__value">${value}</span></div>`;
   const field = (label: string, value: string, span = ""): string =>
-    `<div class="hd-field${span}"><span class="hd-field__label">${text(label)}</span><span class="hd-field__value">${value}</span></div>`;
-  const head = `{{> letterhead}}
+    labelled(text(label), value, span);
+  // The label is a piece of template of its own: a goods receipt names the supplier.
+  const headOf = (party: string): string => `{{> letterhead}}
 <div class="hd-boxes">
-${field(l.party, '{{#if party}}<span class="hd-text">{{party.name}}</span>{{/if}}', " hd-field--2")}
+${labelled(party, '{{#if party}}<span class="hd-text">{{party.name}}</span>{{/if}}', " hd-field--2")}
 ${field(l.date, "{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}")}
 ${field(l.taxNumber, `{{#if party}}{{party.taxOffice | default:""}} {{party.taxNumber | default:""}}{{/if}}`)}
 ${field(l.address, "{{partyAddress}}", " hd-field--2")}
@@ -118,12 +121,18 @@ ${field(l.eDocument, `${text(l.notEDocument)}{{#if facts.eDocumentNumber}}<br>${
   const notDispatchNote = `<div class="hd-boxes">
 ${field(l.dispatchNote, `${text(l.notDispatchNote)}{{#if facts.eDocumentNumber}}<br>${text(l.eDispatchNumber)}: <span class="hd-mono">{{facts.eDocumentNumber}}</span>{{/if}}{{#if facts.eDocumentUuid}}<br>${text(l.eDocumentUuid)}: <span class="hd-mono">{{facts.eDocumentUuid}}</span>{{/if}}{{#if facts.formNumber}}<br>${text(l.dispatchFormNumber)}: <span class="hd-mono">{{facts.formNumber}}</span>{{/if}}`, " hd-field--4 hd-field--accent")}
 </div>`;
+  // A goods receipt is the business's own record and goes to nobody: it names the paper the
+  // supplier sent the goods with instead.
+  const dispatchNote = `{{#if facts.isGoodsReceipt}}{{#if facts.externalRef}}<div class="hd-boxes">
+${field(l.supplierDispatchNumber, '<span class="hd-mono">{{facts.externalRef}}</span>', " hd-field--4")}
+</div>{{/if}}{{else}}${notDispatchNote}{{/if}}`;
   const signs = `<div class="hd-signs"><div><span class="hd-sign__title">${text(l.deliveredBy)}</span></div><div><span class="hd-sign__title">${text(l.receivedBy)}</span></div></div>`;
   const definition = (
     layout: CommercialDocumentLayout,
     name: string,
     kind: string,
-    body: string
+    body: string,
+    head = headOf(text(l.party))
   ): TemplateDefinition => ({
     key: COMMERCIAL_DOCUMENT_TEMPLATE_KEYS[layout],
     name,
@@ -153,24 +162,27 @@ ${field(l.dispatchNote, `${text(l.notDispatchNote)}{{#if facts.eDocumentNumber}}
       "dispatch",
       texts.print.titles.sales_dispatch,
       "dispatch",
-      `${notDispatchNote}
+      `${dispatchNote}
 {{#if shipment}}<div class="hd-boxes">
 ${field(l.plate, '<span class="hd-mono">{{shipment.plate | default:""}}</span>')}
 ${field(l.driver, `{{shipment.driverName | default:""}}`)}
 ${field(l.carrier, `{{shipment.carrier | default:""}}`)}
-${field(l.shippedAt, "{{shipment.shippedAt | datetime}}")}
+{{#if shipment.shippedAt}}${field(l.shippedAt, "{{shipment.shippedAt | datetime}}")}{{/if}}
 </div>{{/if}}
 <table class="hd-table">
-<thead><tr><th>#</th><th>${text(l.code)}</th><th>${text(l.description)}</th><th class="num">${text(l.quantity)}</th><th>${text(l.deliveryDate)}</th></tr></thead>
+<thead><tr><th>#</th><th>${text(l.code)}</th><th>${text(l.description)}</th><th class="num">${text(l.quantity)}</th>{{#if facts.hasDeliveryDates}}<th>${text(l.deliveryDate)}</th>{{/if}}</tr></thead>
 <tbody>
 {{#each lines as line}}
-<tr><td>{{line.number}}</td><td>{{line.code | default:""}}</td><td>${name}</td><td class="num">{{line.quantity | quantity:4:line.unit}}</td><td>{{line.deliveryDate | day}}</td></tr>
+<tr><td>{{line.number}}</td><td>{{line.code | default:""}}</td><td>${name}</td><td class="num">{{line.quantity | quantity:4:line.unit}}</td>{{#if facts.hasDeliveryDates}}<td>{{line.deliveryDate | day}}</td>{{/if}}</tr>
 {{/each}}
 </tbody>
 </table>
 {{#if facts.deliveryTerms}}<p class="hd-note">${text(l.deliveryTerms)}: {{facts.deliveryTerms}}</p>{{/if}}
 {{#if facts.note}}<p class="hd-note hd-text">{{facts.note}}</p>{{/if}}
-${signs}`
+${signs}`,
+      headOf(
+        `{{#if facts.isGoodsReceipt}}${text(l.supplier)}{{else}}${text(l.party)}{{/if}}`
+      )
     ),
     receipt: definition(
       "receipt",

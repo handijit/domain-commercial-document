@@ -294,6 +294,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     /** The headings and words of the printed layouts. */
     labels: {
       party: "Sayın",
+      supplier: "Tedarikçi",
       taxNumber: "Vergi dairesi / no",
       address: "Adres",
       date: "Tarih",
@@ -337,6 +338,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
         "Bu belge e-İrsaliye ya da matbu sevk irsaliyesi değildir; onların yerine geçmez.",
       eDispatchNumber: "e-İrsaliye no",
       dispatchFormNumber: "Matbu irsaliye no",
+      supplierDispatchNumber: "Tedarikçinin irsaliye no'su",
       eDocumentNumber: "e-Belge no",
       eDocumentUuid: "ETTN",
     },
