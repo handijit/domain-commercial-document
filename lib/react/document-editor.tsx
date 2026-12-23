@@ -7,7 +7,11 @@ import {
   parsePrice,
   parseQuantity,
 } from "@handijitcom/app-kit";
-import { DocumentEditor } from "@handijitcom/app-kit/react";
+import {
+  DocumentEditor,
+  useReadOnly,
+  useShortcuts,
+} from "@handijitcom/app-kit/react";
 import type {
   DocumentAction,
   DocumentTotal,
@@ -26,8 +30,8 @@ import type {
   DraftInput,
   LineInput,
 } from "@handijitcom/domain-commercial-document";
-import { useRef, useState } from "react";
-import type { ReactElement, ReactNode } from "react";
+import { useImperativeHandle, useRef, useState } from "react";
+import type { ReactElement, ReactNode, Ref } from "react";
 
 import { IssueList } from "./issue-list";
 import { useCommercialDocumentTexts } from "./texts-context";
@@ -71,8 +75,15 @@ const documentTotals = (
   ];
 };
 
+/** What a page calls on the editor (`ref`). */
+type CommercialDocumentEditorHandle = {
+  /** Submits as the editor's own button does: with an issue, the user is taken to the first one. */
+  readonly submit: () => void;
+};
+
 /** Props of `CommercialDocumentEditor`. */
 type CommercialDocumentEditorProps = {
+  readonly ref?: Ref<CommercialDocumentEditorHandle>;
   /** The draft as the host holds it. */
   readonly value: DraftInput;
   readonly onChange: (next: DraftInput) => void;
@@ -90,6 +101,16 @@ type CommercialDocumentEditorProps = {
   readonly onSubmit?: (value: DraftInput) => void;
   /** What submitting does ("Faturayı kes"); default "Kaydet". */
   readonly submitLabel?: string;
+  /**
+   * The page has the submit button (`RecordPage`'s `nextStep`) and calls `submit` on the `ref`: the
+   * editor shows none of its own and keeps its shortcut.
+   */
+  readonly isSubmitHidden?: boolean;
+  /**
+   * A line's amount is what it comes to before VAT, after its discounts, and its heading says so
+   * ("Tutar (KDV hariç)"); default the amount with VAT ("Tutar"). The totals are the same.
+   */
+  readonly isAmountWithoutVat?: boolean;
   /**
    * Keeps the draft as it stands, its issues too (⌘S); submitting is then its own step (⌘↵), and
    * what is missing is said once it is tried.
@@ -110,6 +131,7 @@ type CommercialDocumentEditorProps = {
  * draft with issues takes the user to the first one.
  */
 const CommercialDocumentEditor = ({
+  ref,
   value,
   onChange,
   type,
@@ -118,6 +140,8 @@ const CommercialDocumentEditor = ({
   onHeaderIssue,
   onSubmit,
   submitLabel,
+  isSubmitHidden = false,
+  isAmountWithoutVat = false,
   onSaveDraft,
   addForm,
   isFinal = false,
@@ -130,6 +154,7 @@ const CommercialDocumentEditor = ({
   // A draft that may be kept unfinished is no mistake until its issuing is tried.
   const [isTried, setIsTried] = useState(false);
   const isChecked = onSaveDraft === undefined || isTried;
+  const isReadOnly = useReadOnly() !== null;
   const currency = value.currency ?? BASE_CURRENCY;
   const select = (issue: DocumentIssue): void => {
     if (issue.line === null) {
@@ -248,17 +273,20 @@ const CommercialDocumentEditor = ({
     ),
     {
       key: "amount",
-      label: t.amount,
+      label: isAmountWithoutVat ? t.amountWithoutVat : t.amount,
       width: "minmax(150px, 1fr)",
       align: "end",
-      render: (row) => (
-        <span className="hd-commercialdocument-amount">
-          {formatMoney(
-            editor.calculation.result.lines[row.index]?.total as Kurus,
-            currency
-          )}
-        </span>
-      ),
+      render: (row) => {
+        const line = editor.calculation.result.lines[row.index];
+        return (
+          <span className="hd-commercialdocument-amount">
+            {formatMoney(
+              (isAmountWithoutVat ? line?.net : line?.total) as Kurus,
+              currency
+            )}
+          </span>
+        );
+      },
     },
   ];
   const keyOf = (index: number): string =>
@@ -269,6 +297,26 @@ const CommercialDocumentEditor = ({
       const id = `${keyOf(issue.line)}:${columnOf(issue.field)}`;
       lineErrors[id] ??= issue.message;
     }
+  const submit = (): void => {
+    const first = editor.issues[0];
+    if (first === undefined) {
+      onSubmit?.(value);
+      return;
+    }
+    setIsTried(true);
+    select(first);
+  };
+  useImperativeHandle(ref, () => ({ submit }));
+  const submitShortcut = onSaveDraft === undefined ? "Mod+S" : "Mod+Enter";
+  // Beside a button the shortcut is the button's; without one it is the editor's own.
+  const onKeyDown = useShortcuts([
+    {
+      shortcut: submitShortcut,
+      run: submit,
+      isEnabled:
+        isSubmitHidden && onSubmit !== undefined && !isFinal && !isReadOnly,
+    },
+  ]);
   const actions: DocumentAction[] = [
     ...(onSaveDraft === undefined
       ? []
@@ -282,28 +330,24 @@ const CommercialDocumentEditor = ({
             },
           },
         ]),
-    ...(onSubmit === undefined
+    ...(onSubmit === undefined || isSubmitHidden
       ? []
       : [
           {
             id: "commercialdocument.submit",
             label: submitLabel ?? t.submit,
-            shortcut: onSaveDraft === undefined ? "Mod+S" : "Mod+Enter",
+            shortcut: submitShortcut,
             isPrimary: true,
-            run: () => {
-              const first = editor.issues[0];
-              if (first === undefined) {
-                onSubmit(value);
-                return;
-              }
-              setIsTried(true);
-              select(first);
-            },
+            run: submit,
           },
         ]),
   ];
   return (
-    <div ref={root} className="hd-commercialdocument-editor">
+    <div
+      ref={root}
+      className="hd-commercialdocument-editor"
+      onKeyDown={onKeyDown}
+    >
       <DocumentEditor<EditorRow>
         title={
           title ?? (type === null ? "" : (texts.types[type.id] ?? type.label))
@@ -341,4 +385,4 @@ const CommercialDocumentEditor = ({
 };
 
 export { CommercialDocumentEditor, documentTotals };
-export type { CommercialDocumentEditorProps };
+export type { CommercialDocumentEditorHandle, CommercialDocumentEditorProps };

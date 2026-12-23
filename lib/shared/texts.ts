@@ -379,6 +379,8 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     discount: "İskonto %",
     vatRate: "KDV %",
     amount: "Tutar",
+    /** The same column with `isAmountWithoutVat`. */
+    amountWithoutVat: "Tutar (KDV hariç)",
     /** A cell whose text is not a number. */
     notNumber: "Sayı girin (örnek: 12,5).",
     /** The totals beside the grid. */

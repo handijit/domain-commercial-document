@@ -6,6 +6,15 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-23
+
+### Added
+
+- `CommercialDocumentEditor`: `ref` with `submit()` and `isSubmitHidden`, for a page that has the submit
+  button itself (`RecordPage`'s `nextStep`). The check, the way to the first issue and the shortcut stay.
+- `CommercialDocumentEditor`: `isAmountWithoutVat` shows a line's amount before VAT, after its discounts,
+  under "Tutar (KDV hariç)". Without it the column is as it was.
+
 ## [2.18.0] - 2026-12-23
 
 ### Added

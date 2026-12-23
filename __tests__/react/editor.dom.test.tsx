@@ -1,6 +1,6 @@
 import { AppKitProvider } from "@handijitcom/app-kit/react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
@@ -13,7 +13,10 @@ import {
   documentTotals,
   useCommercialDocumentTexts,
 } from "../../lib/react";
-import type { CommercialDocumentEditorProps } from "../../lib/react";
+import type {
+  CommercialDocumentEditorHandle,
+  CommercialDocumentEditorProps,
+} from "../../lib/react";
 import { violationsInBothThemes } from "../support/dom";
 import { p, pct, q } from "../support/units";
 
@@ -103,6 +106,47 @@ describe("the document editor", () => {
     expect(await violationsInBothThemes()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: /Kaydet/ }));
     expect(onSubmit).toHaveBeenCalledWith(START);
+  });
+
+  test("a line's amount has its VAT in it, or is said to be without", () => {
+    const { unmount } = render(<Host />);
+    expect(screen.getByText("Tutar")).toBeTruthy();
+    // Two at 100 with 10 % off, and 20 % VAT.
+    expect(cell(0, 6).textContent).toBe("216,00 TL");
+    unmount();
+    render(<Host isAmountWithoutVat />);
+    expect(screen.getByText("Tutar (KDV hariç)")).toBeTruthy();
+    expect(cell(0, 6).textContent).toBe("180,00 TL");
+  });
+
+  test("a page with the submit button submits by the ref, checked all the same", () => {
+    const [onSaveDraft, onSubmit] = [vi.fn(), vi.fn()];
+    const editor = createRef<CommercialDocumentEditorHandle>();
+    const pressSubmit = () =>
+      fireEvent.keyDown(screen.getByRole("button", { name: /Taslağı/ }), {
+        key: "Enter",
+        ctrlKey: true,
+      });
+    const props = { ref: editor, isSubmitHidden: true, onSaveDraft, onSubmit };
+    const { unmount } = render(
+      <Host {...props} start={{ ...START, lines: [] }} />
+    );
+    expect(screen.queryByRole("button", { name: /^Kaydet/ })).toBeNull();
+    expect(screen.getByRole("button", { name: /Taslağı kaydet/ })).toBeTruthy();
+    act(() => editor.current?.submit());
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText("Düzeltilecekler")).toBeTruthy();
+    unmount();
+    const ready = render(<Host {...props} />);
+    act(() => editor.current?.submit());
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    pressSubmit();
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+    ready.unmount();
+    // A final document is not submitted by its shortcut either.
+    render(<Host {...props} isFinal />);
+    pressSubmit();
+    expect(onSubmit).toHaveBeenCalledTimes(2);
   });
 
   test("a draft kept with its issues, issued in its own words, lines added by the host's form", () => {

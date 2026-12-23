@@ -239,7 +239,9 @@ statement (`{ sql, params, isNarrow }`, or null when nothing is searchable).
 
 `CommercialDocumentEditor` is app-kit's `DocumentEditor` over a draft the host holds: the lines
 as a keyboard-filled sheet, the live totals and breakdown, the issues as buttons that take the
-user to their cell or to the host's header (`onHeaderIssue`), and ⌘S to submit. Also
+user to their cell or to the host's header (`onHeaderIssue`), and ⌘S to submit. A line's amount
+has its VAT in it; `isAmountWithoutVat` shows it before VAT, with the heading saying so. A page that has the submit
+button itself gives `isSubmitHidden` and calls `submit()` on the editor's `ref`. Also
 `useDocumentEditor`, `IssueList`, `documentTotals`, `columnOf`, `EDITOR_COLUMNS`,
 `CommercialDocumentTextsProvider` and `useCommercialDocumentTexts`. Import
 `@handijitcom/domain-commercial-document/styles.css` after app-kit's.
