@@ -210,14 +210,14 @@ payment plan of `@handijitcom/domain-billing-schedule`), and takes them back whe
 domain-party merges two (`createPartyStore`'s `onAccountMerge`); a final document keeps its number,
 its amounts and the party it was issued to.
 
-| Group    | Operations                                                                                                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                                                                     |
-| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                                                                                           |
-| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport`, `recordEDocument`, `recordFormNumber`, `recordDispatchNumber` |
-| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                                                                                  |
-| Reads    | `get`, `list`, `events`, `types`                                                                                                                                                                                         |
-| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                                                                    |
+| Group    | Operations                                                                                                                                                                                                                                     |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                                                                                           |
+| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                                                                                                                 |
+| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport`, `recordEDocument`, `recordFormNumber`, `recordDispatchNumber`, `recordDeliveryDate` |
+| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                                                                                                        |
+| Reads    | `get`, `list`, `events`, `types`                                                                                                                                                                                                               |
+| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                                                                                          |
 
 The schema: `migrateCommercialDocumentSchema(db, { transaction? })` after `migratePartySchema`,
 `COMMERCIAL_DOCUMENT_SCHEMA_VERSION` steps (the seventh indexes the words of the documents there are),

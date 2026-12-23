@@ -325,7 +325,7 @@ const readDocument = (
     invoiceKind: row.invoice_kind,
     scenario: row.scenario,
     validUntil: row.valid_until,
-    deliveryDate: row.delivery_date,
+    deliveryDate: row.agreed_delivery_date ?? row.delivery_date,
     deliveryTerms: row.delivery_terms,
     paymentMethod: row.payment_method,
     channel: row.channel,

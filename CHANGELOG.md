@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-23
+
+### Added
+
+- `recordDeliveryDate(id, date)`: the day a final order's goods are now to be delivered, when the buyer or
+  the supplier puts it off; `deliveryDate` reads it. The order itself stays as it was made final (schema
+  step 8, a bond column).
+
 ## [2.19.0] - 2026-12-23
 
 ### Added

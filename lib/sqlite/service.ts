@@ -40,6 +40,7 @@ import type { DriverApi, VehicleApi } from "./cards";
 import { createContext } from "./context";
 import type { CommercialDocumentServiceOptions } from "./context";
 import {
+  recordDeliveryDate,
   recordDispatchNumber,
   recordEDocument,
   recordFormNumber,
@@ -239,6 +240,14 @@ type CommercialDocumentService = {
     number: string | null
   ) => CommercialDocument;
   /**
+   * Records the day a final order's goods are now to be delivered (the buyer put it off); null goes
+   * back to the order's own.
+   */
+  readonly recordDeliveryDate: (
+    id: string,
+    date: string | null
+  ) => CommercialDocument;
+  /**
    * Records the number of the printed form a final document was written on; null
    * clears it.
    */
@@ -325,6 +334,7 @@ const createCommercialDocumentService = (
       excludeFromExport(ctx, id, reason),
     events: (id) => eventsOf(ctx, id),
     recordEDocument: (id, input) => recordEDocument(ctx, id, input),
+    recordDeliveryDate: (id, date) => recordDeliveryDate(ctx, id, date),
     recordDispatchNumber: (id, number) => recordDispatchNumber(ctx, id, number),
     recordFormNumber: (id, number) => recordFormNumber(ctx, id, number),
     movePartyAccount: createAccountMerge(data),

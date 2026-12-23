@@ -162,6 +162,7 @@ const documentTable = {
     // The e-document issued for a final invoice, as the user recorded it (`recordEDocument`):
     // bond columns, the only ones written after the document is final.
     form_number: { type: "text", nullable: true, link: true },
+    agreed_delivery_date: { type: "date", nullable: true, link: true },
     edocument_number: { type: "text", nullable: true, link: true },
     edocument_uuid: { type: "text", nullable: true, link: true },
   },

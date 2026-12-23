@@ -379,6 +379,11 @@ const searchByExternalRef: ModuleStep = (db) => {
     write.run(searchText(reference), id);
 };
 
+/** Step 8: the day a final order's goods are now to be delivered, a bond column. */
+const AGREED_DELIVERY_STEP = `
+ALTER TABLE commercialdocument_document ADD COLUMN ${DAY("agreed_delivery_date")};
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
@@ -389,6 +394,7 @@ const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   searchByExternalRef,
   // Step 7: the full-text index of the documents.
   DOCUMENT_SEARCH_SQL,
+  AGREED_DELIVERY_STEP,
 ]);
 
 /** The version this package's service expects. */

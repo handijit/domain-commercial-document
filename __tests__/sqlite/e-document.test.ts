@@ -93,6 +93,23 @@ describe("recordDispatchNumber", () => {
   });
 });
 
+describe("recordDeliveryDate", () => {
+  test("puts a final order's delivery off and back, never before the order", () => {
+    const world = setup();
+    const order = finalInvoice(world, "sales_order");
+    const record = (date: string | null) =>
+      world.service.recordDeliveryDate(order.id, date);
+    expect(record("2027-02-01").deliveryDate).toBe("2027-02-01");
+    expect(world.service.get(order.id)?.deliveryDate).toBe("2027-02-01");
+    expect(record(null).deliveryDate).toBe(order.deliveryDate);
+    for (const day of ["2020-01-01", "yarın"])
+      expect(() => record(day)).toThrow(refusal("INVALID_INPUT"));
+    expect(() =>
+      world.service.recordDeliveryDate(finalInvoice(world).id, "2027-02-01")
+    ).toThrow(refusal("DELIVERY_DATE_NOT_ALLOWED"));
+  });
+});
+
 describe("recordEDocument", () => {
   test("records the e-document's number and ETTN on a final invoice, in capitals", () => {
     const world = setup();
@@ -215,7 +232,7 @@ describe("schema step 2", () => {
         }[]
       ).map((column) => column.name);
     expect(columns()).not.toContain("edocument_number");
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 1, to: 7 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 1, to: 8 });
     expect(columns()).toEqual(
       expect.arrayContaining(["edocument_number", "edocument_uuid"])
     );
@@ -256,7 +273,7 @@ describe("schema step 3", () => {
       for (const row of rows)
         insert.run(...columns.map((column) => row[column] ?? null));
     }
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 2, to: 7 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 2, to: 8 });
     const read = createCommercialDocumentService(createDataContext(db)).get(
       invoice.id
     );

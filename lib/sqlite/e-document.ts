@@ -1,4 +1,5 @@
 import { isDocumentNumber } from "@handijitcom/domain-commercial-document";
+import { isDay } from "@handijitcom/domain-tax";
 import type { CommercialDocument } from "@handijitcom/domain-commercial-document";
 
 import { finalRow } from "./chain";
@@ -102,5 +103,39 @@ const recordDispatchNumber = (
     return recordFormNumber(ctx, id, isEDocument ? null : number);
   });
 
-export { recordDispatchNumber, recordEDocument, recordFormNumber };
+/**
+ * Records the day a final order's goods are now to be delivered, as agreed since it was made final;
+ * null goes back to the order's own.
+ */
+const recordDeliveryDate = (
+  ctx: Context,
+  id: string,
+  date: string | null
+): CommercialDocument =>
+  ctx.data.transaction(() => {
+    const row = finalRow(ctx, id);
+    if (ctx.type(row.type).role !== "order")
+      ctx.fail("DELIVERY_DATE_NOT_ALLOWED");
+    const problem =
+      date === null
+        ? null
+        : !isDay(date)
+          ? ctx.texts.validation.date
+          : date < row.date
+            ? ctx.texts.issues.DELIVERY_BEFORE_DATE
+            : null;
+    if (problem !== null)
+      ctx.fail("INVALID_INPUT", {}, [
+        { field: "deliveryDate", message: problem },
+      ]);
+    ctx.stores.document.link(id, "agreed_delivery_date", date);
+    return getDocument(ctx, id) as CommercialDocument;
+  });
+
+export {
+  recordDeliveryDate,
+  recordDispatchNumber,
+  recordEDocument,
+  recordFormNumber,
+};
 export type { EDocumentInput };

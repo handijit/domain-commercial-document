@@ -263,6 +263,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       "e-Belge bilgisi yalnız satış faturasına ve satış iade faturasına yazılır.",
     DISPATCH_NUMBER_NOT_ALLOWED:
       "İrsaliye numarası yalnız mal çıkışı yapan sevk belgesine yazılır.",
+    DELIVERY_DATE_NOT_ALLOWED: "Teslim tarihi yalnız siparişte değişir.",
     NOT_SALES_INVOICE:
       "Bu işlem yalnız satış faturasında ve satış iade faturasında yapılır.",
     RECORD_NOT_CREATED:

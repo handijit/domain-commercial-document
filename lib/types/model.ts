@@ -485,6 +485,7 @@ type CommercialDocument = {
   readonly invoiceKind: string | null;
   readonly scenario: string | null;
   readonly validUntil: string | null;
+  /** When the goods are to be delivered: an order's day changes as agreed (`recordDeliveryDate`). */
   readonly deliveryDate: string | null;
   readonly deliveryTerms: string | null;
   readonly paymentMethod: string | null;
