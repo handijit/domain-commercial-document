@@ -14,6 +14,10 @@ All notable changes to this package are documented here. The format follows
   on, and what it comes to: the total, the VAT by rate and each line's own. The salon and the clinic engines each
   had the same two.
 
+### Fixed
+
+- The VAT at the end of a document: the rates and the button under them stand a full step apart.
+
 ## [2.25.0] - 2026-12-24
 
 ### Added
