@@ -26,7 +26,7 @@ const ALLOWED_IMPORTS = {
     /^react$/,
     /^react\/jsx-runtime$/,
     /^react-bootstrap-icons$/,
-    /^@handijitcom\/ui$/,
+    /^@handijitcom\/ui(\/table-cells)?$/,
     /^@handijitcom\/app-kit\/react$/,
     OWN,
   ],

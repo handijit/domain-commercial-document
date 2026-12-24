@@ -136,6 +136,7 @@ describe("the document editor", () => {
         seen={seen}
         start={{ ...START, lines: [] }}
         defaultVatRate={pct(10)}
+        rateOf={() => null}
       />
     );
     const add = () =>
