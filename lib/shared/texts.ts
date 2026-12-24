@@ -405,8 +405,8 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     specialRate: "{rate} (özel matrah)",
     cardlessRate: "Kartsız satırların KDV oranı",
     exemption: "KDV istisnası",
-    /** The reason of the lines at 0 %, beside lines that have VAT. */
-    zeroReason: "KDV %0 satırların istisna nedeni",
+    exemptLines: "Hangi satırlar KDV'siz?",
+    withheldLines: "Tevkifat hangi satırlarda?",
     withholding: "KDV tevkifatı",
     /** Under the withholding list's choice: "KDV'nin 9/10 kadarını alıcı öder". */
     share: "KDV'nin {numerator}/{denominator} kadarını alıcı öder",
@@ -418,7 +418,14 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     notFound: "Bu aramayla kayıt yok.",
     /** Beside a corrected amount: what the lines come to. */
     calculated: "Hesaplanan {amount}",
-    noLines: "Satır eklenince KDV burada toplanır.",
+    /** Opens the exemption and the withholding. */
+    reasons: "İstisna ya da tevkifat",
+    doubtTitle: "KDV tutarı farklı",
+    doubt: "Hesaplanan {calculated}, siz {typed} yazdınız. Doğru mu?",
+    doubtConfirm: "Doğru, kaydet",
+    doubtLines: "Hangi ürünlerin oranı farklı?",
+    doubtRate: "Faturadaki oranı",
+    doubtResult: "Bu oranla hesaplanan {calculated}, faturada {typed}.",
   },
   validation: {
     vatCorrection:

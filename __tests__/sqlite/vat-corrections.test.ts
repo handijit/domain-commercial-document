@@ -16,7 +16,7 @@ const purchase = (
     product("vida", 2, { unitPrice: p(150), vatRate: pct(20) }),
     product("boya", 1, { unitPrice: p(100), vatRate: pct(20) }),
   ],
-  vatCorrections: [{ rate: pct(20), difference: tl(0.02) }],
+  vatCorrections: [{ rate: pct(20), difference: tl(0.02), base: tl(400) }],
   ...extra,
 });
 
@@ -28,7 +28,9 @@ describe("the supplier's VAT, a few kuruş off the one worked out", () => {
   test("the total, the supplier's account and the goods' cost agree", () => {
     const { service, supplier, balanceOf } = setup();
     const draft = service.createDraft(purchase(supplier));
-    expect(draft.vatCorrections).toEqual([{ rate: pct(20), difference: 2 }]);
+    expect(draft.vatCorrections).toEqual([
+      { rate: pct(20), difference: 2, base: tl(400) },
+    ]);
     const invoice = service.finalize(draft.id, draft.version);
     expect(invoice.totals).toMatchObject({
       subtotal: tl(400),
@@ -50,7 +52,12 @@ describe("the supplier's VAT, a few kuruş off the one worked out", () => {
   test("prices with VAT: the account stays, the goods cost the kuruş less", () => {
     const { service, supplier, balanceOf } = setup();
     const draft = service.createDraft(
-      purchase(supplier, { pricesIncludeVat: true })
+      purchase(supplier, {
+        pricesIncludeVat: true,
+        vatCorrections: [
+          { rate: pct(20), difference: tl(0.02), base: tl(333.33) },
+        ],
+      })
     );
     const invoice = service.finalize(draft.id, draft.version);
     expect(balanceOf(supplier)).toBe(-tl(400));
@@ -70,6 +77,16 @@ describe("the supplier's VAT, a few kuruş off the one worked out", () => {
     });
     expect(plain.vatCorrections).toEqual([]);
     expect(plain.totals.vatTotal).toBe(tl(80));
+  });
+
+  test("dropped once its lines come to another amount", () => {
+    const { service, supplier } = setup();
+    const draft = service.createDraft(purchase(supplier));
+    const changed = service.updateDraft(draft.id, draft.version, {
+      lines: [product("vida", 2, { unitPrice: p(150), vatRate: pct(20) })],
+    });
+    expect(changed.vatCorrections).toEqual([]);
+    expect(changed.totals.vatTotal).toBe(tl(60));
   });
 
   test("only on a supplier's paper, and never on what is made from it", () => {

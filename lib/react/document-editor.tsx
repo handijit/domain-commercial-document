@@ -111,7 +111,7 @@ type CommercialDocumentEditorProps = {
    * editor shows none of its own and keeps its shortcut.
    */
   readonly isSubmitHidden?: boolean;
-  /** The VAT rate a line without a card starts with; default the general rate of the date. */
+  /** The company's VAT rate, for a line without a card; default the general rate of the date. */
   readonly defaultVatRate?: Pct2;
   /** A card's own VAT rate, for a line whose exemption is taken back. */
   readonly rateOf?: (line: LineInput) => Pct2 | null;
@@ -386,6 +386,7 @@ const CommercialDocumentEditor = ({
               {...(rateOf === undefined ? {} : { rateOf })}
               isSupplier={type !== null && takesSupplierVat(type)}
               hasReasons={type?.taxDocument === true}
+              isInTotals
               isReadOnly={isFinal}
             />
             {isChecked ? (

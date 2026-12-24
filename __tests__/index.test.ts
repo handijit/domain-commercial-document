@@ -37,10 +37,12 @@ const PURE_EXPORTS = [
   "hasCard",
   "isCommercialDocumentError",
   "isDocumentNumber",
+  "isOrdinary",
   "isSeriesPrefix",
   "layoutOf",
   "limitFieldOf",
   "lineVatBase",
+  "liveVatCorrections",
   "mergeCommercialDocumentTexts",
   "otherTaxesOf",
   "parseDocumentNumber",
@@ -57,10 +59,10 @@ const PURE_EXPORTS = [
   "vatRatesOn",
   "withCardlessRate",
   "withExemption",
+  "withSupplierVat",
   "withVatAmount",
   "withVatRate",
   "withWithholding",
-  "withZeroReason",
 ];
 
 const SQLITE_EXPORTS = [

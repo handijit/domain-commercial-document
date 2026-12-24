@@ -10,13 +10,17 @@ All notable changes to this package are documented here. The format follows
 
 ### Added
 
-- `VatSection`: the VAT at the end of a document, for the lines together. The rates with their base and VAT, one
-  rate for the lines without a card, the exemption and the withholding; on a supplier's paper the rate and the
-  VAT as the supplier has them. It stands alone too, for a screen with lines of its own.
+- `VatSection`: the VAT at the end of a document, for the lines together: one line, or one a rate when there are
+  several, and one rate for the lines without a card. The exemption and the withholding wait until they are wanted
+  and are for the lines ticked. On a supplier's paper the rate and the VAT are put as the supplier has them; over a
+  lira off it asks, and the lines at another rate are chosen there. It stands alone too, for a screen with lines of
+  its own.
 - `vatCorrections` on a draft and a document (schema step 9): the supplier's VAT beside the one worked out. The
-  lines, the breakdown, the totals, the account and the goods' cost follow it.
-- The same choices without the screen: `cardlessVat`, `withCardlessRate`, `withExemption`, `withZeroReason`,
-  `withWithholding`, `withVatRate`, `withVatAmount`, `vatChoiceOf`, `vatRatesOn`, `hasCard`, `takesSupplierVat`.
+  lines, the breakdown, the totals, the account and the goods' cost follow it. It is dropped once the rate's lines
+  come to another amount.
+- The same choices without the screen: `cardlessVat`, `withCardlessRate`, `withExemption`, `withWithholding`,
+  `withVatRate`, `withVatAmount`, `withSupplierVat`, `liveVatCorrections`, `vatChoiceOf`, `vatRatesOn`, `hasCard`,
+  `isOrdinary`, `takesSupplierVat`.
 - `CommercialDocumentEditor`: `defaultVatRate` and `rateOf`.
 
 ### Changed

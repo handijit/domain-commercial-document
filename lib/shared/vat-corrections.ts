@@ -73,7 +73,7 @@ const spreadOver = (
   const next = [...lines];
   let left: number = difference;
   const order = lines
-    .filter((line) => rate > 0 && isOfRate(line, rate) && line.vat > 0)
+    .filter((line) => isOfRate(line, rate) && line.vat > 0)
     .sort((a, b) => b.vat - a.vat || a.index - b.index);
   for (const line of order) {
     const step =
@@ -88,6 +88,16 @@ const spreadOver = (
   }
   return next;
 };
+
+/** Whether the rate's lines still come to what they did when the correction was written. */
+const isLive = (
+  lines: readonly DocumentLineResult[],
+  { base, rate }: VatCorrection
+): boolean =>
+  rate > 0 &&
+  sum(
+    lines.filter((line) => isOfRate(line, rate)).map(({ vatBase }) => vatBase)
+  ) === base;
 
 /** The breakdown's rows with the corrected lines' amounts in them. */
 const taxesOf = (
@@ -133,7 +143,7 @@ const taxesOf = (
  * A calculated document with the supplier's own VAT: each rate's difference goes to the lines of
  * the rate, so that the lines, the breakdown, the totals and the lira totals still add up, and
  * what is posted and what the goods cost follow from them. Prices without VAT: the bases stay and
- * the total moves. Prices with VAT: the total stays, as the supplier wrote it, and the bases move.
+ * the total moves. A correction of lines that changed since is left out. Prices with VAT: the total stays, as the supplier wrote it, and the bases move.
  */
 const correctVat = (
   result: DocumentResult,
@@ -141,7 +151,9 @@ const correctVat = (
 ): DocumentResult => {
   const { currency, inBase, minorDigits, pricesIncludeVat } = result;
   let lines: readonly DocumentLineResult[] = result.lines;
-  for (const correction of corrections)
+  for (const correction of corrections.filter((each) =>
+    isLive(result.lines, each)
+  ))
     lines = spreadOver(lines, correction, pricesIncludeVat);
   if (lines.every((line, index) => line === result.lines[index])) return result;
   const total = (pick: (line: DocumentLineResult) => number): Kurus =>
@@ -193,4 +205,4 @@ const correctVat = (
   };
 };
 
-export { correctVat, takesSupplierVat };
+export { correctVat, isLive, takesSupplierVat };

@@ -1,8 +1,9 @@
 import type { Kurus, Pct2 } from "@handijitcom/decimal";
 import { vatRateOn } from "@handijitcom/domain-tax";
 
-import type { LineInput } from "../types/model";
+import type { LineInput, VatCorrection } from "../types/model";
 import { calculateCommercialDocument } from "./calculate";
+import { isLive } from "./vat-corrections";
 import type { CalculationInput } from "./calculate";
 
 // The VAT chosen at the end of a document, for its lines together: no line asks for its own. Each
@@ -54,15 +55,19 @@ const atRate = (line: LineInput, rate: Pct2): LineInput => ({
   ...(rate === 0 ? { withholding: null } : { exemptionCode: null }),
 });
 
+/** Which of a document's lines a choice is for. */
+type LineChoice = (line: LineInput, index: number) => boolean;
+const everyLine: LineChoice = () => true;
+
 /** Changes some lines; a rate's correction is of the lines it was made on, so it goes. */
 const changed = <Draft extends CalculationInput>(
   draft: Draft,
-  isChanged: (line: LineInput) => boolean,
+  isChanged: LineChoice,
   change: (line: LineInput) => LineInput
 ): Draft => {
   const touched = new Set<number>();
-  const lines = draft.lines.map((line) => {
-    if (!isOrdinary(line) || !isChanged(line)) return line;
+  const lines = draft.lines.map((line, index) => {
+    if (!isOrdinary(line) || !isChanged(line, index)) return line;
     const next = change(line);
     if (rateOf(next) !== rateOf(line))
       touched.add(rateOf(line)).add(rateOf(next));
@@ -78,15 +83,33 @@ const changed = <Draft extends CalculationInput>(
   };
 };
 
-/** Every line of one rate at another: the supplier's invoice says so. No card changes. */
+/** The document as its lines come to, without what the supplier wrote. */
+const plainOf = (draft: CalculationInput) =>
+  calculateCommercialDocument({ ...draft, vatCorrections: [] }).result;
+
+/** The corrections that still stand: none of a rate whose lines changed since. */
+const liveVatCorrections = (
+  draft: CalculationInput
+): readonly VatCorrection[] => {
+  const corrections = draft.vatCorrections ?? [];
+  if (corrections.length === 0) return corrections;
+  const { lines } = plainOf(draft);
+  return corrections.filter((correction) => isLive(lines, correction));
+};
+
+/**
+ * Every line of one rate at another, or those chosen among them: the supplier's invoice says so.
+ * No card changes.
+ */
 const withVatRate = <Draft extends CalculationInput>(
   draft: Draft,
   from: Pct2,
-  to: Pct2
+  to: Pct2,
+  isChosen: LineChoice = everyLine
 ): Draft =>
   changed(
     draft,
-    (line) => rateOf(line) === from,
+    (line, index) => rateOf(line) === from && isChosen(line, index),
     (line) => atRate(line, to)
   );
 
@@ -99,10 +122,7 @@ const withVatAmount = <Draft extends CalculationInput>(
   const others = (draft.vatCorrections ?? []).filter(
     (each) => each.rate !== rate
   );
-  const row = calculateCommercialDocument({
-    ...draft,
-    vatCorrections: [],
-  }).result.taxes.find(
+  const row = plainOf(draft).taxes.find(
     (tax) =>
       tax.type === "kdv" &&
       tax.rate === rate &&
@@ -112,9 +132,52 @@ const withVatAmount = <Draft extends CalculationInput>(
   return {
     ...draft,
     vatCorrections:
-      difference === 0
+      row === undefined || difference === 0
         ? others
-        : [...others, { rate, difference: difference as Kurus }],
+        : [
+            ...others,
+            { rate, difference: difference as Kurus, base: row.base },
+          ],
+  };
+};
+
+/**
+ * What the supplier's VAT of a rate comes to when some of its lines are at another rate on their
+ * invoice: the draft with both, and the VAT the lines come to then. What is left of the
+ * difference is kept as the supplier's.
+ */
+const withSupplierVat = <Draft extends CalculationInput>(
+  draft: Draft,
+  rate: Pct2,
+  amount: Kurus,
+  other?: { readonly rate: Pct2; readonly isChosen: LineChoice }
+): { readonly draft: Draft; readonly calculated: Kurus } => {
+  const isOf = (line: LineInput): boolean =>
+    isOrdinary(line) && rateOf(line) === rate;
+  const next =
+    other === undefined
+      ? draft
+      : withVatRate(draft, rate, other.rate, other.isChosen);
+  const { lines, taxes } = plainOf(next);
+  const calculated = draft.lines.reduce(
+    (all, line, index) =>
+      isOf(line) ? all + (lines[index] as { vat: number }).vat : all,
+    0
+  ) as Kurus;
+  const kept = other === undefined || next.lines.some(isOf) ? rate : other.rate;
+  const row = taxes.find(
+    (tax) =>
+      tax.type === "kdv" &&
+      tax.rate === kept &&
+      tax.outsideVatBase === undefined
+  );
+  return {
+    calculated,
+    draft: withVatAmount(
+      next,
+      kept,
+      ((row?.amount ?? 0) + amount - calculated) as Kurus
+    ),
   };
 };
 
@@ -131,8 +194,9 @@ const withCardlessRate = <Draft extends CalculationInput>(
   );
 
 /**
- * The document without VAT, for one reason (GİB's code); or with it again: a line that had none
- * for the reason goes back to its card's rate (`rateOf`), one without a card to `cardlessRate`.
+ * The lines without VAT, for one reason (GİB's code), all or those chosen; or with it again: a
+ * chosen line at 0 % goes back to its card's rate (`rateOf`), one without a card to
+ * `cardlessRate`.
  */
 const withExemption = <Draft extends CalculationInput>(
   draft: Draft,
@@ -140,13 +204,17 @@ const withExemption = <Draft extends CalculationInput>(
   {
     cardlessRate,
     isCarded = hasCard,
+    isChosen = everyLine,
     rateOf: cardRate = () => null,
-  }: VatEndOptions & { readonly cardlessRate: Pct2 }
+  }: VatEndOptions & {
+    readonly cardlessRate: Pct2;
+    readonly isChosen?: LineChoice;
+  }
 ): Draft =>
   code === null
     ? changed(
         draft,
-        (line) => rateOf(line) === 0,
+        (line, index) => rateOf(line) === 0 && isChosen(line, index),
         (line) => ({
           ...line,
           exemptionCode: null,
@@ -155,22 +223,10 @@ const withExemption = <Draft extends CalculationInput>(
             : cardlessRate,
         })
       )
-    : changed(
-        draft,
-        () => true,
-        (line) => ({ ...atRate(line, 0 as Pct2), exemptionCode: code })
-      );
-
-/** The reason (GİB's code) of the lines that have no VAT, beside others that have. */
-const withZeroReason = <Draft extends CalculationInput>(
-  draft: Draft,
-  code: string | null
-): Draft =>
-  changed(
-    draft,
-    (line) => rateOf(line) === 0,
-    (line) => ({ ...line, exemptionCode: code })
-  );
+    : changed(draft, isChosen, (line) => ({
+        ...atRate(line, 0 as Pct2),
+        exemptionCode: code,
+      }));
 
 /** The VAT of a line added without a card: as the others without one, else the program's rate. */
 const cardlessVat = (
@@ -189,14 +245,15 @@ const cardlessVat = (
   };
 };
 
-/** The part of the VAT the buyer pays (GİB's code), on every line that has VAT. */
+/** The part of the VAT the buyer pays (GİB's code), on the lines that have VAT or those chosen. */
 const withWithholding = <Draft extends CalculationInput>(
   draft: Draft,
-  code: string | null
+  code: string | null,
+  isChosen: LineChoice = everyLine
 ): Draft =>
   changed(
     draft,
-    (line) => rateOf(line) > 0,
+    (line, index) => rateOf(line) > 0 && isChosen(line, index),
     (line) => ({ ...line, withholding: code === null ? null : { code } })
   );
 
@@ -204,13 +261,14 @@ export {
   cardlessVat,
   hasCard,
   isOrdinary,
+  liveVatCorrections,
   vatChoiceOf,
   vatRatesOn,
   withCardlessRate,
   withExemption,
+  withSupplierVat,
   withVatAmount,
   withVatRate,
   withWithholding,
-  withZeroReason,
 };
-export type { VatChoice, VatEndOptions };
+export type { LineChoice, VatChoice, VatEndOptions };

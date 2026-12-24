@@ -5,6 +5,7 @@ import type { Kurus, Pct2, Price4, Qty4 } from "@handijitcom/decimal";
 import {
   calculateCommercialDocument,
   storedRate,
+  liveVatCorrections,
   takesSupplierVat,
   validateDocument,
 } from "@handijitcom/domain-commercial-document";
@@ -414,7 +415,8 @@ const headerValues = (
   const discount: DocumentDiscount | null = draft.documentDiscount ?? null;
   const shipment = draft.shipment ?? null;
   const options = draft.options ?? [];
-  const corrections = draft.vatCorrections ?? [];
+  // What the supplier wrote of lines that changed since is not kept.
+  const corrections = liveVatCorrections(draft);
   const { totals, baseTotals } = calculation;
   return {
     date: draft.date,

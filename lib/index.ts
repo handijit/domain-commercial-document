@@ -38,16 +38,18 @@ export { takesSupplierVat } from "./shared/vat-corrections";
 export {
   cardlessVat,
   hasCard,
+  isOrdinary,
+  liveVatCorrections,
   vatChoiceOf,
   vatRatesOn,
   withCardlessRate,
   withExemption,
+  withSupplierVat,
   withVatAmount,
   withVatRate,
   withWithholding,
-  withZeroReason,
 } from "./shared/vat-end";
-export type { VatChoice, VatEndOptions } from "./shared/vat-end";
+export type { LineChoice, VatChoice, VatEndOptions } from "./shared/vat-end";
 export { eInvoiceIssues, eInvoiceXml } from "./shared/e-invoice/e-invoice";
 export { readReceivedInvoice } from "./shared/e-invoice/received-invoice";
 export { eArchivePortalSheet } from "./shared/e-invoice/e-archive-portal";

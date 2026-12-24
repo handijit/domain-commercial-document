@@ -30,6 +30,20 @@
   margin-block-end: var(--hd-space-4);
 }
 
+.hd-commercialdocument-vat__label {
+  display: block;
+  margin-block: var(--hd-space-2);
+  font-weight: var(--hd-font-weight-medium);
+}
+
+/* A long document's lines are gone through inside the choice. */
+.hd-commercialdocument-vat__lines {
+  display: grid;
+  gap: var(--hd-space-2);
+  max-block-size: 16rem;
+  overflow-y: auto;
+}
+
 .hd-commercialdocument-vat__note {
   display: block;
   color: var(--hd-text-2);
