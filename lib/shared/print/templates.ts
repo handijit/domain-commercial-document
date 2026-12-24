@@ -67,13 +67,17 @@ const commercialDocumentTemplates = (
     `<div class="hd-field${span}"><span class="hd-field__label">${label}</span><span class="hd-field__value">${value}</span></div>`;
   const field = (label: string, value: string, span = ""): string =>
     labelled(text(label), value, span);
-  // The label is a piece of template of its own: a goods receipt names the supplier.
-  const headOf = (party: string): string => `{{> letterhead}}
+  const when = (condition: string, piece: string): string =>
+    `{{#if ${condition}}}${piece}{{/if}}`;
+  const always = (_condition: string, piece: string): string => piece;
+  // The label is a piece of template of its own: a goods receipt names the supplier. An offer's
+  // tax number and address are left out when empty (`when`); the other papers keep the boxes.
+  const headOf = (party: string, filled = always): string => `{{> letterhead}}
 <div class="hd-boxes">
 ${labelled(party, '{{#if party}}<span class="hd-text">{{party.name}}</span>{{/if}}', " hd-field--2")}
 ${field(l.date, "{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}")}
-${field(l.taxNumber, `{{#if party}}{{party.taxOffice | default:""}} {{party.taxNumber | default:""}}{{/if}}`)}
-${field(l.address, "{{partyAddress}}", " hd-field--2")}
+${filled("facts.hasTaxNumber", field(l.taxNumber, `{{#if party}}{{party.taxOffice | default:""}} {{party.taxNumber | default:""}}{{/if}}`))}
+${filled("partyAddress", field(l.address, "{{partyAddress}}", " hd-field--2"))}
 {{#if facts.dueDate}}${field(l.dueDate, "{{facts.dueDate | day}}")}{{/if}}
 {{#if facts.validUntil}}${field(l.validUntil, "{{facts.validUntil | day}}")}{{/if}}
 {{#if facts.deliveryDate}}${field(l.deliveryDate, "{{facts.deliveryDate | day}}")}{{/if}}
@@ -81,11 +85,12 @@ ${field(l.address, "{{partyAddress}}", " hd-field--2")}
 {{#unless facts.isLira}}${field(l.rate, "{{facts.rate | rate}} {{facts.currency}}")}{{/unless}}
 </div>`;
   const name = `{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class="hd-muted">${text(l.lot)}: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class="hd-muted">${text(l.serial)}: <span class="hd-mono">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class="hd-muted">{{line.note}}</span>{{/if}}`;
-  const pricedLines = `<table class="hd-table">
-<thead><tr><th>#</th><th>${text(l.code)}</th><th>${text(l.description)}</th><th class="num">${text(l.quantity)}</th><th class="num">${text(l.unitPrice)}</th><th class="num">${text(l.discount)}</th><th class="num hd-vat">${text(l.vatRate)}</th><th class="num">${text(l.amount)}</th></tr></thead>
+  // An offer's code and discount columns are left out when no line fills them.
+  const pricedLines = (filled = always): string => `<table class="hd-table">
+<thead><tr><th>#</th>${filled("facts.hasCodes", `<th>${text(l.code)}</th>`)}<th>${text(l.description)}</th><th class="num">${text(l.quantity)}</th><th class="num">${text(l.unitPrice)}</th>${filled("facts.hasDiscounts", `<th class="num">${text(l.discount)}</th>`)}<th class="num hd-vat">${text(l.vatRate)}</th><th class="num">${text(l.amount)}</th></tr></thead>
 <tbody>
 {{#each lines as line}}
-<tr><td>{{line.number}}</td><td>{{line.code | default:""}}</td><td>${name}</td><td class="num">{{line.quantity | quantity:4:line.unit}}</td><td class="num">{{line.unitPrice | price:facts.currency}}</td><td class="num">{{#each line.discountRates as rate}}{{rate | pct}} {{/each}}{{#if line.discount}}{{#if line.discountRates}}<br>{{/if}}{{line.discount | money:facts.currency}}{{/if}}</td><td class="num hd-vat">{{line.vatRate | pct}}</td><td class="num">{{#if line.excluded}}${text(l.excluded)}{{else}}{{line.amount | money:facts.currency}}{{/if}}</td></tr>
+<tr><td>{{line.number}}</td>${filled("facts.hasCodes", `<td>{{line.code | default:""}}</td>`)}<td>${name}</td><td class="num">{{line.quantity | quantity:4:line.unit}}</td><td class="num">{{line.unitPrice | price:facts.currency}}</td>${filled("facts.hasDiscounts", `<td class="num">{{#each line.discountRates as rate}}{{rate | pct}} {{/each}}{{#if line.discount}}{{#if line.discountRates}}<br>{{/if}}{{line.discount | money:facts.currency}}{{/if}}</td>`)}<td class="num hd-vat">{{line.vatRate | pct}}</td><td class="num">{{#if line.excluded}}${text(l.excluded)}{{else}}{{line.amount | money:facts.currency}}{{/if}}</td></tr>
 {{/each}}
 </tbody>
 </table>`;
@@ -147,7 +152,7 @@ ${field(l.supplierDispatchNumber, '<span class="hd-mono">{{facts.externalRef}}</
       "invoice",
       [
         notEDocument,
-        pricedLines,
+        pricedLines(),
         totals,
         ...(beforeFooter === undefined ? [] : [beforeFooter]),
       ].join("\n")
@@ -156,7 +161,8 @@ ${field(l.supplierDispatchNumber, '<span class="hd-mono">{{facts.externalRef}}</
       "offer",
       typeName("quote"),
       "quote",
-      `${pricedLines}\n${options}\n${totals}`
+      `${pricedLines(when)}\n${options}\n${totals}`,
+      headOf(text(l.party), when)
     ),
     dispatch: definition(
       "dispatch",

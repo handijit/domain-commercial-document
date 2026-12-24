@@ -77,6 +77,9 @@ type PrintTax = {
   readonly outsideVatBase?: Kurus;
 };
 
+const isFilled = (value: string | null | undefined): boolean =>
+  value !== null && value !== undefined && value.trim() !== "";
+
 /** What the templates read (`commercialDocumentTemplates`); a program's own template too. */
 type CommercialDocumentPrintData = {
   /** For the theme's letterhead (`{{> letterhead}}`): the program's own company only (ORTAK §15). */
@@ -119,6 +122,11 @@ type CommercialDocumentPrintData = {
     readonly isGoodsReceipt: boolean;
     /** Whether a line has a delivery day of its own: without one the column is left out. */
     readonly hasDeliveryDates: boolean;
+    /** Whether a line has a code, and a discount: an offer leaves an empty column out. */
+    readonly hasCodes: boolean;
+    readonly hasDiscounts: boolean;
+    /** Whether the party has a tax office or number: an offer leaves the empty box out. */
+    readonly hasTaxNumber: boolean;
   };
   readonly party: Party | null;
   /** The party's address in one line (address, district, city). */
@@ -356,6 +364,14 @@ const commercialDocumentPrintData = (
       isGoodsReceipt:
         document.role === "dispatch" && document.direction === "purchase",
       hasDeliveryDates: lines.some(({ deliveryDate }) => deliveryDate !== null),
+      hasCodes: lines.some(({ code }) => isFilled(code)),
+      hasDiscounts: lines.some(
+        ({ discount, discountRates }) =>
+          discount !== 0 || discountRates.some((rate) => rate !== 0)
+      ),
+      hasTaxNumber:
+        party !== null &&
+        (isFilled(party.taxOffice) || isFilled(party.taxNumber)),
       ...live.facts,
     },
     party,

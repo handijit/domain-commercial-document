@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.24.0] - 2026-12-24
+
+### Changed
+
+- A printed offer (quote, proforma, order) leaves out the "Kod" and "İskonto" columns when no line fills them,
+  and the "Vergi dairesi / no" and "Adres" boxes when the customer has none. An invoice and the other papers
+  are unchanged. A program's own offer template may read `facts.hasCodes`, `hasDiscounts` and `hasTaxNumber`.
+
 ## [2.23.0] - 2026-12-24
 
 ### Added

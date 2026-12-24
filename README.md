@@ -417,6 +417,9 @@ supplier's irsaliye number (`externalRef`) and leaves the notice out. On either 
 the lines' "Teslim tarihi" are printed only when there is one, and lines that differ in nothing the
 paper says (one product of one lot, shipped box by box) are one row.
 
+An offer (quote, proforma, order) leaves out the "Kod" and "İskonto" columns no line fills and the "Vergi
+dairesi / no" and "Adres" boxes the customer has nothing for. An invoice keeps all of them.
+
 ## E-invoice file
 
 `eInvoiceXml(document, { supplier, buyer, returned?, timeZone?, texts? })` writes a final sales

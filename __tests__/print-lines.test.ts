@@ -274,3 +274,63 @@ describe("a document whose prices are without VAT", () => {
     expect(printed(made).lines[0]?.unitPrice).toBe(p(1250.4375));
   });
 });
+
+test("an offer leaves out the columns no line fills and the party's empty boxes; an invoice keeps them (2.24)", () => {
+  const world = setup();
+  const labels = ["Kod", "İskonto", "Vergi dairesi / no", "Adres"];
+  // A heading or a box's label; the totals' own "İskonto" row is neither.
+  const shown = (html: string): string[] =>
+    labels.filter(
+      (label) =>
+        new RegExp(`<th[^>]*>${label}</th>`).test(html) ||
+        html.includes(`<span class="hd-field__label">${label}</span>`)
+    );
+  const cellsPerRow = (html: string): number[] =>
+    [...html.matchAll(/<tr>(<t[hd][ >].*?)<\/tr>/g)]
+      .slice(0, 3)
+      .map(([row]) => (row.match(/<t[hd][ >]/g) ?? []).length);
+  const one = (
+    type: DraftInput["type"],
+    lines: LineInput[],
+    party: Partial<NonNullable<CommercialDocument["party"]>> = {}
+  ): string => {
+    const document = draft(world, { type, lines });
+    return page({
+      ...document,
+      party: {
+        ...(document.party as NonNullable<CommercialDocument["party"]>),
+        taxNumber: null,
+        taxOffice: "",
+        address: null,
+        district: null,
+        city: null,
+        ...party,
+      },
+    });
+  };
+  const bare = [line(1, 100), line(2, 50, { discountRates: [pct(0)] })];
+  expect(shown(one("quote", bare))).toEqual([]);
+  expect(cellsPerRow(one("quote", bare))).toEqual([6, 6, 6]);
+  expect(shown(one("sales_invoice", bare))).toEqual(labels);
+  expect(cellsPerRow(one("sales_invoice", bare))).toEqual([8, 8, 8]);
+
+  // One line that fills a column, or one half of a box, brings it back.
+  const coded = [line(1, 100), line(2, 50, { itemCode: "BLT-1" })];
+  expect(shown(one("quote", coded))).toEqual(["Kod"]);
+  expect(cellsPerRow(one("quote", coded))).toEqual([7, 7, 7]);
+  const discounted = [line(1, 100), line(2, 50, { discountRates: [pct(10)] })];
+  expect(shown(one("quote", discounted))).toEqual(["İskonto"]);
+  expect(shown(one("quote", bare, { taxOffice: "Kadıköy" }))).toEqual([
+    "Vergi dairesi / no",
+  ]);
+  expect(shown(one("quote", bare, { taxNumber: "1234567890" }))).toEqual([
+    "Vergi dairesi / no",
+  ]);
+  expect(shown(one("quote", bare, { city: "İzmir" }))).toEqual(["Adres"]);
+
+  const nobody = page({
+    ...draft(world, { type: "quote", lines: bare }),
+    party: null,
+  });
+  expect(shown(nobody)).toEqual([]);
+});

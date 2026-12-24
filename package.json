@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/domain-commercial-document",
-  "version": "2.23.0",
+  "version": "2.24.0",
   "description": "Commercial documents of Han Dijit desktop programs on @handijitcom/data: quotes with options and revisions, orders, dispatches, invoices, returns and receipts; one tax calculation from domain-tax, the document chain with partial shipments, 16-character number series, finalization that posts to domain-party, doc-template layouts, React editor.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",
