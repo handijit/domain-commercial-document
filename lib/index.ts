@@ -23,6 +23,12 @@ export type {
   ValidationInput,
   VatBaseLine,
 } from "./shared/calculate";
+export { goodsPaper, goodsSums } from "./shared/goods";
+export type {
+  GoodsLineInput,
+  GoodsPaperInput,
+  GoodsSums,
+} from "./shared/goods";
 export {
   carriedShares,
   limitFieldOf,

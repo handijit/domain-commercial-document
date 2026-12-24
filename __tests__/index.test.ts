@@ -34,6 +34,8 @@ const PURE_EXPORTS = [
   "eInvoiceXml",
   "effectiveOption",
   "formatDocumentNumber",
+  "goodsPaper",
+  "goodsSums",
   "hasCard",
   "isCommercialDocumentError",
   "isDocumentNumber",

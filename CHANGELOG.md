@@ -6,6 +6,14 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.26.0] - 2026-12-24
+
+### Added
+
+- `goodsPaper` and `goodsSums`: a delivery whose prices have their VAT in them as the document its VAT is worked out
+  on, and what it comes to: the total, the VAT by rate and each line's own. The salon and the clinic engines each
+  had the same two.
+
 ## [2.25.0] - 2026-12-24
 
 ### Added
