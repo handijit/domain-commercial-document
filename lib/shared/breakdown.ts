@@ -71,19 +71,15 @@ const otherTaxesOf = (
   return [...found.values()];
 };
 
-/** GİB's "İstisna Olmayan Diğer": a line without VAT that no exemption covers. */
-const NO_EXEMPTION = "351";
-/** The exemption a tax's row names on paper; 351 is none, and only the e-document needs its code. */
-const printedExemption = ({ exemptionCode }: TaxBreakdownRow): string | null =>
-  exemptionCode === NO_EXEMPTION ? null : exemptionCode;
-
-/** A tax's row: its name, its rate or share and its exemption, or what a special base holds. */
+/**
+ * A tax's row: its name, its rate or share, or what a special base holds. An exemption's code is
+ * for the e-document, a paper says "KDV %0".
+ */
 const taxLabel = (
   tax: TaxBreakdownRow,
   texts: CommercialDocumentTexts
 ): string => {
   const special = tax.outsideVatBase !== undefined;
-  const exemption = printedExemption(tax);
   return [
     special
       ? fillText(texts.print.specialBase, {
@@ -96,9 +92,6 @@ const taxLabel = (
     ...(tax.numerator === null
       ? []
       : [`(${String(tax.numerator)}/${String(tax.denominator)})`]),
-    ...(exemption === null || special
-      ? []
-      : [`(${texts.print.labels.exemption} ${exemption})`]),
   ].join(" ");
 };
 
@@ -158,5 +151,5 @@ const breakdownRows = (
   ];
 };
 
-export { breakdownRows, isWithheld, otherTaxesOf, printedExemption, taxName };
+export { breakdownRows, isWithheld, otherTaxesOf, taxName };
 export type { BreakdownLabels, BreakdownRow, BreakdownSource };

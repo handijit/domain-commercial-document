@@ -16,17 +16,14 @@ import type {
 } from "../../types/model";
 import { digitsOf, invoiceFigures } from "../e-invoice/figures";
 import type { LineFigures } from "../e-invoice/figures";
-import {
-  breakdownRows,
-  isWithheld,
-  printedExemption,
-  taxName,
-} from "../breakdown";
+import { breakdownRows, isWithheld, taxName } from "../breakdown";
 import type { BreakdownRow } from "../breakdown";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
 import type { CommercialDocumentTexts } from "../texts";
 
 /** The decimals of a `Price4`. */
+/** GİB's "İstisna Olmayan Diğer": a line without VAT that no exemption covers. */
+const NO_EXEMPTION = "351";
 const PRICE_DECIMALS = 4;
 
 /** A line as a template reads it (`lines[]`). */
@@ -329,7 +326,8 @@ const commercialDocumentPrintData = (
       tax.numerator === null || tax.denominator === null
         ? null
         : `${String(tax.numerator)}/${String(tax.denominator)}`,
-    exemptionCode: printedExemption(tax),
+    exemptionCode:
+      tax.exemptionCode === NO_EXEMPTION ? null : tax.exemptionCode,
     base: tax.base,
     amount: tax.amount,
     isWithheld: isWithheld(tax),

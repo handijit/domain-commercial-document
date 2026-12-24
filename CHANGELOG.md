@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.24.2] - 2026-12-24
+
+### Changed
+
+- A paper names no exemption's code: a line without VAT is "KDV %0" whatever its reason. The document, its
+  e-document and the note for GİB's portal keep the code. The text `print.labels.exemption` is gone with it.
+
 ## [2.24.1] - 2026-12-24
 
 ### Fixed

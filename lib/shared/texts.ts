@@ -315,7 +315,6 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       serial: "Seri",
       lineTotal: "Mal / hizmet toplamı",
       discountTotal: "İskonto",
-      exemption: "istisna",
       grandTotal: "Genel toplam",
       payable: "Ödenecek tutar",
       inBase: "TL karşılığı",
