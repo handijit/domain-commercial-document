@@ -2,6 +2,7 @@ import { renderDocument } from "@handijitcom/doc-template";
 import { describe, expect, test } from "vitest";
 
 import {
+  breakdownRows,
   calculateCommercialDocument,
   commercialDocumentPrintData,
   commercialDocumentTemplates,
@@ -354,6 +355,16 @@ describe("the e-invoice of a special base", () => {
       "100.00",
     ]);
     expect(valuesOf(file.xml, "cbc:TaxInclusiveAmount")).toEqual(["10300.00"]);
+    // The file names 351; no paper or list calls it an exemption.
+    expect(valuesOf(file.xml, "cbc:TaxExemptionReasonCode")).toContain("351");
+    expect(breakdownRows(invoice).map(({ label }) => label)).toContain(
+      "KDV %0"
+    );
+    expect(
+      commercialDocumentPrintData(invoice, { company: { name: "Kuyum" } })
+        .taxes.filter(({ rate }) => rate === 0)
+        .map(({ exemptionCode }) => exemptionCode)
+    ).toEqual([null]);
   });
 
   test("its return stays IADE with the code", () => {

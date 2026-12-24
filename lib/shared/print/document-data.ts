@@ -16,7 +16,12 @@ import type {
 } from "../../types/model";
 import { digitsOf, invoiceFigures } from "../e-invoice/figures";
 import type { LineFigures } from "../e-invoice/figures";
-import { breakdownRows, isWithheld, taxName } from "../breakdown";
+import {
+  breakdownRows,
+  isWithheld,
+  printedExemption,
+  taxName,
+} from "../breakdown";
 import type { BreakdownRow } from "../breakdown";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
 import type { CommercialDocumentTexts } from "../texts";
@@ -324,7 +329,7 @@ const commercialDocumentPrintData = (
       tax.numerator === null || tax.denominator === null
         ? null
         : `${String(tax.numerator)}/${String(tax.denominator)}`,
-    exemptionCode: tax.exemptionCode,
+    exemptionCode: printedExemption(tax),
     base: tax.base,
     amount: tax.amount,
     isWithheld: isWithheld(tax),

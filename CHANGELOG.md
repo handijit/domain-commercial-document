@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.24.1] - 2026-12-24
+
+### Fixed
+
+- A line without VAT under GİB's code 351 ("İstisna Olmayan Diğer") is not printed or listed as an exemption:
+  the row says "KDV %0", not "KDV %0 (istisna 351)". The saved document and its e-document keep the code.
+
 ## [2.24.0] - 2026-12-24
 
 ### Changed
