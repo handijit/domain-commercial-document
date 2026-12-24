@@ -22,6 +22,20 @@
   list-style: none;
 }
 
+/* The VAT at the end: its rates, then what is chosen for the lines together. */
+.hd-commercialdocument-vat {
+  display: grid;
+  gap: var(--hd-space-3);
+  min-width: 0;
+  margin-block-end: var(--hd-space-4);
+}
+
+.hd-commercialdocument-vat__note {
+  display: block;
+  color: var(--hd-text-2);
+  font-size: var(--hd-type-small-size);
+}
+
 /* A value to copy and its button; the button keeps its size beside a long value. */
 .hd-commercialdocument-copy {
   display: inline-flex;

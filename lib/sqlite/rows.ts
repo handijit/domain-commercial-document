@@ -15,6 +15,7 @@ import type {
   RecordRef,
   Series,
   Shipment,
+  VatCorrection,
 } from "@handijitcom/domain-commercial-document";
 import type {
   OtherTaxInput,
@@ -118,6 +119,7 @@ type DocumentRow = {
   hold_reason: string | null;
   fix_issues_json: string | null;
   options_json: string | null;
+  vat_corrections_json: string | null;
   selected_option: string | null;
   lines_version: number;
   edocument_number: string | null;
@@ -362,6 +364,11 @@ const toOptions = (row: DocumentRow): QuoteOptionInput[] =>
     ? []
     : (JSON.parse(row.options_json) as QuoteOptionInput[]);
 
+const toVatCorrections = (row: DocumentRow): VatCorrection[] =>
+  row.vat_corrections_json === null
+    ? []
+    : (JSON.parse(row.vat_corrections_json) as VatCorrection[]);
+
 const toFixIssues = (row: DocumentRow): FixIssue[] | null =>
   row.fix_issues_json === null
     ? null
@@ -407,6 +414,7 @@ export {
   toShipment,
   toTax,
   toTotals,
+  toVatCorrections,
   toVatRounding,
 };
 export type { DocumentRow, LineRow, LinkRow, SeriesRow, TaxRow };

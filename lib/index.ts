@@ -34,6 +34,20 @@ export {
 export type { ProgressField, StateFacts, StockPlanLine } from "./shared/chain";
 export { compareRevisions } from "./shared/compare";
 export type { ComparedLine } from "./shared/compare";
+export { takesSupplierVat } from "./shared/vat-corrections";
+export {
+  cardlessVat,
+  hasCard,
+  vatChoiceOf,
+  vatRatesOn,
+  withCardlessRate,
+  withExemption,
+  withVatAmount,
+  withVatRate,
+  withWithholding,
+  withZeroReason,
+} from "./shared/vat-end";
+export type { VatChoice, VatEndOptions } from "./shared/vat-end";
 export { eInvoiceIssues, eInvoiceXml } from "./shared/e-invoice/e-invoice";
 export { readReceivedInvoice } from "./shared/e-invoice/received-invoice";
 export { eArchivePortalSheet } from "./shared/e-invoice/e-archive-portal";
@@ -172,6 +186,7 @@ export type {
   StoredStatus,
   UndeliveredLine,
   UninvoicedDispatch,
+  VatCorrection,
   Vehicle,
 } from "./types/model";
 export type {

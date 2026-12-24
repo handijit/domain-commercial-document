@@ -1,6 +1,7 @@
-import type { Qty4 } from "@handijitcom/decimal";
+import type { Pct2, Qty4 } from "@handijitcom/decimal";
 import {
   calculateCommercialDocument,
+  cardlessVat,
   validateDocument,
 } from "@handijitcom/domain-commercial-document";
 import type {
@@ -21,21 +22,27 @@ const EDITOR_COLUMNS = [
   "unitCode",
   "unitPrice",
   "discount",
-  "vatRate",
 ] as const;
 
 /** An editable column of the grid. */
 type EditorColumn = (typeof EDITOR_COLUMNS)[number];
 
+/** A line's fields that are chosen for the lines together, in the section under them. */
+const VAT_FIELDS: ReadonlySet<string> = new Set([
+  "vatRate",
+  "exemptionCode",
+  "withholding",
+]);
+
 /**
- * The column an issue's field is typed in (`quantity`, or domain-tax's `lines[0].vatRate`);
- * the description's for any other field.
+ * The column an issue's field is typed in (`quantity`, or domain-tax's `lines[0].unitPrice`);
+ * null for a field of the VAT at the end, the description's for any other.
  */
-const columnOf = (path: string): EditorColumn => {
+const columnOf = (path: string): EditorColumn | null => {
   const field = path.slice(path.lastIndexOf(".") + 1);
   if (field === "discountRates" || field === "discountAmount")
     return "discount";
-  if (field === "exemptionCode") return "vatRate";
+  if (VAT_FIELDS.has(field) || /\.withholding\./.test(path)) return null;
   return (EDITOR_COLUMNS as readonly string[]).includes(field)
     ? (field as EditorColumn)
     : "description";
@@ -47,6 +54,8 @@ type DocumentEditorOptions = {
   readonly onChange: (next: DraftInput) => void;
   /** The document's type (its needs and whether it is a tax document); null when unknown. */
   readonly type: DocumentTypeDefinition | null;
+  /** The VAT rate of the first line without a card. */
+  readonly defaultVatRate: Pct2;
 };
 
 /** A line as the grid holds it: its stable key, its place and what was typed. */
@@ -85,6 +94,7 @@ const useDocumentEditor = ({
   value,
   onChange,
   type,
+  defaultVatRate,
 }: DocumentEditorOptions): DocumentEditorState => {
   const texts = useCommercialDocumentTexts();
   const calculation = useMemo(
@@ -141,8 +151,9 @@ const useDocumentEditor = ({
       next: current.next + 1,
       keys: [...current.keys, `new-${String(current.next)}`],
     }));
-    onChange({ ...value, lines: [...value.lines, EMPTY_LINE] });
-  }, [value, onChange]);
+    const line = { ...EMPTY_LINE, ...cardlessVat(value.lines, defaultVatRate) };
+    onChange({ ...value, lines: [...value.lines, line] });
+  }, [value, onChange, defaultVatRate]);
   const removeLine = useCallback(
     (index: number) => {
       setState((current) => ({

@@ -484,6 +484,7 @@ const lineResultsOf = (
     pricesIncludeVat: document.pricesIncludeVat,
     vatRounding: document.vatRounding,
     documentDiscount: document.documentDiscountInput,
+    vatCorrections: document.vatCorrections,
     lines: document.lines,
   }).result.lines;
 

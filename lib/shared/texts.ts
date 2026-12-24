@@ -379,10 +379,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     unit: "Birim",
     unitPrice: "Birim fiyat",
     discount: "İskonto %",
-    vatRate: "KDV %",
     amount: "Tutar",
-    /** The same column with `isAmountWithoutVat`. */
-    amountWithoutVat: "Tutar (KDV hariç)",
     /** A cell whose text is not a number. */
     notNumber: "Sayı girin (örnek: 12,5).",
     /** The totals beside the grid. */
@@ -398,7 +395,34 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     submit: "Kaydet",
     saveDraft: "Taslağı kaydet",
   },
+  /** The VAT at the end of a document (`VatSection`). */
+  vat: {
+    title: "KDV",
+    rate: "Oran",
+    base: "Matrah",
+    amount: "KDV tutarı",
+    /** A row of lines that have a special base (özel matrah). */
+    specialRate: "{rate} (özel matrah)",
+    cardlessRate: "Kartsız satırların KDV oranı",
+    exemption: "KDV istisnası",
+    /** The reason of the lines at 0 %, beside lines that have VAT. */
+    zeroReason: "KDV %0 satırların istisna nedeni",
+    withholding: "KDV tevkifatı",
+    /** Under the withholding list's choice: "KDV'nin 9/10 kadarını alıcı öder". */
+    share: "KDV'nin {numerator}/{denominator} kadarını alıcı öder",
+    none: "Yok",
+    /** The lines do not say the same. */
+    mixed: "Satırlara göre",
+    clear: "Kaldır",
+    search: "Kod ya da ad",
+    notFound: "Bu aramayla kayıt yok.",
+    /** Beside a corrected amount: what the lines come to. */
+    calculated: "Hesaplanan {amount}",
+    noLines: "Satır eklenince KDV burada toplanır.",
+  },
   validation: {
+    vatCorrection:
+      "KDV tutarı yalnız satıcının kestiği belgede düzeltilir; bu belgede hesaplanan geçerlidir.",
     required: "Bu alanı doldurun.",
     date: "Tarihi GG.AA.YYYY biçiminde girin.",
     time: "Saati SS:DD biçiminde girin.",

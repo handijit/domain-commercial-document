@@ -38,3 +38,5 @@ export type {
   EditorColumn,
   EditorRow,
 } from "./react/use-document-editor";
+export { VatSection } from "./react/vat-section";
+export type { VatSectionProps } from "./react/vat-section";

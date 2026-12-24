@@ -20,7 +20,11 @@ import type {
 } from "@handijitcom/app-kit/react";
 import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2, Price4, Qty4 } from "@handijitcom/decimal";
-import { breakdownRows } from "@handijitcom/domain-commercial-document";
+import {
+  breakdownRows,
+  takesSupplierVat,
+  vatRatesOn,
+} from "@handijitcom/domain-commercial-document";
 import type {
   CalculationInput,
   CommercialDocumentTexts,
@@ -41,6 +45,7 @@ import {
   useDocumentEditor,
 } from "./use-document-editor";
 import type { EditorColumn, EditorRow } from "./use-document-editor";
+import { VatSection } from "./vat-section";
 
 /**
  * The totals of a draft as the document editor lists them (`breakdownRows`): the lines without
@@ -106,11 +111,10 @@ type CommercialDocumentEditorProps = {
    * editor shows none of its own and keeps its shortcut.
    */
   readonly isSubmitHidden?: boolean;
-  /**
-   * A line's amount is what it comes to before VAT, after its discounts, and its heading says so
-   * ("Tutar (KDV hariç)"); default the amount with VAT ("Tutar"). The totals are the same.
-   */
-  readonly isAmountWithoutVat?: boolean;
+  /** The VAT rate a line without a card starts with; default the general rate of the date. */
+  readonly defaultVatRate?: Pct2;
+  /** A card's own VAT rate, for a line whose exemption is taken back. */
+  readonly rateOf?: (line: LineInput) => Pct2 | null;
   /**
    * Keeps the draft as it stands, its issues too (⌘S); submitting is then its own step (⌘↵), and
    * what is missing is said once it is tried.
@@ -126,8 +130,8 @@ type CommercialDocumentEditorProps = {
 
 /**
  * The document editor of `@handijitcom/domain-commercial-document` on app-kit's
- * `DocumentEditor`: the lines as a keyboard-filled sheet, the live totals and breakdown, and the
- * issues, over a draft the host holds and saves (`createDraft`, `updateDraft`). Submitting a
+ * `DocumentEditor`: the lines as a keyboard-filled sheet that asks for no VAT, the VAT of them all
+ * under it (`VatSection`), the live totals and the issues, over a draft the host holds and saves (`createDraft`, `updateDraft`). Submitting a
  * draft with issues takes the user to the first one.
  */
 const CommercialDocumentEditor = ({
@@ -141,7 +145,8 @@ const CommercialDocumentEditor = ({
   onSubmit,
   submitLabel,
   isSubmitHidden = false,
-  isAmountWithoutVat = false,
+  defaultVatRate: givenRate,
+  rateOf,
   onSaveDraft,
   addForm,
   isFinal = false,
@@ -149,7 +154,8 @@ const CommercialDocumentEditor = ({
 }: CommercialDocumentEditorProps): ReactElement => {
   const texts = useCommercialDocumentTexts();
   const t = texts.editor;
-  const editor = useDocumentEditor({ value, onChange, type });
+  const defaultVatRate = givenRate ?? (vatRatesOn(value.date)[0] as Pct2);
+  const editor = useDocumentEditor({ value, onChange, type, defaultVatRate });
   const root = useRef<HTMLDivElement>(null);
   // A draft that may be kept unfinished is no mistake until its issuing is tried.
   const [isTried, setIsTried] = useState(false);
@@ -161,7 +167,14 @@ const CommercialDocumentEditor = ({
       onHeaderIssue?.(issue);
       return;
     }
-    const column = EDITOR_COLUMNS.indexOf(columnOf(issue.field));
+    const key = columnOf(issue.field);
+    if (key === null) {
+      root.current
+        ?.querySelector<HTMLElement>("[data-vat-choice] button")
+        ?.focus();
+      return;
+    }
+    const column = EDITOR_COLUMNS.indexOf(key);
     const cell = root.current?.querySelector<HTMLElement>(
       `[data-cell="${String(issue.line)}:${String(column)}"]`
     );
@@ -262,28 +275,16 @@ const CommercialDocumentEditor = ({
       },
       null
     ),
-    number(
-      "vatRate",
-      t.vatRate,
-      (line) => line.vatRate ?? 0,
-      (rate) => formatPct(rate as Pct2),
-      parsePct,
-      (_line, rate) => ({ vatRate: rate as Pct2 }),
-      0
-    ),
     {
       key: "amount",
-      label: isAmountWithoutVat ? t.amountWithoutVat : t.amount,
+      label: t.amount,
       width: "minmax(150px, 1fr)",
       align: "end",
       render: (row) => {
         const line = editor.calculation.result.lines[row.index];
         return (
           <span className="hd-commercialdocument-amount">
-            {formatMoney(
-              (isAmountWithoutVat ? line?.net : line?.total) as Kurus,
-              currency
-            )}
+            {formatMoney(line?.net as Kurus, currency)}
           </span>
         );
       },
@@ -294,7 +295,9 @@ const CommercialDocumentEditor = ({
   const lineErrors: Record<string, string> = {};
   for (const issue of isChecked ? editor.issues : [])
     if (issue.line !== null && editor.rows[issue.line] !== undefined) {
-      const id = `${keyOf(issue.line)}:${columnOf(issue.field)}`;
+      const column = columnOf(issue.field);
+      if (column === null) continue;
+      const id = `${keyOf(issue.line)}:${column}`;
       lineErrors[id] ??= issue.message;
     }
   const submit = (): void => {
@@ -374,9 +377,21 @@ const CommercialDocumentEditor = ({
         totals={documentTotals(value, editor.calculation, texts)}
         actions={actions}
         footer={
-          isChecked ? (
-            <IssueList issues={editor.issues} onSelect={select} />
-          ) : null
+          <>
+            <VatSection
+              value={value}
+              onChange={onChange}
+              calculation={editor.calculation}
+              defaultVatRate={defaultVatRate}
+              {...(rateOf === undefined ? {} : { rateOf })}
+              isSupplier={type !== null && takesSupplierVat(type)}
+              hasReasons={type?.taxDocument === true}
+              isReadOnly={isFinal}
+            />
+            {isChecked ? (
+              <IssueList issues={editor.issues} onSelect={select} />
+            ) : null}
+          </>
         }
         problem={problem}
       />

@@ -384,6 +384,11 @@ const AGREED_DELIVERY_STEP = `
 ALTER TABLE commercialdocument_document ADD COLUMN ${DAY("agreed_delivery_date")};
 `;
 
+/** Step 9: the supplier's VAT where it is not the one worked out, a rate each; NULL for none. */
+const VAT_CORRECTIONS_STEP = `
+ALTER TABLE commercialdocument_document ADD COLUMN ${JSON_OF("vat_corrections_json", "array")};
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
@@ -395,6 +400,7 @@ const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   // Step 7: the full-text index of the documents.
   DOCUMENT_SEARCH_SQL,
   AGREED_DELIVERY_STEP,
+  VAT_CORRECTIONS_STEP,
 ]);
 
 /** The version this package's service expects. */

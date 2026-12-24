@@ -41,6 +41,7 @@ import {
   toShipment,
   toTax,
   toTotals,
+  toVatCorrections,
   toVatRounding,
 } from "./rows";
 
@@ -275,6 +276,7 @@ const readDocument = (
       pricesIncludeVat: row.prices_include_vat === 1,
       vatRounding: toVatRounding(row),
       documentDiscount: toDiscount(row),
+      vatCorrections: toVatCorrections(row),
       lines,
       options: optionInputs,
       selectedOption: pricedOption,
@@ -322,6 +324,7 @@ const readDocument = (
     pricesIncludeVat: row.prices_include_vat === 1,
     vatRounding: toVatRounding(row),
     documentDiscountInput: toDiscount(row),
+    vatCorrections: toVatCorrections(row),
     invoiceKind: row.invoice_kind,
     scenario: row.scenario,
     validUntil: row.valid_until,

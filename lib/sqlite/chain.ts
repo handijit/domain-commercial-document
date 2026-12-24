@@ -334,6 +334,8 @@ const convert = (
       note: options.note ?? header.note ?? null,
       // The sources' document discounts carry on in their lines' shares (`carriedLines`).
       documentDiscount: null,
+      // A supplier's VAT is its own paper's.
+      vatCorrections: [],
       invoiceKind:
         target.invoiceKind ??
         (target.role === "invoice" ? (header.invoiceKind ?? null) : null),

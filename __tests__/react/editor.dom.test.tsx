@@ -5,10 +5,15 @@ import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vitest";
 
 import { BUILT_IN_DOCUMENT_TYPES } from "../../lib/index";
-import type { DocumentTypeDefinition, DraftInput } from "../../lib/index";
+import type {
+  DocumentTypeDefinition,
+  DraftInput,
+  LineInput,
+} from "../../lib/index";
 import {
   CommercialDocumentEditor,
   CommercialDocumentTextsProvider,
+  EDITOR_COLUMNS,
   columnOf,
   documentTotals,
   useCommercialDocumentTexts,
@@ -17,7 +22,7 @@ import type {
   CommercialDocumentEditorHandle,
   CommercialDocumentEditorProps,
 } from "../../lib/react";
-import { violationsInBothThemes } from "../support/dom";
+import { choose, violationsInBothThemes } from "../support/dom";
 import { p, pct, q } from "../support/units";
 
 const invoiceType = BUILT_IN_DOCUMENT_TYPES.find(
@@ -102,21 +107,67 @@ describe("the document editor", () => {
     ).toBeTruthy();
     expect(await screen.findByText("Belge kesinleşmeye hazır.")).toBeTruthy();
     expect(screen.getByText("Genel toplam")).toBeTruthy();
-    expect(screen.getAllByText(/^KDV %/)).toHaveLength(2);
+    // The rate is in the breakdown and in the VAT's own table, on no line.
+    expect(screen.getByText(/^KDV %/)).toBeTruthy();
+    expect(screen.getByRole("region", { name: "KDV" })).toBeTruthy();
     expect(await violationsInBothThemes()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: /Kaydet/ }));
     expect(onSubmit).toHaveBeenCalledWith(START);
   });
 
-  test("a line's amount has its VAT in it, or is said to be without", () => {
-    const { unmount } = render(<Host />);
-    expect(screen.getByText("Tutar")).toBeTruthy();
-    // Two at 100 with 10 % off, and 20 % VAT.
-    expect(cell(0, 6).textContent).toBe("216,00 TL");
-    unmount();
-    render(<Host isAmountWithoutVat />);
-    expect(screen.getByText("Tutar (KDV hariç)")).toBeTruthy();
-    expect(cell(0, 6).textContent).toBe("180,00 TL");
+  test("a line has no VAT of its own to type, and its amount is before it", () => {
+    render(<Host />);
+    expect(EDITOR_COLUMNS).toEqual([
+      "description",
+      "quantity",
+      "unitCode",
+      "unitPrice",
+      "discount",
+    ]);
+    // Two at 100 with 10 % off.
+    expect(cell(0, 5).textContent).toBe("180,00 TL");
+    expect(cell(0, 6)).toBeNull();
+  });
+
+  test("a line added has the program's VAT rate, then the one chosen at the end", async () => {
+    const seen = vi.fn();
+    render(
+      <Host
+        seen={seen}
+        start={{ ...START, lines: [] }}
+        defaultVatRate={pct(10)}
+      />
+    );
+    const add = () =>
+      fireEvent.click(
+        screen.getAllByRole("button", { name: /Satır ekle/ })[0] as HTMLElement
+      );
+    add();
+    expect(seen.mock.lastCall?.[0].lines[0].vatRate).toBe(pct(10));
+    await choose("Kartsız satırların KDV oranı", "%1");
+    add();
+    expect(
+      seen.mock.lastCall?.[0].lines.map((line: LineInput) => line.vatRate)
+    ).toEqual([pct(1), pct(1)]);
+  });
+
+  test("an issue of the VAT takes the user to the choice at the end", async () => {
+    render(
+      <Host
+        onSubmit={() => undefined}
+        start={{
+          ...START,
+          lines: [{ ...START.lines?.[0], vatRate: pct(0) } as LineInput],
+        }}
+      />
+    );
+    const issues = await screen.findByRole("region", {
+      name: "Düzeltilecekler",
+    });
+    fireEvent.click(within(issues).getAllByRole("button")[0] as HTMLElement);
+    expect(document.activeElement).toBe(
+      screen.getByRole("combobox", { name: /KDV istisnası/ })
+    );
   });
 
   test("a page with the submit button submits by the ref, checked all the same", () => {
@@ -194,11 +245,9 @@ describe("the document editor", () => {
     await type(0, 2, "zz");
     expect(cell(0, 2).textContent).toContain("ZZ");
     await type(0, 4, "5");
-    await type(0, 5, "10");
     await type(0, 2, "");
     expect(seen.mock.lastCall?.[0].lines[0]).toMatchObject({
       discountRates: [pct(5)],
-      vatRate: pct(10),
       unitCode: null,
     });
     await type(0, 1, "abc");
@@ -339,7 +388,7 @@ describe("the document editor", () => {
         "quantity",
         "note",
       ].map(columnOf)
-    ).toEqual(["discount", "discount", "vatRate", "quantity", "description"]);
+    ).toEqual(["discount", "discount", null, "quantity", "description"]);
     act(() => undefined);
   });
 });

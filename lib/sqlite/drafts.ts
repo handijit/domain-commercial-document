@@ -5,6 +5,7 @@ import type { Kurus, Pct2, Price4, Qty4 } from "@handijitcom/decimal";
 import {
   calculateCommercialDocument,
   storedRate,
+  takesSupplierVat,
   validateDocument,
 } from "@handijitcom/domain-commercial-document";
 import type {
@@ -13,6 +14,7 @@ import type {
   DocumentIssue,
   DocumentDiscount,
   DocumentRole,
+  DocumentTypeDefinition,
   DraftInput,
   DraftPatch,
   InternetSale,
@@ -40,6 +42,7 @@ import {
   toParty,
   toRate,
   toShipment,
+  toVatCorrections,
 } from "./rows";
 
 const RECORD_TYPE = /^[a-z][a-z0-9]*\.[a-z][a-z0-9_]*$/;
@@ -135,7 +138,7 @@ const filled = (value: unknown, max: number): boolean =>
 const checkShape = (
   ctx: Context,
   input: NormalDraft | DraftInput,
-  role: DocumentRole
+  { direction, role }: Pick<DocumentTypeDefinition, "direction" | "role">
 ): void => {
   const { validation } = ctx.texts;
   const fields: FieldIssue[] = [];
@@ -159,6 +162,11 @@ const checkShape = (
       bad("internetSale.shippedOn", validation.date);
   }
   if (tooLong(input.templateId, 64)) bad("templateId", validation.tooLong);
+  if (
+    (input.vatCorrections ?? []).length > 0 &&
+    !takesSupplierVat({ direction, role })
+  )
+    bad("vatCorrections", validation.vatCorrection);
   const options = input.options ?? [];
   const keys = options.map((option) => option.key);
   const unknown = (option: string) =>
@@ -406,6 +414,7 @@ const headerValues = (
   const discount: DocumentDiscount | null = draft.documentDiscount ?? null;
   const shipment = draft.shipment ?? null;
   const options = draft.options ?? [];
+  const corrections = draft.vatCorrections ?? [];
   const { totals, baseTotals } = calculation;
   return {
     date: draft.date,
@@ -456,6 +465,7 @@ const headerValues = (
             discussed: option.discussed === true,
           })),
     selected_option: draft.selectedOption ?? null,
+    vat_corrections_json: corrections.length === 0 ? null : corrections,
     line_total: totals.lineTotal,
     discount_total: totals.discountTotal,
     document_discount: totals.documentDiscount,
@@ -491,6 +501,7 @@ const calculationOf = (
     pricesIncludeVat: draft.pricesIncludeVat === true,
     vatRounding: draft.vatRounding ?? "line",
     documentDiscount: draft.documentDiscount ?? null,
+    vatCorrections: draft.vatCorrections ?? [],
     lines: draft.lines,
     options: draft.options ?? null,
     selectedOption: draft.selectedOption ?? null,
@@ -558,6 +569,7 @@ const draftInputOf = (
   pricesIncludeVat: row.prices_include_vat === 1,
   vatRounding: row.vat_rounding as DraftInput["vatRounding"] & string,
   documentDiscount: toDiscount(row),
+  vatCorrections: toVatCorrections(row),
   invoiceKind: row.invoice_kind,
   scenario: row.scenario,
   validUntil: row.valid_until,
@@ -589,8 +601,9 @@ const normalizeDraft = (
   input: DraftInput,
   documentId: string | null
 ): NormalDraft => {
-  const role = ctx.type(input.type).role;
-  checkShape(ctx, input, role);
+  const type = ctx.type(input.type);
+  const { role } = type;
+  checkShape(ctx, input, type);
   const account = input.accountId ?? null;
   if (account !== null) {
     const ledger = ctx.ledger() ?? ctx.fail("LEDGER_MISSING");

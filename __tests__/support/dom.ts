@@ -1,3 +1,4 @@
+import { act, fireEvent, screen } from "@testing-library/react";
 import axe from "axe-core";
 
 /**
@@ -28,4 +29,26 @@ const violationsInBothThemes = async (
   return found;
 };
 
-export { violationsInBothThemes };
+/** Lets what a choice or a cell hands on a tick later arrive. */
+const settle = (): Promise<void> =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+
+/** Picks an option of a list box by its text, or by what it starts with. */
+const choose = async (field: string, option: string): Promise<void> => {
+  fireEvent.click(
+    screen.getByRole("combobox", { name: new RegExp(`^${field}`) })
+  );
+  await settle();
+  const options = screen.getAllByRole("option");
+  fireEvent.click(
+    (options.find(({ textContent }) => textContent === option) ??
+      options.find(({ textContent }) =>
+        textContent.startsWith(option)
+      )) as HTMLElement
+  );
+  await settle();
+};
+
+export { choose, settle, violationsInBothThemes };

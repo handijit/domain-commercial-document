@@ -241,6 +241,15 @@ type DocumentDiscount =
   | {
       readonly rate: Pct2;
     };
+/**
+ * What the supplier's invoice has beside the VAT worked out on the lines of a rate: its own VAT
+ * less this one, a few kuruş either way. It is the paper's, so it goes with no document made
+ * from it.
+ */
+type VatCorrection = {
+  readonly rate: Pct2;
+  readonly difference: Kurus;
+};
 /** The program's own record of a price's origin (`LineInput.priceBasis`). */
 type PriceBasis = Readonly<Record<string, unknown>>;
 /** One line as given to a draft. Fields an item source knows are filled from it when absent. */
@@ -332,6 +341,11 @@ type DraftInput = {
   readonly pricesIncludeVat?: boolean;
   readonly vatRounding?: VatRounding;
   readonly documentDiscount?: DocumentDiscount | null;
+  /**
+   * Where the supplier's VAT is not the one worked out, a rate each; only on a document a
+   * supplier wrote (`takesSupplierVat`). A rate no line has is left out.
+   */
+  readonly vatCorrections?: readonly VatCorrection[];
   /** The e-document invoice type (`fatura_tipi`: `SATIS`, `TEVKIFAT`, `ISTISNA`…). */
   readonly invoiceKind?: string | null;
   /** The e-document scenario (`senaryo`: `TEMELFATURA`, `TICARIFATURA`, `EARSIVFATURA`…). */
@@ -482,6 +496,8 @@ type CommercialDocument = {
   readonly pricesIncludeVat: boolean;
   readonly vatRounding: VatRounding;
   readonly documentDiscountInput: DocumentDiscount | null;
+  /** What the supplier's VAT is beside the one worked out, a rate each; empty for none. */
+  readonly vatCorrections: readonly VatCorrection[];
   readonly invoiceKind: string | null;
   readonly scenario: string | null;
   readonly validUntil: string | null;
@@ -879,4 +895,5 @@ export type {
   UndeliveredLine,
   UninvoicedDispatch,
   Vehicle,
+  VatCorrection,
 };

@@ -6,6 +6,30 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.25.0] - 2026-12-24
+
+### Added
+
+- `VatSection`: the VAT at the end of a document, for the lines together. The rates with their base and VAT, one
+  rate for the lines without a card, the exemption and the withholding; on a supplier's paper the rate and the
+  VAT as the supplier has them. It stands alone too, for a screen with lines of its own.
+- `vatCorrections` on a draft and a document (schema step 9): the supplier's VAT beside the one worked out. The
+  lines, the breakdown, the totals, the account and the goods' cost follow it.
+- The same choices without the screen: `cardlessVat`, `withCardlessRate`, `withExemption`, `withZeroReason`,
+  `withWithholding`, `withVatRate`, `withVatAmount`, `vatChoiceOf`, `vatRatesOn`, `hasCard`, `takesSupplierVat`.
+- `CommercialDocumentEditor`: `defaultVatRate` and `rateOf`.
+
+### Changed
+
+- The editor's lines have no VAT column. A line's amount ("Tutar") is before VAT; the VAT is under the lines. A
+  host keeps the whole draft `onChange` hands it, `vatCorrections` with the lines.
+- `columnOf` is null for a field of the VAT; `useDocumentEditor` takes `defaultVatRate`.
+- Needs ui 4.24.1 and app-kit 8.20.1.
+
+### Removed
+
+- `isAmountWithoutVat` and the texts `editor.vatRate` and `editor.amountWithoutVat`.
+
 ## [2.24.2] - 2026-12-24
 
 ### Changed

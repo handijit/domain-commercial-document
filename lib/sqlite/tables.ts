@@ -157,6 +157,7 @@ const documentTable = {
     hold_reason: { type: "text", nullable: true },
     fix_issues_json: { type: "json", nullable: true },
     options_json: { type: "json", nullable: true },
+    vat_corrections_json: { type: "json", nullable: true },
     selected_option: { type: "text", nullable: true },
     lines_version: { type: "integer" },
     // The e-document issued for a final invoice, as the user recorded it (`recordEDocument`):

@@ -21,9 +21,11 @@ import type {
   LineInput,
   PartyInput,
   QuoteOptionInput,
+  VatCorrection,
 } from "../types/model";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "./texts";
 import type { CommercialDocumentTexts } from "./texts";
+import { correctVat } from "./vat-corrections";
 
 /** What the calculation reads of a document: its header's money fields and its lines. */
 type CalculationInput = {
@@ -33,6 +35,7 @@ type CalculationInput = {
   readonly pricesIncludeVat?: boolean;
   readonly vatRounding?: VatRounding;
   readonly documentDiscount?: DocumentDiscount | null;
+  readonly vatCorrections?: readonly VatCorrection[];
   readonly lines: readonly LineInput[];
   /** A quote's options: each is priced with the lines every option shares. */
   readonly options?: readonly QuoteOptionInput[] | null;
@@ -83,7 +86,7 @@ const calculatePart = (
 ): Omit<DocumentCalculation, "options"> => {
   const currency = input.currency ?? BASE_CURRENCY;
   const foreign = currency !== BASE_CURRENCY;
-  const result = calculateDocument({
+  const calculated = calculateDocument({
     date: input.date,
     currency,
     rate: foreign ? (input.rate ?? null) : null,
@@ -92,6 +95,7 @@ const calculatePart = (
     documentDiscount: input.documentDiscount ?? null,
     lines: lines.map(toTaxLine),
   });
+  const result = correctVat(calculated, input.vatCorrections ?? []);
   const totals: DocumentTotals = {
     lineTotal: result.lineTotal,
     discountTotal: result.discountTotal,
