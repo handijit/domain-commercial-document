@@ -80,10 +80,34 @@ const documentTotals = (
   ];
 };
 
+/** What a host's handler answers: a promise says that its work is not over yet. */
+type Answer = void | Promise<void>;
+
+/** Keeping the draft and submitting it, one at a time: a press while one is at work is not taken. */
+const useOneAtATime = () => {
+  const isBusy = useRef(false);
+  const [running, setRunning] = useState<"draft" | "submit" | null>(null);
+  const run = (work: "draft" | "submit", start: () => Answer): Answer => {
+    if (isBusy.current) return undefined;
+    const answer = start();
+    if (!(answer instanceof Promise)) return undefined;
+    isBusy.current = true;
+    setRunning(work);
+    return answer.finally(() => {
+      isBusy.current = false;
+      setRunning(null);
+    });
+  };
+  return { running, run };
+};
+
 /** What a page calls on the editor (`ref`). */
 type CommercialDocumentEditorHandle = {
-  /** Submits as the editor's own button does: with an issue, the user is taken to the first one. */
-  readonly submit: () => void;
+  /**
+   * Submits as the editor's own button does: with an issue, the user is taken to the first one.
+   * 2.26.1: answers what `onSubmit` did, so the page's own button is at work until then.
+   */
+  readonly submit: () => Answer;
 };
 
 /** Props of `CommercialDocumentEditor`. */
@@ -102,8 +126,12 @@ type CommercialDocumentEditorProps = {
    * header: the host's form owns those fields.
    */
   readonly onHeaderIssue?: (issue: DocumentIssue) => void;
-  /** Called with the draft when it has no issue (⌘S); otherwise its first issue is shown. */
-  readonly onSubmit?: (value: DraftInput) => void;
+  /**
+   * Called with the draft when it has no issue (⌘S); otherwise its first issue is shown. 2.26.1:
+   * when it answers a promise its button is at work until then, and neither it nor
+   * `onSaveDraft` is called again meanwhile.
+   */
+  readonly onSubmit?: (value: DraftInput) => Answer;
   /** What submitting does ("Faturayı kes"); default "Kaydet". */
   readonly submitLabel?: string;
   /**
@@ -117,9 +145,9 @@ type CommercialDocumentEditorProps = {
   readonly rateOf?: (line: LineInput) => Pct2 | null;
   /**
    * Keeps the draft as it stands, its issues too (⌘S); submitting is then its own step (⌘↵), and
-   * what is missing is said once it is tried.
+   * what is missing is said once it is tried. A promise is waited for as `onSubmit`'s.
    */
-  readonly onSaveDraft?: (value: DraftInput) => void;
+  readonly onSaveDraft?: (value: DraftInput) => Answer;
   /** The host's form that adds a line (a card's picker), in place of "Satır ekle". */
   readonly addForm?: ReactNode;
   /** A final document: its lines read only. */
@@ -300,14 +328,13 @@ const CommercialDocumentEditor = ({
       const id = `${keyOf(issue.line)}:${column}`;
       lineErrors[id] ??= issue.message;
     }
-  const submit = (): void => {
+  const { run, running } = useOneAtATime();
+  const submit = (): Answer => {
     const first = editor.issues[0];
-    if (first === undefined) {
-      onSubmit?.(value);
-      return;
-    }
+    if (first === undefined) return run("submit", () => onSubmit?.(value));
     setIsTried(true);
     select(first);
+    return undefined;
   };
   useImperativeHandle(ref, () => ({ submit }));
   const submitShortcut = onSaveDraft === undefined ? "Mod+S" : "Mod+Enter";
@@ -315,7 +342,7 @@ const CommercialDocumentEditor = ({
   const onKeyDown = useShortcuts([
     {
       shortcut: submitShortcut,
-      run: submit,
+      run: () => void submit(),
       isEnabled:
         isSubmitHidden && onSubmit !== undefined && !isFinal && !isReadOnly,
     },
@@ -328,9 +355,8 @@ const CommercialDocumentEditor = ({
             id: "commercialdocument.save-draft",
             label: t.saveDraft,
             shortcut: "Mod+S",
-            run: () => {
-              onSaveDraft(value);
-            },
+            isDisabled: running === "submit",
+            run: () => run("draft", () => onSaveDraft(value)),
           },
         ]),
     ...(onSubmit === undefined || isSubmitHidden
@@ -341,6 +367,7 @@ const CommercialDocumentEditor = ({
             label: submitLabel ?? t.submit,
             shortcut: submitShortcut,
             isPrimary: true,
+            isDisabled: running === "draft",
             run: submit,
           },
         ]),

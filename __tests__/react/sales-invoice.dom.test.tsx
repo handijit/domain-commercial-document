@@ -461,6 +461,21 @@ describe("the invoice's page", () => {
 });
 
 describe("the e-Belge part", () => {
+  test("the printout and the file on their way take no second press", async () => {
+    const port = portOf(ROW);
+    port.print.mockReturnValue(new Promise(() => undefined));
+    port.saveFile.mockReturnValue(new Promise(() => undefined));
+    await show({}, {}, port);
+    for (const name of ["Yazdır", "e-Fatura XML olarak kaydet"]) {
+      const press = () =>
+        fireEvent.click(screen.getByRole("button", { name: new RegExp(name) }));
+      press();
+      press();
+    }
+    expect(port.print).toHaveBeenCalledTimes(1);
+    expect(port.saveFile).toHaveBeenCalledTimes(1);
+  });
+
   const texts = COMMERCIAL_DOCUMENT_TEXTS.eDocumentCard;
 
   test("saves the file and says how it went", async () => {

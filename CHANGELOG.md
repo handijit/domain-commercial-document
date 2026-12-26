@@ -6,6 +6,20 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.26.1] - 2026-12-26
+
+### Fixed
+
+- `CommercialDocumentEditor`: "Taslağı kaydet" and the button that submits say they are at work until `onSaveDraft` or
+  `onSubmit` answers its promise. A second press is not taken, the other button is greyed meanwhile, and the shortcuts
+  and `ref.submit` go through the same lock; `submit` answers the promise for a page's own button. A handler that
+  answers nothing works as before.
+- "Yazdır" and "e-Fatura XML olarak kaydet" of `SalesInvoicePage` are at work until their answer.
+
+### Changed
+
+- The peer `@handijitcom/app-kit` is `^8.25.1`, whose actions wait for a promise.
+
 ## [2.26.0] - 2026-12-24
 
 ### Added

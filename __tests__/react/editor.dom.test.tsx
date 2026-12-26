@@ -185,12 +185,16 @@ describe("the document editor", () => {
     );
     expect(screen.queryByRole("button", { name: /^Kaydet/ })).toBeNull();
     expect(screen.getByRole("button", { name: /Taslağı kaydet/ })).toBeTruthy();
-    act(() => editor.current?.submit());
+    act(() => {
+      void editor.current?.submit();
+    });
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("Düzeltilecekler")).toBeTruthy();
     unmount();
     const ready = render(<Host {...props} />);
-    act(() => editor.current?.submit());
+    act(() => {
+      void editor.current?.submit();
+    });
     expect(onSubmit).toHaveBeenCalledTimes(1);
     pressSubmit();
     expect(onSubmit).toHaveBeenCalledTimes(2);
@@ -294,6 +298,84 @@ describe("the document editor", () => {
     fireEvent.click(cell(1, 0));
     fireEvent.keyDown(cell(1, 0), { key: "Backspace", ctrlKey: true });
     expect(document.querySelectorAll('[data-cell$=":0"]')).toHaveLength(1);
+  });
+
+  /** A handler whose answer comes when the test says so. */
+  const waiting = () => {
+    const answers: (() => void)[] = [];
+    const handler = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          answers.push(resolve);
+        })
+    );
+    const answer = (): Promise<void> =>
+      act(async () => {
+        answers.shift()?.();
+        await Promise.resolve();
+      });
+    return { handler, answer };
+  };
+  const button = (name: RegExp) =>
+    screen.getByRole<HTMLButtonElement>("button", { name });
+
+  test("a draft or an invoice on its way takes no second press, nor does the other button", async () => {
+    const [draft, invoice] = [waiting(), waiting()];
+    render(
+      <Host
+        onSaveDraft={draft.handler}
+        onSubmit={invoice.handler}
+        submitLabel="Faturayı kes"
+      />
+    );
+    fireEvent.click(button(/Faturayı kes/));
+    expect(button(/Faturayı kes/).getAttribute("aria-busy")).toBe("true");
+    expect(button(/Taslağı kaydet/).disabled).toBe(true);
+    fireEvent.click(button(/Faturayı kes/));
+    fireEvent.click(button(/Taslağı kaydet/));
+    // The keys go through the same lock.
+    fireEvent.keyDown(cell(0, 0), { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(cell(0, 0), { key: "s", ctrlKey: true });
+    expect(invoice.handler).toHaveBeenCalledTimes(1);
+    expect(draft.handler).not.toHaveBeenCalled();
+    await invoice.answer();
+    expect(button(/Faturayı kes/).getAttribute("aria-busy")).not.toBe("true");
+
+    fireEvent.click(button(/Taslağı kaydet/));
+    expect(button(/Taslağı kaydet/).getAttribute("aria-busy")).toBe("true");
+    expect(button(/Faturayı kes/).disabled).toBe(true);
+    fireEvent.click(button(/Taslağı kaydet/));
+    fireEvent.click(button(/Faturayı kes/));
+    expect(draft.handler).toHaveBeenCalledTimes(1);
+    expect(invoice.handler).toHaveBeenCalledTimes(1);
+    await draft.answer();
+    fireEvent.click(button(/Faturayı kes/));
+    expect(invoice.handler).toHaveBeenCalledTimes(2);
+    await invoice.answer();
+  });
+
+  test("a page's own button waits for the same answer and shares the lock", async () => {
+    const [draft, invoice] = [waiting(), waiting()];
+    const editor = createRef<CommercialDocumentEditorHandle>();
+    render(
+      <Host
+        ref={editor}
+        isSubmitHidden
+        onSaveDraft={draft.handler}
+        onSubmit={invoice.handler}
+      />
+    );
+    let first: unknown;
+    act(() => {
+      first = editor.current?.submit();
+    });
+    expect(first).toBeInstanceOf(Promise);
+    expect(button(/Taslağı kaydet/).disabled).toBe(true);
+    expect(editor.current?.submit()).toBeUndefined();
+    expect(invoice.handler).toHaveBeenCalledTimes(1);
+    await invoice.answer();
+    await first;
+    expect(button(/Taslağı kaydet/).disabled).toBe(false);
   });
 
   test("lines the host adds or removes keep their keys; without a type or a submit", async () => {

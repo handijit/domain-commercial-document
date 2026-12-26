@@ -17,7 +17,6 @@ import {
   UISize,
   UIVariant,
 } from "@handijitcom/ui";
-import type { MenuItem } from "@handijitcom/ui";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
@@ -64,7 +63,7 @@ const useEDocument = (
   port: EDocumentPort | null,
   onRecorded: () => void
 ): {
-  readonly save: readonly MenuItem[];
+  readonly save: readonly RecordAction[];
   readonly record: readonly RecordAction[];
   readonly card: ReactElement | null;
   readonly dialog: ReactElement | null;
@@ -114,7 +113,7 @@ const useEDocument = (
       {
         id: "e-invoice",
         label: t.save,
-        onSelect: () => void saveFile(),
+        onSelect: saveFile,
         ...(state.issues.length === 0
           ? {}
           : { isDisabled: true, disabledReason: t.saveBlocked }),

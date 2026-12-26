@@ -112,7 +112,7 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
     invoice === null
       ? []
       : [
-          { id: "print", label: t.print, onSelect: () => void print() },
+          { id: "print", label: t.print, onSelect: print },
           ...eDocument.record,
           ...(origin?.onOpen === undefined
             ? []
