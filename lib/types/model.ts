@@ -532,6 +532,12 @@ type CommercialDocument = {
   readonly movementId: string | null;
   /** What is still unpaid of a final invoice's posting (from domain-party), or null. */
   readonly openAmount: Kurus | null;
+  /**
+   * How far a final order or dispatch was carried on, its lines together; null for any other
+   * document. A row of a list has it too, so a list tells a part delivered order without asking
+   * for its lines.
+   */
+  readonly progress: DocumentProgress | null;
   readonly finalizedAt: string | null;
   readonly outcome: QuoteOutcome | null;
   readonly closedBy: ClosedBy | null;
@@ -622,6 +628,24 @@ type DocumentQuery = {
   };
   /** Drafts held back for this reason (Tahsilat Bekleyenler: `payment_pending`). */
   readonly holdReason?: HoldReason;
+  /**
+   * `true`: the final documents that are not cancelled and have no e-document's number recorded;
+   * `false`: every other one.
+   */
+  readonly lacksEDocument?: boolean;
+  /** Whether a document its receiver rejected still counts for `lacksEDocument`. Default true. */
+  readonly rejectedNeedsEDocument?: boolean;
+  /**
+   * How a quote ended, any of these. One without an outcome is `waiting`, or `expired` once its
+   * last valid day is before `asOf`; without `asOf` nothing is expired.
+   */
+  readonly outcome?: readonly (QuoteOutcome | "waiting" | "expired")[];
+  /** The day `outcome` tells an expired quote from a waiting one on. */
+  readonly asOf?: string;
+  /** The last valid day from this day on; a document without one is left out. */
+  readonly validUntilFrom?: string;
+  /** The last valid day up to this day; a document without one is left out. */
+  readonly validUntilTo?: string;
   readonly limit?: number;
   readonly offset?: number;
 };
@@ -665,6 +689,15 @@ type LineProgress = {
    * delivered against its order nor left to invoice. Present only when above zero.
    */
   readonly undelivered?: Qty4;
+};
+/** The quantities of a final order's or dispatch's lines added up (`LineProgress`). */
+type DocumentProgress = {
+  readonly quantity: Qty4;
+  readonly delivered: Qty4;
+  readonly invoiced: Qty4;
+  readonly returned: Qty4;
+  /** What the receiver did not take of a dispatch. */
+  readonly undelivered: Qty4;
 };
 /** A final line still open for a conversion: what is left of it for the target. */
 type RemainingLine = LineProgress & {
@@ -874,6 +907,7 @@ export type {
   ItemSource,
   LineInclusion,
   LineInput,
+  DocumentProgress,
   LineProgress,
   LinkKind,
   NumberedBy,

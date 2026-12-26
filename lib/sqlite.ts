@@ -16,6 +16,8 @@ export type {
 } from "@handijitcom/domain-commercial-document";
 export { documentRecordService } from "./sqlite/document-record";
 export type {
+  DocumentFilterQuery,
+  DocumentRecordFilter,
   DocumentRecordOptions,
   DocumentRecordService,
 } from "./sqlite/document-record";

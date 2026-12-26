@@ -379,8 +379,9 @@ serviceRecordOps(INVOICE, record, { track });
   a new one comes from its source (`createDraft`), not from here.
 - **The list** is searched, filtered (`status`, `type`, `account`, `date`, the origin's and the
   engine's own `filters`; an unknown one throws), ordered by any column of the row, the engine's own
-  included, and paged. An order or a filter on the engine's columns, the party or the state reads
-  every matching document.
+  included, and paged. Only the page's documents are read. A filter that tests a row, and an order by
+  an engine's column, need every matching row: give a filter as what it asks of the documents where
+  `DocumentQuery` can say it, `{ query: (value) => ({ lacksEDocument: value === true }) }`.
 - **`seriesRecordService(documents, { types })`** with `seriesFields({ types })`: prefix, name, type
   (set once), default, `is_e_invoice` (the series of registered e-Fatura users' invoices) and in use.
 

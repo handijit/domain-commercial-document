@@ -172,6 +172,7 @@ export type {
   ItemSource,
   LineInclusion,
   LineInput,
+  DocumentProgress,
   LineProgress,
   LinkKind,
   NumberedBy,

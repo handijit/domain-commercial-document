@@ -6,6 +6,24 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.27.0] - 2026-12-27
+
+### Added
+
+- `progress` of a document and of a list's row: how far a final order's or dispatch's lines were carried on, added up
+  (`DocumentProgress`: `quantity`, `delivered`, `invoiced`, `returned`, `undelivered`); null for any other document.
+- `DocumentQuery`: `lacksEDocument` (final, not cancelled, no e-document's number) with `rejectedNeedsEDocument`;
+  `outcome` with `asOf` (a quote's outcome, or `waiting` and `expired` without one); `validUntilFrom` and `validUntilTo`.
+- `documentRecordService`: an engine's filter may be what it asks of the documents
+  (`{ query: (value) => ({ lacksEDocument: value === true }) }`), so that only the page's rows are made. A filter that
+  tests a row works as before.
+
+### Fixed
+
+- A list filtered by its state, or ordered by its state or party, no longer reads every matching document: the state is
+  worked out in SQL and only the page's documents are read, their events, lines, taxes and open amounts together. With
+  60,000 documents every filter and order of `list` answers within 300 ms, which a test now keeps.
+
 ## [2.26.1] - 2026-12-26
 
 ### Fixed

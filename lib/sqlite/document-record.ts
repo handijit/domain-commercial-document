@@ -9,6 +9,7 @@ import {
 import type {
   CommercialDocument,
   CommercialDocumentTextOverrides,
+  DocumentQuery,
   DocumentRecordRow,
   DocumentSortKey,
   DocumentStatus,
@@ -28,6 +29,27 @@ import type {
   RecordValues,
 } from "./record-list";
 import type { CommercialDocumentService } from "./service";
+
+/** What an engine's filter may ask of the documents: what no filter of the package asks. */
+type DocumentFilterQuery = Pick<
+  DocumentQuery,
+  | "asOf"
+  | "direction"
+  | "holdReason"
+  | "lacksEDocument"
+  | "outcome"
+  | "rejectedNeedsEDocument"
+  | "validUntilFrom"
+  | "validUntilTo"
+>;
+
+/**
+ * An engine's own filter: whether a row passes, which reads every matching document, or what it
+ * asks of the documents (`query`), which reads only the page.
+ */
+type DocumentRecordFilter =
+  | ((row: DocumentRecordRow & RecordRow, value: RecordFilterValue) => boolean)
+  | { readonly query: (value: RecordFilterValue) => DocumentFilterQuery };
 
 /** The documents as `@handijitcom/engine-kit`'s `RecordService`: `serviceRecordOps` takes it. */
 type DocumentRecordService = {
@@ -65,15 +87,10 @@ type DocumentRecordOptions = {
     document: CommercialDocument
   ) => Readonly<Record<string, unknown>>;
   /**
-   * The engine's own filters by id (`unpaid`): whether a row passes. `status`, `type`,
-   * `account` and `date` are the package's.
+   * The engine's own filters by id (`unpaid`). `status`, `type`, `account` and `date` are the
+   * package's.
    */
-  readonly filters?: Readonly<
-    Record<
-      string,
-      (row: DocumentRecordRow & RecordRow, value: RecordFilterValue) => boolean
-    >
-  >;
+  readonly filters?: Readonly<Record<string, DocumentRecordFilter>>;
   /**
    * The draft's fields a save may write, by the record's name. Default the day, the due day and
    * the note; a save changes only those it gives.
@@ -206,10 +223,12 @@ const documentRecordService = (
     let origins: readonly RecordRef[] = [];
     let day: { readonly from?: string | null; readonly to?: string | null } =
       {};
+    const wanted: DocumentFilterQuery = {};
     const passes: ((row: DocumentRecordRow & RecordRow) => boolean)[] = [];
     for (const [id, value] of Object.entries(filters)) {
       const test = own[id];
-      if (test !== undefined) passes.push((row) => test(row, value));
+      if (typeof test === "function") passes.push((row) => test(row, value));
+      else if (test !== undefined) Object.assign(wanted, test.query(value));
       else if (id === origin?.filter)
         origins = chosen(value).map((each) => ({
           type: origin.type,
@@ -219,9 +238,9 @@ const documentRecordService = (
       else if (id === "account") accountIds = chosen(value);
       else if (id === "date") day = value as typeof day;
       else if (id === "type") {
-        const wanted = chosen(value);
-        if (wanted.length > 0)
-          asked = types.filter((type) => wanted.includes(type));
+        const chosenTypes = chosen(value);
+        if (chosenTypes.length > 0)
+          asked = types.filter((type) => chosenTypes.includes(type));
       } else
         throw new TypeError(
           `documentRecordService: no filter "${id}"; give it in \`filters\``
@@ -230,9 +249,10 @@ const documentRecordService = (
     // A type the record does not hold: nothing, where an empty list would ask for every type.
     if (asked.length === 0) return { rows: [], total: 0 };
     const by = SORTS[sort.field];
-    // The engine's filters and columns are known only from the rows: they are read whole.
+    // A test of a row and an engine's column are known only from the rows: every one is read.
     const isWhole = passes.length > 0 || by === undefined;
     const page = documents.list({
+      ...wanted,
       types: asked,
       search,
       status,
@@ -284,4 +304,9 @@ const documentRecordService = (
 };
 
 export { documentRecordService, withRecordFields };
-export type { DocumentRecordOptions, DocumentRecordService };
+export type {
+  DocumentFilterQuery,
+  DocumentRecordFilter,
+  DocumentRecordOptions,
+  DocumentRecordService,
+};

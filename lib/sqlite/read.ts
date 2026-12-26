@@ -12,12 +12,12 @@ import type {
   DocumentDirection,
   DocumentLine,
   DocumentQuery,
+  DocumentRole,
   DocumentSortKey,
   DocumentStatus,
   DocumentSummary,
   HoldReason,
   LineProgress,
-  QuoteDecision,
   QuoteOption,
   QuoteOptionInput,
   StoredStatus,
@@ -26,8 +26,20 @@ import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
 import { compareTr } from "@handijitcom/tr";
 
 import type { Context } from "./context";
+import {
+  carriedAt,
+  convertedAt,
+  eventFactsOf,
+  eventsAt,
+  linesAt,
+  LIVE_FINAL,
+  openAmountsAt,
+  taxesAt,
+} from "./facts";
+import type { Carried, EventRow } from "./facts";
 import type { DocumentRow, LineRow, TaxRow } from "./rows";
 import { documentSearchFilter } from "./search";
+import { outcomeSql, STATE_COLUMNS, stateSql, typeIn } from "./state-sql";
 import {
   ref,
   toBaseTotals,
@@ -44,21 +56,6 @@ import {
   toVatCorrections,
   toVatRounding,
 } from "./rows";
-
-type EventRow = {
-  kind: string;
-  reason: string | null;
-  option_key: string | null;
-  value: string | null;
-  created_at: string;
-};
-
-/**
- * The SQL condition of a document that is final, not cancelled and not rejected by its receiver
- * (alias `d`). A quote's rejection is a decision, but a quote is never a later document.
- */
-const LIVE_FINAL = `d.status = 'final' AND d.deleted_at IS NULL AND NOT EXISTS (
-  SELECT 1 FROM commercialdocument_event c WHERE c.document_id = d.id AND c.kind IN ('cancelled', 'rejected'))`;
 
 /** What the receiver did not take of a dispatch line (Σ `despatch_undelivered`). */
 const undeliveredOf = (ctx: Context, lineId: string): number =>
@@ -160,95 +157,180 @@ const withOutsideBase = (
   });
 };
 
-/** The document as the API gives it, its state worked out from its ledgers and its chain. */
-const readDocument = (
+/** What a document is worked out from, besides its own row. */
+type DocumentParts = {
+  readonly events: readonly EventRow[];
+  readonly lineRows: readonly LineRow[];
+  readonly taxRows: readonly TaxRow[];
+  readonly carried: Carried | undefined;
+  readonly converted: boolean;
+  readonly openAmount: number | null;
+};
+
+const roleOf = (ctx: Context, type: string): DocumentRole =>
+  ctx.types.get(type)?.role ?? "receipt";
+
+/** Whether how far a document was carried on counts: a final order's or dispatch's. */
+const isCarried = (role: DocumentRole, status: string): boolean =>
+  status === "final" && (role === "order" || role === "dispatch");
+
+/** Whether a tax beside VAT is in a document: a row of a list is read without its breakdown else. */
+const hasOtherTaxes = (row: DocumentRow): boolean =>
+  row.otv_total + row.other_tax_total + row.stopaj_total !== 0;
+
+/** Runs a reader over the documents it is for only; answers by the place among all of them. */
+const readFor = <Item, Read>(
+  items: readonly Item[],
+  idOf: (item: Item, at: number) => string | null,
+  read: (ids: readonly string[]) => readonly Read[]
+): (Read | undefined)[] => {
+  const ids: string[] = [];
+  const places: number[] = [];
+  items.forEach((item, at) => {
+    const id = idOf(item, at);
+    if (id === null) return;
+    ids.push(id);
+    places.push(at);
+  });
+  const answers: (Read | undefined)[] = Array<undefined>(items.length).fill(
+    undefined
+  );
+  if (ids.length > 0)
+    read(ids).forEach((answer, at) => {
+      answers[places[at] as number] = answer;
+    });
+  return answers;
+};
+
+/** The documents as the API gives them, their states worked out from their ledgers and chains. */
+const readDocuments = (
+  ctx: Context,
+  rows: readonly DocumentRow[],
+  { withLines }: { withLines: boolean }
+): CommercialDocument[] => {
+  const events = eventsAt(
+    ctx,
+    rows.map(({ id }) => id)
+  );
+  // The lines and the breakdown of a list's row are read only where its columns need them.
+  const lines = readFor(
+    rows,
+    (row) =>
+      withLines ||
+      row.options_json !== null ||
+      (row.status !== "final" && hasOtherTaxes(row))
+        ? row.id
+        : null,
+    (ids) => linesAt(ctx, ids)
+  );
+  const taxes = readFor(
+    rows,
+    (row) =>
+      row.status === "final" && (withLines || hasOtherTaxes(row))
+        ? row.id
+        : null,
+    (ids) => taxesAt(ctx, ids)
+  );
+  const { carried, converted, open } = chainFactsOf(
+    ctx,
+    rows,
+    rows.map((row, at) =>
+      eventFactsOf(roleOf(ctx, row.type), events[at] as EventRow[])
+    )
+  );
+  return rows.map((row, at) =>
+    documentFrom(
+      ctx,
+      row,
+      {
+        events: events[at] as EventRow[],
+        lineRows: lines[at] ?? [],
+        taxRows: taxes[at] ?? [],
+        carried: carried[at],
+        converted: converted[at] === true,
+        openAmount: open[at] ?? null,
+      },
+      { withLines }
+    )
+  );
+};
+
+/** What the chains and the ledger say of documents, each asked only where it counts. */
+const chainFactsOf = (
+  ctx: Context,
+  rows: readonly Pick<DocumentRow, "id" | "type" | "status" | "movement_id">[],
+  facts: readonly { readonly cancelled: unknown; readonly rejection: unknown }[]
+) => ({
+  carried: readFor(
+    rows,
+    (row) => (isCarried(roleOf(ctx, row.type), row.status) ? row.id : null),
+    (ids) => {
+      const carried = carriedAt(ctx, ids);
+      return ids.map((_, at) => carried[at]);
+    }
+  ),
+  converted: readFor(
+    rows,
+    (row) =>
+      row.status === "final" && roleOf(ctx, row.type) === "quote"
+        ? row.id
+        : null,
+    (ids) => {
+      const converted = convertedAt(ctx, ids);
+      return ids.map((_, at) => converted.has(at));
+    }
+  ),
+  open: readFor(
+    rows,
+    (row, at) => {
+      const { cancelled, rejection } = facts[at] as (typeof facts)[number];
+      return row.status === "final" && cancelled === null && rejection === null
+        ? row.movement_id
+        : null;
+    },
+    (ids) => openAmountsAt(ctx, ids)
+  ),
+});
+
+/** A document from its row and its parts. */
+const documentFrom = (
   ctx: Context,
   row: DocumentRow,
+  { events, lineRows, taxRows, carried, converted, openAmount }: DocumentParts,
   { withLines }: { withLines: boolean }
 ): CommercialDocument => {
-  const type = ctx.types.get(row.type);
-  const role = type?.role ?? "receipt";
-  const events = ctx.all<EventRow>(
-    "SELECT kind, reason, option_key, value, created_at FROM commercialdocument_event WHERE document_id = ? ORDER BY created_at, id",
-    row.id
-  );
-  const cancelled = events.find((event) => event.kind === "cancelled") ?? null;
-  const manual =
-    events
-      .filter((event) => event.kind === "closed" || event.kind === "reopened")
-      .at(-1)?.kind ?? null;
-  const decisions = events.filter((event) =>
-    ["accepted", "rejected", "lost", "considering"].includes(event.kind)
-  );
-  const lastDecision = role === "quote" ? (decisions.at(-1) ?? null) : null;
-  const rejection =
-    role === "quote"
-      ? null
-      : (events.find((event) => event.kind === "rejected") ?? null);
+  const role = roleOf(ctx, row.type);
+  const {
+    cancelled,
+    manual,
+    decision: lastDecision,
+    decided,
+    rejection,
+    superseded,
+  } = eventFactsOf(role, events);
   const last = (kind: string) =>
     events.filter((event) => event.kind === kind).at(-1) ?? null;
   const fixIssues = toFixIssues(row);
-  const lineRows = ctx.linesOf(row.id);
   const final = row.status === "final";
-  const progress = final ? lineRows.map((line) => progressOf(ctx, line)) : [];
-  const counted = progress.filter((line) => line.quantity > 0);
-  const converted =
-    role === "quote" &&
-    final &&
-    ctx
-      .all<{ type: string }>(
-        `SELECT d.type FROM commercialdocument_link k JOIN commercialdocument_document d ON d.id = k.target_id
-          WHERE k.source_id = ? AND k.kind = 'conversion' AND ${LIVE_FINAL}`,
-        row.id
-      )
-      .some((target) => {
-        const targetRole = ctx.types.get(target.type)?.role;
-        return targetRole === "order" || targetRole === "invoice";
-      });
-  const ledger = ctx.ledger();
-  const openAmount =
-    final &&
-    cancelled === null &&
-    rejection === null &&
-    row.movement_id !== null &&
-    ledger !== null
-      ? (ledger.get(row.movement_id as never)?.openAmount ?? null)
-      : null;
   const state = resolveState({
     storedStatus: row.status as StoredStatus,
     role,
     cancelled: cancelled !== null,
-    manual: manual as "closed" | "reopened" | null,
-    decision: (lastDecision?.kind ?? null) as QuoteDecision | null,
+    manual,
+    decision: decided,
     rejected: rejection !== null,
     needsFix: fixIssues !== null,
-    superseded: events.some((event) => event.kind === "superseded"),
+    superseded,
     converted,
-    delivered:
-      counted.length > 0 &&
-      counted.every((line) => line.delivered >= line.quantity),
-    invoiced:
-      counted.length > 0 &&
-      counted.every(
-        (line) => line.invoiced + (line.undelivered ?? 0) >= line.quantity
-      ),
+    delivered: carried?.delivered === true,
+    invoiced: carried?.invoiced === true,
     openAmount,
   });
   const lines: DocumentLine[] = lineRows.map(toLine);
   let totals = toTotals(row);
   let baseTotals = toBaseTotals(row);
-  // A row of a list is read without its breakdown, unless a tax beside VAT is in it.
-  const hasTaxes =
-    withLines || row.otv_total + row.other_tax_total + row.stopaj_total !== 0;
-  let taxes =
-    final && hasTaxes
-      ? ctx
-          .all<TaxRow>(
-            "SELECT * FROM commercialdocument_tax WHERE document_id = ? ORDER BY position",
-            row.id
-          )
-          .map(toTax)
-      : [];
+  const hasTaxes = withLines || hasOtherTaxes(row);
+  let taxes = taxRows.map(toTax);
   const optionInputs = toOptions(row);
   if (final) taxes = withOutsideBase(row, taxes, lines, optionInputs);
   // A quote's chosen option: the accepted one, else the selected; null when none is chosen, as
@@ -346,6 +428,7 @@ const readDocument = (
     taxes: withLines ? taxes : [],
     movementId: row.movement_id,
     openAmount: openAmount as Kurus | null,
+    progress: carried?.progress ?? null,
     finalizedAt: row.finalized_at,
     outcome: state.outcome,
     closedBy: state.closedBy,
@@ -359,7 +442,7 @@ const readDocument = (
     options,
     selectedOption,
     pricedOption,
-    decision: (lastDecision?.kind ?? null) as QuoteDecision | null,
+    decision: decided,
     decisionReason: lastDecision?.reason ?? null,
     sentAt: last("sent")?.created_at ?? null,
     exportExcluded: events.some((event) => event.kind === "export_excluded"),
@@ -369,6 +452,14 @@ const readDocument = (
     eDocumentUuid: row.edocument_uuid,
   };
 };
+
+/** One document as the API gives it. */
+const readDocument = (
+  ctx: Context,
+  row: DocumentRow,
+  how: { withLines: boolean }
+): CommercialDocument =>
+  readDocuments(ctx, [row], how)[0] as CommercialDocument;
 
 /** A live document by id, whole. */
 const getDocument = (ctx: Context, id: string): CommercialDocument | null => {
@@ -426,18 +517,35 @@ const EMPTY_LAST: ReadonlySet<DocumentSortKey> = new Set<DocumentSortKey>([
   "finalizedAt",
 ]);
 
+/** Newest first: by day, then number, the drafts of a day (no number) after its documents. */
+const newestOf = (row: string): string =>
+  `${row}.date DESC, ${row}.number DESC, ${row}.created_at DESC, ${row}.id DESC`;
+
 /**
  * The query's order in SQL: its column (an empty value last), then newest first. A column that is
  * never empty is ordered by itself alone, which an index gives without sorting.
  */
-const orderSql = (sort: DocumentQuery["sort"]): string => {
-  const newest = "d.date DESC, d.number DESC, d.created_at DESC, d.id DESC";
-  if (sort === undefined || sort.by === "party" || sort.by === "status")
-    return newest;
-  const column = `d.${SORT_COLUMNS[sort.by]}`;
+const orderSql = (
+  row: string,
+  sort: DocumentQuery["sort"],
+  column: string
+): string => {
+  if (sort === undefined) return newestOf(row);
   const empty = EMPTY_LAST.has(sort.by) ? `${column} IS NULL, ` : "";
-  return `${empty}${column} ${sort.direction === "desc" ? "DESC" : "ASC"}, ${newest}`;
+  return `${empty}${column} ${sort.direction === "desc" ? "DESC" : "ASC"}, ${newestOf(row)}`;
 };
+
+/**
+ * The SQL condition of a final document that is not cancelled and has no e-document's number;
+ * one its receiver rejected (never a quote, whose rejection is a decision) counts or not.
+ */
+const lacksEDocumentSql = (ctx: Context, withRejected: boolean): string =>
+  `(d.status = 'final' AND d.edocument_number IS NULL AND NOT EXISTS (
+    SELECT 1 FROM commercialdocument_event e WHERE e.document_id = d.id AND (e.kind = 'cancelled'${
+      withRejected
+        ? ""
+        : ` OR (e.kind = 'rejected' AND NOT ${typeIn(ctx, "d.type", "quote")})`
+    })))`;
 
 /** A page further than this is read from every type's documents at once. */
 const FIRST_OF_TYPE = 10_000;
@@ -445,25 +553,62 @@ const FIRST_OF_TYPE = 10_000;
 /** The states in the order a document goes through them. */
 const STATUS_ORDER = Object.keys(STORED_OF) as readonly DocumentStatus[];
 
-/** Compares two documents by their party (Turkish order, none last) or their state. */
-const comparedBy =
-  (by: "party" | "status", direction: "asc" | "desc") =>
-  (a: DocumentSummary, b: DocumentSummary): number => {
-    const sign = direction === "desc" ? -1 : 1;
-    if (by === "status")
-      return (
-        sign * (STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status))
-      );
-    if (a.party === null || b.party === null)
-      return Number(a.party === null) - Number(b.party === null);
-    return sign * compareTr(a.party.name, b.party.name);
-  };
+/** The documents of one party name: how many, and their ids, newest first, as JSON. */
+type NameRow = { name: string | null; count: number; ids: string };
+
+/**
+ * The ids of a page of documents that go by their party, in Turkish order (none last either way)
+ * and newest first within a name. Names that compare equal go together; `merged` puts the ids of
+ * their lists in one order.
+ */
+const pageByName = (
+  names: readonly NameRow[],
+  direction: "asc" | "desc",
+  offset: number,
+  limit: number,
+  merged: (lists: readonly string[]) => string[]
+): string[] => {
+  const sign = direction === "desc" ? -1 : 1;
+  const compared = (a: NameRow, b: NameRow): number =>
+    a.name === null || b.name === null
+      ? Number(a.name === null) - Number(b.name === null)
+      : sign * compareTr(a.name, b.name);
+  const ordered = [...names].sort(compared);
+  const ids: string[] = [];
+  let passed = 0;
+  for (let at = 0; at < ordered.length && passed < offset + limit;) {
+    const from = ordered[at] as NameRow;
+    const equal: NameRow[] = [];
+    for (
+      let next = ordered[at];
+      next !== undefined && compared(from, next) === 0;
+      next = ordered[at]
+    ) {
+      equal.push(next);
+      at += 1;
+    }
+    const count = equal.reduce((sum, name) => sum + name.count, 0);
+    if (passed + count > offset) {
+      const here =
+        equal.length === 1
+          ? (JSON.parse(from.ids) as string[])
+          : merged(equal.map((name) => name.ids));
+      for (const id of here.slice(
+        Math.max(0, offset - passed),
+        offset + limit - passed
+      ))
+        ids.push(id);
+    }
+    passed += count;
+  }
+  return ids;
+};
 
 /**
  * The live documents a query asks for, newest first (date, then number) unless it gives an
- * order. Filters on the row, the order and the page run in SQL; the closed and cancelled states
- * follow from the ledgers, so a status filter, and an order by state or party, are applied to
- * the rows read.
+ * order. The filters, the order and the page run in SQL, the state that follows from the ledgers
+ * too (`stateSql`); a party's order is Turkish, so its names are read first. Only the page's
+ * documents are read whole.
  */
 const listDocuments = (
   ctx: Context,
@@ -517,6 +662,19 @@ const listDocuments = (
     where.push("d.hold_reason = ?");
     params.push(query.holdReason);
   }
+  if (query.validUntilFrom !== undefined) {
+    where.push("d.valid_until >= ?");
+    params.push(query.validUntilFrom);
+  }
+  if (query.validUntilTo !== undefined) {
+    where.push("d.valid_until <= ?");
+    params.push(query.validUntilTo);
+  }
+  if (query.lacksEDocument !== undefined) {
+    const lacks = lacksEDocumentSql(ctx, query.rejectedNeedsEDocument ?? true);
+    where.push(query.lacksEDocument ? lacks : `NOT ${lacks}`);
+  }
+  const outcomes = query.outcome ?? [];
   const statuses = query.status ?? [];
   if (statuses.length > 0) {
     const stored = [...new Set(statuses.map((status) => STORED_OF[status]))];
@@ -544,61 +702,138 @@ const listDocuments = (
     .map((_, index) => `d.id = m${String(index)}.id AND `)
     .join("");
   const asked = [...made.flatMap((each) => each.params), ...types, ...params];
-  const compared =
-    sort?.by === "party" || sort?.by === "status"
-      ? comparedBy(sort.by, sort.direction)
-      : null;
-  const orderBy = orderSql(sort);
-  const read = (page: string, ...more: SqlValue[]): CommercialDocument[] =>
-    ctx
-      .all<DocumentRow>(
-        `SELECT d.* FROM ${from} WHERE ${joined}${condition(types.length)} ORDER BY ${orderBy}${page}`,
-        ...asked,
-        ...more
-      )
-      .map((row) => readDocument(ctx, row, { withLines: false }));
-  // By day, an index has each type's documents in order but not several types' together: the first
-  // of each type are taken, then the page of those.
-  const readByType = (): CommercialDocument[] =>
-    ctx
-      .all<DocumentRow>(
-        `SELECT d.* FROM (${types
-          .map(
-            () =>
-              `SELECT * FROM (SELECT d.id FROM commercialdocument_document d WHERE ${condition(1)} ORDER BY ${orderBy} LIMIT ?)`
-          )
-          .join(" UNION ALL ")}) t CROSS JOIN commercialdocument_document d
-          WHERE d.id = t.id ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
-        ...types.flatMap((type) => [type, ...params, offset + limit]),
-        limit,
-        offset
-      )
-      .map((row) => readDocument(ctx, row, { withLines: false }));
-  const isByType =
-    types.length > 1 &&
-    made.length === 0 &&
-    (sort === undefined || sort.by === "date") &&
-    offset + limit <= FIRST_OF_TYPE;
-  if (statuses.length === 0 && compared === null)
+  /** The documents of these ids, in their order. */
+  const readPage = (ids: readonly string[]): DocumentSummary[] => {
+    const rows: DocumentRow[] = [];
+    for (const row of ctx.all<DocumentRow & { at: number }>(
+      `SELECT j.key AS at, d.* FROM json_each(?) j CROSS JOIN commercialdocument_document d
+        WHERE d.id = j.value`,
+      JSON.stringify(ids)
+    ))
+      rows[row.at] = row;
+    return readDocuments(ctx, rows, { withLines: false }).map(summaryOf);
+  };
+  const idsOf = (sql: string, ...given: SqlValue[]): string[] =>
+    ctx.all<{ id: string }>(sql, ...given).map(({ id }) => id);
+  const matching = `${from} WHERE ${joined}${condition(types.length)}`;
+  const { by } = sort ?? {};
+  if (
+    statuses.length === 0 &&
+    outcomes.length === 0 &&
+    by !== "party" &&
+    by !== "status"
+  ) {
+    const orderBy = orderSql(
+      "d",
+      sort,
+      by === undefined ? "" : `d.${SORT_COLUMNS[by]}`
+    );
+    const isByType =
+      types.length > 1 &&
+      made.length === 0 &&
+      (by === undefined || by === "date") &&
+      offset + limit <= FIRST_OF_TYPE;
     return {
-      rows: (isByType
-        ? readByType()
-        : read(" LIMIT ? OFFSET ?", limit, offset)
-      ).map(summaryOf),
+      rows: readPage(
+        isByType
+          ? // By day, an index has each type's documents in order but not several types'
+            // together: the first of each type are taken, then the page of those.
+            idsOf(
+              `SELECT d.id FROM (${types
+                .map(
+                  () =>
+                    `SELECT * FROM (SELECT d.id FROM commercialdocument_document d WHERE ${condition(1)} ORDER BY ${orderBy} LIMIT ?)`
+                )
+                .join(
+                  " UNION ALL "
+                )}) t CROSS JOIN commercialdocument_document d
+                WHERE d.id = t.id ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+              ...types.flatMap((type) => [type, ...params, offset + limit]),
+              limit,
+              offset
+            )
+          : idsOf(
+              `SELECT d.id FROM ${matching} ORDER BY ${orderBy} LIMIT ? OFFSET ?`,
+              ...asked,
+              limit,
+              offset
+            )
+      ),
       total: (
         ctx.get<{ total: number }>(
-          `SELECT COUNT(*) AS total FROM ${from} WHERE ${joined}${condition(types.length)}`,
+          `SELECT COUNT(*) AS total FROM ${matching}`,
           ...asked
         ) as { total: number }
       ).total,
     };
-  const rows = read("").filter(
-    (document) => statuses.length === 0 || statuses.includes(document.status)
-  );
-  if (compared !== null) rows.sort(compared);
+  }
+  const isResolved =
+    statuses.length > 0 || outcomes.length > 0 || by === "status";
+  const passes = [
+    ...(statuses.length === 0
+      ? []
+      : [`${stateSql(ctx)} IN (SELECT value FROM json_each(?))`]),
+    ...(outcomes.length === 0
+      ? []
+      : [
+          `COALESCE(${outcomeSql(ctx)}, CASE WHEN s.valid_until < ? THEN 'expired' ELSE 'waiting' END)
+            IN (SELECT value FROM json_each(?))`,
+        ]),
+  ];
+  const sorted =
+    by === undefined || by === "status"
+      ? "NULL"
+      : by === "party"
+        ? "d.party_name"
+        : `d.${SORT_COLUMNS[by]}`;
+  const orderedBy =
+    by === "status"
+      ? `CASE ${stateSql(ctx)} ${STATUS_ORDER.map((status, at) => `WHEN '${status}' THEN ${String(at)}`).join(" ")} END`
+      : "s.sorted";
+  // The matching documents with what they are filtered and ordered by, then those that pass.
+  const resolved = `WITH s AS MATERIALIZED (
+      SELECT d.id, d.date, d.number, d.created_at, ${sorted} AS sorted${isResolved ? `, ${STATE_COLUMNS}` : ""}
+      FROM ${matching}),
+    f AS MATERIALIZED (
+      SELECT s.id, s.date, s.number, s.created_at, ${orderedBy} AS sorted
+      FROM s ${passes.length === 0 ? "" : `WHERE ${passes.join(" AND ")}`})`;
+  const askedOfResolved = [
+    ...asked,
+    ...(statuses.length === 0 ? [] : [JSON.stringify(statuses)]),
+    ...(outcomes.length === 0
+      ? []
+      : [query.asOf ?? null, JSON.stringify(outcomes)]),
+  ];
+  if (sort?.by === "party") {
+    const names = ctx.all<NameRow>(
+      `${resolved} SELECT sorted AS name, COUNT(*) AS count,
+          json_group_array(f.id ORDER BY ${newestOf("f")}) AS ids FROM f GROUP BY sorted`,
+      ...askedOfResolved
+    );
+    return {
+      rows: readPage(
+        pageByName(names, sort.direction, offset, limit, (lists) =>
+          idsOf(
+            `SELECT d.id FROM json_each(?) l CROSS JOIN json_each(l.value) j
+              CROSS JOIN commercialdocument_document d WHERE d.id = j.value ORDER BY ${newestOf("d")}`,
+            `[${lists.join(",")}]`
+          )
+        )
+      ),
+      total: names.reduce((sum, { count }) => sum + count, 0),
+    };
+  }
+  const page = ctx.get<{ total: number; ids: string }>(
+    `${resolved} SELECT COUNT(*) AS total, (
+        SELECT json_group_array(p.id ORDER BY ${orderSql("p", sort, "p.sorted")}) FROM (
+          SELECT * FROM f ORDER BY ${orderSql("f", sort, "f.sorted")} LIMIT ? OFFSET ?) p) AS ids FROM f`,
+    ...askedOfResolved,
+    limit,
+    offset
+  ) as { total: number; ids: string };
   return {
-    rows: rows.slice(offset, offset + limit).map(summaryOf),
-    total: rows.length,
+    rows: readPage(JSON.parse(page.ids) as string[]),
+    total: page.total,
   };
 };
 
