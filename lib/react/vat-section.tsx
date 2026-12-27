@@ -3,6 +3,7 @@ import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2 } from "@handijitcom/decimal";
 import {
   calculateCommercialDocument,
+  EXEMPTION_OPTIONS,
   hasCard,
   isOrdinary,
   vatChoiceOf,
@@ -21,12 +22,7 @@ import type {
   VatEndOptions,
 } from "@handijitcom/domain-commercial-document";
 import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
-import {
-  isInForce,
-  minorUnitOf,
-  TAX_EXEMPTION_REASONS,
-  WITHHOLDINGS,
-} from "@handijitcom/tr-codes";
+import { isInForce, minorUnitOf, WITHHOLDINGS } from "@handijitcom/tr-codes";
 import {
   Button,
   Combobox,
@@ -75,11 +71,6 @@ type VatSectionProps<Draft extends CalculationInput> = VatEndOptions & {
   /** What a line is called where it is chosen; default its description or its code. */
   readonly nameOf?: (line: LineInput, index: number) => string;
 };
-
-/** GİB's reasons for a line without VAT; the other lists of the table are of other taxes. */
-const EXEMPTIONS: readonly ComboboxOption[] = TAX_EXEMPTION_REASONS.filter(
-  ({ code, group }) => group === "partial" || group === "full" || code === "351"
-).map(({ code, name }) => ({ value: code, label: `${code} · ${name}` }));
 
 /** A rate of the breakdown, with what its lines come to before the supplier's own amount. */
 type RateRow = TaxBreakdownRow & {
@@ -294,7 +285,7 @@ const VatSection = <Draft extends CalculationInput>({
             label: t.exemption,
             question: t.exemptLines,
             choice: exemption,
-            options: EXEMPTIONS,
+            options: EXEMPTION_OPTIONS,
             choose: (code) => {
               exempt(
                 code,

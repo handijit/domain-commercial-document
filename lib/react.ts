@@ -12,6 +12,11 @@ export { DispatchNumberDialog } from "./react/dispatch-number-dialog";
 export type { DispatchNumberDialogProps } from "./react/dispatch-number-dialog";
 export { useEDocument } from "./react/e-document";
 export type { EDocumentNumbers, EDocumentPort } from "./react/e-document";
+export { ExemptionDialog, ExemptionField } from "./react/exemption";
+export type {
+  ExemptionDialogProps,
+  ExemptionFieldProps,
+} from "./react/exemption";
 export { invoiceBadge, invoiceColumns } from "./react/invoice-list";
 export type { SalesInvoiceRow } from "./react/invoice-list";
 export { IssueList } from "./react/issue-list";

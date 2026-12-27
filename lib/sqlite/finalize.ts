@@ -27,7 +27,7 @@ import type { DocumentLineResult } from "@handijitcom/domain-tax";
 import { carriedLines } from "./carry";
 import { checkOpenSource, finalRow, refreshProgress, roleOf } from "./chain";
 import type { Context } from "./context";
-import { calculationOf, draftInputOf } from "./drafts";
+import { calculationOf, draftInputOf, sayExemption } from "./drafts";
 import {
   closedByHand,
   getDocument,
@@ -335,6 +335,12 @@ type FinalizeOptions = {
    * when the document is cancelled or rejected.
    */
   readonly postsDebt?: boolean;
+  /**
+   * Why its lines without VAT have none (GİB's code), for a tax document's lines that do not say
+   * it. Given at all, null included, it says that the host can ask for it: while a line has none,
+   * the refusal is `EXEMPTION_MISSING` and names the field `exemption`.
+   */
+  readonly exemption?: string | null;
 };
 
 /**
@@ -361,6 +367,7 @@ const finalize = (
       });
     if (row.fix_issues_json !== null) ctx.fail("NEEDS_FIX");
     const type = ctx.type(row.type);
+    if (type.taxDocument) sayExemption(ctx, id, options.exemption);
     const lines = ctx.linesOf(id);
     const stored = draftInputOf(row, lines);
     // The amounts carried from source lines, again: a part finalized since the draft was saved

@@ -6,12 +6,12 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 // bundler minifies), so the budgets catch an accidentally bundled peer or a copy of another
 // entry. The stylesheet ships as written.
 const BUDGETS = {
-  // The e-invoice file, the portal sheet and every screen's words are in the pure entry (41.65 kB
-  // measured); a program's sales invoices and the record services in the SQLite one (48.31 kB); the
-  // editor, the VAT at the end and the invoice's page in the React one (14.51 kB).
+  // The e-invoice file, the portal sheet and every screen's words are in the pure entry (43.47 kB
+  // measured); a program's sales invoices and the record services in the SQLite one (53.17 kB); the
+  // editor, the VAT at the end and the invoice's page in the React one (15.96 kB).
   "build/index.mjs": 45_500,
-  "build/sqlite.mjs": 53_000,
-  "build/react.mjs": 16_000,
+  "build/sqlite.mjs": 53_700,
+  "build/react.mjs": 16_150,
   "build/styles.css": 750,
 };
 const OUTPUTS = [

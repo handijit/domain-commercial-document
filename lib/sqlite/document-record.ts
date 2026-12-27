@@ -5,6 +5,7 @@ import {
   commercialDocumentError,
   isCommercialDocumentError,
   mergeCommercialDocumentTexts,
+  untaxedLines,
 } from "@handijitcom/domain-commercial-document";
 import type {
   CommercialDocument,
@@ -208,6 +209,7 @@ const documentRecordService = (
   });
   const openRowOf = (document: CommercialDocument) => ({
     ...rowOf(document),
+    untaxed: untaxedLines(document.lines),
     ...options.detail?.(document),
   });
   const documentOf = (id: string): CommercialDocument | null => {

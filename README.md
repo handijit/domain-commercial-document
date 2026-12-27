@@ -40,6 +40,7 @@ the invoice's says it is not the e-document.
 - [Concepts](#concepts)
 - [API reference](#api-reference)
 - [Sales invoices of a program](#sales-invoices-of-a-program)
+- [A sale without VAT](#a-sale-without-vat)
 - [Documents and series as records](#documents-and-series-as-records)
 - [The invoice's page and list](#the-invoices-page-and-list)
 - [Printing a final document](#printing-a-final-document)
@@ -185,6 +186,7 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
 | `readReceivedInvoice(xml, { texts? })`                                                                                                                                                                                   | A received e-Fatura or e-Arşiv invoice's UBL-TR file as a supplier, a number, a day and lines to draft a purchase invoice from; the signature is not checked.                                                                                                                                                                                                                                                                                                     |
 | `eArchivePortalSheet(document, options)`                                                                                                                                                                                 | A final sales invoice or return as GİB's e-Arşiv portal form, in its order, each value as typed there ([e-Arşiv portal](#e-arşiv-portal)).                                                                                                                                                                                                                                                                                                                        |
 | `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`                                                                                                                                                              | Every Turkish sentence; a program's words over them.                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `EXEMPTION_FIELD`, `EXEMPTION_OPTIONS`, `isExemption(code)`, `untaxedLines(lines)`                                                                                                                                       | The exemption code of a sale without VAT: a card's field, GİB's list, and which lines do not say it ([A sale without VAT](#a-sale-without-vat)).                                                                                                                                                                                                                                                                                                                  |
 | `documentFields({ account?, types?, texts? })`, `seriesFields({ types, texts? })`                                                                                                                                        | The fields of the documents' and the number series' records, for engine-kit's `defineRecord` ([Documents and series as records](#documents-and-series-as-records)).                                                                                                                                                                                                                                                                                               |
 | `COMMERCIAL_DOCUMENT_RECORD_TYPES`                                                                                                                                                                                       | The polymorphic record types.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -333,21 +335,61 @@ const back = invoices.returnDraft(invoice.id, { date: "2026-12-22" });
 invoices.issue(back.id, back.version); // the next number of the same series, IADE
 ```
 
-| Operation                                  | What it does                                                                                                                                                                                                            |
-| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ensureSeries()`                           | Opens the default series (`SFT`) when sales invoices have none, and the e-Fatura one (`EFT`) when none is for e-Fatura; `series` gives other prefixes. A prefix in use is left to the user.                             |
-| `issue(id, version)`                       | Makes a draft invoice or return final in one transaction: a registered e-Fatura user's (`eInvoiceStatus` `einvoice`) from the e-Fatura series as `TEMELFATURA` (or the draft's `TICARIFATURA`), else `EARSIVFATURA`.    |
-| `returnDraft(id, { date, note?, lines? })` | A return draft of what is left of the invoice, or of the `lines` given (`{ line, quantity }`).                                                                                                                          |
-| `check`, `file`, `portal`                  | e-Fatura or e-Arşiv and what is missing, the UBL-TR file, the portal's form. A return names its invoice by the recorded e-document's number, else its own; one written by hand, the invoice linked with `addReference`. |
-| `recordEDocument(id, { number, uuid })`    | The e-document issued for it.                                                                                                                                                                                           |
-| `returnState(id)`                          | `none`, `partial` or `full`.                                                                                                                                                                                            |
-| `related(id)`                              | An invoice's live returns, or the invoices a return gives back: `{ id, number }`.                                                                                                                                       |
-| `liveInvoices({ origin, accountId? })`     | The invoices that still stand for a record, drafts included; none once they are cancelled, rejected or given back whole, so the record may be invoiced again.                                                           |
+| Operation                                             | What it does                                                                                                                                                                                                            |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ensureSeries()`                                      | Opens the default series (`SFT`) when sales invoices have none, and the e-Fatura one (`EFT`) when none is for e-Fatura; `series` gives other prefixes. A prefix in use is left to the user.                             |
+| `issue(id, version)`                                  | Makes a draft invoice or return final in one transaction: a registered e-Fatura user's (`eInvoiceStatus` `einvoice`) from the e-Fatura series as `TEMELFATURA` (or the draft's `TICARIFATURA`), else `EARSIVFATURA`.    |
+| `returnDraft(id, { date, note?, lines? })`            | A return draft of what is left of the invoice, or of the `lines` given (`{ line, quantity }`).                                                                                                                          |
+| `check`, `file`, `portal`                             | e-Fatura or e-Arşiv and what is missing, the UBL-TR file, the portal's form. A return names its invoice by the recorded e-document's number, else its own; one written by hand, the invoice linked with `addReference`. |
+| `recordEDocument(id, { number, uuid })`               | The e-document issued for it.                                                                                                                                                                                           |
+| `returnState(id)`                                     | `none`, `partial` or `full`.                                                                                                                                                                                            |
+| `related(id)`                                         | An invoice's live returns, or the invoices a return gives back: `{ id, number }`.                                                                                                                                       |
+| `untaxed(ids)`, `exempt(id, version, code, lineIds?)` | The lines without VAT of the invoices together, and the code written on a draft's ([A sale without VAT](#a-sale-without-vat)).                                                                                          |
+| `liveInvoices({ origin, accountId? })`                | The invoices that still stand for a record, drafts included; none once they are cancelled, rejected or given back whole, so the record may be invoiced again.                                                           |
 
 With `eInvoice: false` (a hotel, a car dealer that only prints) there is one series and no scenario,
 and `check`, `file`, `portal` and `recordEDocument` are refused (`E_INVOICE_OFF`). The sentences name
 the program's screens ("Ayarlar › Firma'da …", "Müşteri kartında …"): `customer: { name: "Hasta", of: "hastanın" }` says them with the program's
 own word, and `texts` replaces any of them.
+
+## A sale without VAT
+
+GİB asks why a line has no VAT (the exemption code), and a tax document is not issued without it. Which reason holds is
+the company's to say: the package suggests none. To connect it:
+
+1. **The card.** Add `exemption: EXEMPTION_FIELD` beside the card's `vat_rate`: it is there only while that rate is 0.
+   Keep it as the card's `exemptionCode`, and write it on the draft's line (`exemptionCode`).
+2. **The operation.** Give `issue` the code the screen sends, `null` when it sends none. It goes on the lines at 0 % that
+   have no code, in the same transaction; while one is needed and none came, the refusal names the field `exemption`.
+
+   ```ts
+   const issueInvoice = ({ invoice, version, exemption = null }) =>
+     invoices.issue(invoice, version, { exemption });
+   const exemptInvoice = ({ invoice, version, exemption, lines }) =>
+     invoices.exempt(invoice, version, exemption, lines);
+   ```
+
+3. **The page.** Give `SalesInvoicePage`'s port `issue` and `exempt`, and drop the program's own "Faturayı kes" from
+   `nextStep`. The row's `untaxed` comes from `documentRecordService`.
+
+   ```tsx
+   port={{
+     ...port,
+     issue: ({ id, version }, exemption) => call("invoice.issue", { invoice: id, version, exemption }),
+     exempt: ({ id, version }, exemption, lines) =>
+       call("invoice.exempt", { invoice: id, version, exemption, lines }),
+   }}
+   ```
+
+4. **A sale, a payment or a delivery that invoices as it saves.** The code has to be there before the operation, so that
+   nothing is left half done. Let the operation the form reads answer `untaxedLines(lines)` of what it would invoice,
+   draw `<ExemptionField untaxed={…} value={…} onChange={…} error={…} />` in the form (it draws nothing when no line
+   needs it), require the choice while `untaxed.unsaid > 0`, and send it with the rest to `issue` or `finalize`.
+5. **Several drafts at once.** `invoices.untaxed(ids)` counts them together; while `unsaid > 0` open one
+   `<ExemptionDialog untaxed={…} submitLabel="Faturaları kes" onSubmit={…} />` and give its code to every `issue`.
+
+`exempt` without `lines` writes on the lines that have no code, or on all of them once each has one. A host that gives no
+`exemption` to `issue` is refused as before (`DOCUMENT_INVALID`).
 
 ## Documents and series as records
 
@@ -416,6 +458,8 @@ import {
 - The e-Belge card names the kind, the recorded number and ETTN and what is missing for the file, which
   is not saved until it is complete; "e-Arşiv portalına aktar" lays an e-Arşiv invoice out as the
   portal's form, each value with its copy button.
+- With `issue` in the port the page offers "Faturayı kes" on a draft, and with `exempt` "KDV istisna kodu"
+  ([A sale without VAT](#a-sale-without-vat)).
 - `eInvoice={false}` leaves the e-Belge part out, and the port needs only `get` and `print`.
 - `invoiceColumns` are keyed by the record's fields, so a heading's click is the list's `sort.field`.
   `invoiceBadge(row, texts?)` is the state: a draft's or cancelled one's own, then what was given back,
@@ -608,10 +652,10 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
-| `build/index.mjs`  | 37.07 kB | 40.00 kB |
-| `build/sqlite.mjs` | 47.78 kB | 48.50 kB |
-| `build/react.mjs`  | 10.34 kB | 10.80 kB |
-| `build/styles.css` | 0.45 kB  | 0.50 kB  |
+| `build/index.mjs`  | 43.47 kB | 45.50 kB |
+| `build/sqlite.mjs` | 53.17 kB | 53.70 kB |
+| `build/react.mjs`  | 15.96 kB | 16.15 kB |
+| `build/styles.css` | 0.67 kB  | 0.75 kB  |
 
 ## Contributing
 

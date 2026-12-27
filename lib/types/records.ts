@@ -43,6 +43,24 @@ type DocumentRecordRow = {
   readonly e_document_number: string | null;
   readonly e_document_uuid: string | null;
   readonly finalized_at: string | null;
+  /** The open record's only: its lines without VAT. */
+  readonly untaxed?: UntaxedLines;
+};
+
+/** What some lines say of having no VAT (`untaxedLines`). */
+type UntaxedLines = {
+  /** The lines at 0 %. */
+  readonly count: number;
+  /** Those of them without GİB's exemption code: a tax document is not issued with one. */
+  readonly unsaid: number;
+  /** The one code they all have, or null. */
+  readonly code: string | null;
+  /** Each of them, in the document's order; a line that is not kept yet has no id. */
+  readonly lines: readonly {
+    readonly id: string | null;
+    readonly description: string;
+    readonly code: string | null;
+  }[];
 };
 
 /** What an invoice's page shows of its e-invoice. */
@@ -73,4 +91,5 @@ export type {
   RelatedInvoice,
   SalesInvoiceCheck,
   SalesInvoiceReturnState,
+  UntaxedLines,
 };

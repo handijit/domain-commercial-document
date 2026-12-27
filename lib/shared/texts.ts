@@ -187,6 +187,9 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     ALREADY_CANCELLED: "Belge zaten iptal edilmiş.",
     DOCUMENT_INVALID:
       "Belge kesinleşemez: {count} sorun var. İlk sorun: {first}",
+    EXEMPTION_MISSING:
+      "Bu belgede {count} satır KDV'siz ve nedeni yazılmamış: “KDV istisna kodu”nu seçin.",
+    EXEMPTION_INVALID: "KDV istisna kodunu listeden seçin.",
     APPROVAL_REQUIRED:
       "Bu belge onaya tabi: kesinleşmeden önce onaya gönderin.",
     NOT_PENDING: "Belge onay beklemiyor.",

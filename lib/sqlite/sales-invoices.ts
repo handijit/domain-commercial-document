@@ -6,6 +6,7 @@ import {
   eInvoiceXml,
   mergeCommercialDocumentTexts,
   SALES_INVOICE_TYPES,
+  untaxedLines,
 } from "@handijitcom/domain-commercial-document";
 import type {
   CommercialDocument,
@@ -22,6 +23,7 @@ import type {
   SalesInvoiceCheck,
   SalesInvoiceReturnState,
   Series,
+  UntaxedLines,
 } from "@handijitcom/domain-commercial-document";
 
 import type { EDocumentInput } from "./e-document";
@@ -138,12 +140,24 @@ type SalesInvoices = {
    * a registered e-Fatura user's from the e-Fatura series (`TEMELFATURA`, or `TICARIFATURA` when
    * the draft says so), anyone else's from the default one (`EARSIVFATURA`). A return is
    * numbered in the invoices' series. `postsDebt: false`: the host posts its debt itself, as
-   * `FinalizeOptions` says.
+   * `FinalizeOptions` says. `exemption`: why its lines without VAT have none, as there.
    */
   readonly issue: (
     id: string,
     version: number,
-    options?: Pick<FinalizeOptions, "postsDebt">
+    options?: Pick<FinalizeOptions, "exemption" | "postsDebt">
+  ) => CommercialDocument;
+  /**
+   * The lines without VAT of the invoices together: whether the code has to be asked before they
+   * are issued, once for them all.
+   */
+  readonly untaxed: (ids: readonly string[]) => UntaxedLines;
+  /** Writes the code on a draft before it is issued (`CommercialDocumentService.exempt`). */
+  readonly exempt: (
+    id: string,
+    version: number,
+    code: string,
+    lineIds?: readonly string[]
   ) => CommercialDocument;
   /** A return draft of a final invoice: what is left of its lines, or the lines given. */
   readonly returnDraft: (
@@ -385,13 +399,18 @@ const createSalesInvoices = (
           isDefault: false,
         });
     },
-    issue: (id, version, { postsDebt = true } = {}) => {
+    untaxed: (ids) => untaxedLines(ids.flatMap((id) => documentOf(id).lines)),
+    exempt: (id, version, code, lineIds) =>
+      documents.exempt(documentOf(id).id, version, code, lineIds),
+    issue: (id, version, { exemption, postsDebt = true } = {}) => {
+      const said = exemption === undefined ? {} : { exemption };
       const draft = documentOf(id);
       const active = invoiceSeries().filter((each) => each.isActive);
       const defaultOf = (series: readonly Series[]): Series | undefined =>
         series.find((each) => each.isDefault) ?? series[0];
       if (!options.eInvoice)
         return documents.finalize(id, version, {
+          ...said,
           postsDebt,
           seriesId: draft.seriesId ?? defaultOf(active)?.id ?? null,
         });
@@ -405,6 +424,7 @@ const createSalesInvoices = (
         defaultOf(active)?.id ??
         null;
       return documents.finalize(id, version, {
+        ...said,
         postsDebt,
         seriesId: series,
         scenario: !eFatura

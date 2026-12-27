@@ -48,6 +48,9 @@ const SCREEN_TEXTS = {
     number: "Fatura no",
     total: "Toplam",
     returned: "İade edilen fatura",
+    issue: "Faturayı kes",
+    issued: "Fatura kesildi.",
+    issueFailed: "Fatura kesilemedi. Yeniden deneyin.",
     collect: "Tahsil et",
     giveBack: "İade et",
     print: "Yazdır",
@@ -56,6 +59,23 @@ const SCREEN_TEXTS = {
     retry: "Yeniden dene",
     loadFailed: "Fatura okunamadı. Yeniden deneyin.",
     printFailed: "Belge hazırlanamadı. Yeniden deneyin.",
+  },
+  exemption: {
+    title: "KDV istisna kodu",
+    label: "KDV istisna kodu",
+    /** Before the help: which lines take the code. */
+    unsaid: "KDV'siz olup nedeni yazılmamış {count} satıra yazılır.",
+    help: "Hangi istisnanın geçerli olduğundan emin değilseniz mali müşavirinize sorun.",
+    /** Over the lines to choose, when a draft has several without VAT. */
+    which: "Hangi satırlara yazılsın?",
+    whichRequired: "En az bir satır seçin.",
+    placeholder: "Seçin",
+    search: "Kod ya da ad",
+    notFound: "Bu aramayla kod yok.",
+    required: "KDV istisna kodunu seçin.",
+    submit: "Kaydet",
+    saved: "KDV istisna kodu yazıldı.",
+    failed: "Yazılamadı. Yeniden deneyin.",
   },
   eDocumentCard: {
     title: "e-Belge",

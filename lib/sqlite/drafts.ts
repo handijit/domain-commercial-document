@@ -4,9 +4,11 @@ import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2, Price4, Qty4 } from "@handijitcom/decimal";
 import {
   calculateCommercialDocument,
+  isExemption,
   storedRate,
   liveVatCorrections,
   takesSupplierVat,
+  untaxedLines,
   validateDocument,
 } from "@handijitcom/domain-commercial-document";
 import type {
@@ -24,6 +26,7 @@ import type {
   PartyInput,
   PriceBasis,
   RecordRef,
+  UntaxedLines,
 } from "@handijitcom/domain-commercial-document";
 import { isDay } from "@handijitcom/domain-tax";
 import type { DocumentLineResult } from "@handijitcom/domain-tax";
@@ -788,6 +791,81 @@ const updateDraft = (
     return getDocument(ctx, id) as CommercialDocument;
   });
 
+/** Writes the code on some of a document's lines without VAT; one off the list is refused. */
+const writeExemption = (
+  ctx: Context,
+  rows: readonly LineRow[],
+  code: string,
+  chosen: readonly (string | null)[]
+): void => {
+  if (!isExemption(code)) {
+    const message = ctx.texts.errors.EXEMPTION_INVALID;
+    ctx.fail("EXEMPTION_INVALID", {}, [{ field: "exemption", message }]);
+  }
+  for (const row of rows)
+    if (chosen.includes(row.id))
+      ctx.stores.line.update(row.id, row.version, { exemption_code: code });
+};
+const idsOf = (lines: UntaxedLines["lines"]): readonly (string | null)[] =>
+  lines.map(({ id }) => id);
+const unsaidOf = ({ lines }: UntaxedLines): readonly (string | null)[] =>
+  idsOf(lines.filter(({ code }) => code === null));
+
+/**
+ * Says why a draft's lines without VAT have none: the lines given, else those that do not say it,
+ * else all of them (a code chosen wrong). An approved document changed goes back to a draft.
+ */
+const exemptDraft = (
+  ctx: Context,
+  id: string,
+  version: number,
+  code: string,
+  lineIds?: readonly string[]
+): CommercialDocument =>
+  ctx.data.transaction(() => {
+    const row = changeableRow(ctx, id);
+    const rows = ctx.linesOf(id);
+    const untaxed = untaxedLines(rows.map(toLine));
+    const all = idsOf(untaxed.lines);
+    // A line with VAT, or of another document, has no reason to take.
+    if (lineIds?.some((line) => !all.includes(line)) === true)
+      ctx.fail("LINE_NOT_FOUND");
+    ctx.stores.document.update(id, version, {
+      status: "draft",
+      fix_issues_json: null,
+      lines_version: row.lines_version + 1,
+    });
+    writeExemption(
+      ctx,
+      rows,
+      code,
+      lineIds ?? (untaxed.unsaid > 0 ? unsaidOf(untaxed) : all)
+    );
+    return getDocument(ctx, id) as CommercialDocument;
+  });
+
+/**
+ * What a document on its way to being final says of its lines without VAT: the code given goes on
+ * those without one, the others keep theirs; none given while one is needed is refused by its field.
+ */
+const sayExemption = (
+  ctx: Context,
+  id: string,
+  code: string | null | undefined
+): void => {
+  if (code === undefined) return;
+  const rows = ctx.linesOf(id);
+  const untaxed = untaxedLines(rows.map(toLine));
+  const { unsaid: count } = untaxed;
+  if (count === 0) return;
+  if (code !== null) {
+    writeExemption(ctx, rows, code, unsaidOf(untaxed));
+    return;
+  }
+  const message = fillText(ctx.texts.errors.EXEMPTION_MISSING, { count });
+  ctx.fail("EXEMPTION_MISSING", { count }, [{ field: "exemption", message }]);
+};
+
 /** The issues of a draft as it is stored now (`dogrula`). */
 const issuesOf = (ctx: Context, row: DocumentRow): DocumentIssue[] => {
   const input = draftInputOf(row, ctx.linesOf(row.id));
@@ -853,11 +931,13 @@ export {
   changeableRow,
   createDraft,
   draftInputOf,
+  exemptDraft,
   issuesOf,
   moveApproval,
   normalizeDraft,
   removeDraft,
   restoreDraft,
+  sayExemption,
   updateDraft,
   withoutId,
 };

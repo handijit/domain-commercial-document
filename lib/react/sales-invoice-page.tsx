@@ -13,6 +13,7 @@ import type { ReactElement, ReactNode } from "react";
 
 import { useEDocument } from "./e-document";
 import type { EDocumentPort } from "./e-document";
+import { ExemptionDialog } from "./exemption";
 import { invoiceBadge, isIssued, isReturn, partyLink } from "./invoice-list";
 import type { SalesInvoiceRow } from "./invoice-list";
 import { useCommercialDocumentTexts } from "./texts-context";
@@ -22,6 +23,21 @@ import { sentenceOf, useLoad } from "./use-load";
 type SalesInvoicePort<Row extends SalesInvoiceRow = SalesInvoiceRow> = {
   readonly get: (id: string) => Promise<Row>;
   readonly print: (id: string) => unknown;
+  /**
+   * Issues a draft, with the code of its lines without VAT when it was asked (`issue` of
+   * `createSalesInvoices`): the page then offers "Faturayı kes" itself, and asks for the code
+   * first when a line has none. A refusal may name `exemption`.
+   */
+  readonly issue?: (invoice: Row, exemption: string | null) => Promise<unknown>;
+  /**
+   * Writes a code on some lines of a draft beforehand (`exempt`): for lines with different
+   * reasons, or over a wrong one.
+   */
+  readonly exempt?: (
+    invoice: Row,
+    exemption: string,
+    lineIds: readonly string[]
+  ) => Promise<unknown>;
 };
 
 /** What a dialog the program draws over the page takes. */
@@ -50,8 +66,8 @@ type PageProps<Row extends SalesInvoiceRow> = {
   /** The program's return dialog: "İade et" is offered until the invoice is given back whole. */
   readonly renderReturn?: (dialog: SalesInvoiceDialog<Row>) => ReactNode;
   /**
-   * The program's next step for an invoice that has none on the page (a draft: "Faturayı kes");
-   * "Tahsil et" stands first.
+   * The program's next step for an invoice that has none on the page (a draft's "Faturayı kes",
+   * without the port's `issue`); "Tahsil et" stands first.
    */
   readonly nextStep?: (invoice: Row) => RecordNextStep | null;
   /** The program's own actions, after the page's; one that writes says `isWrite`. */
@@ -89,7 +105,9 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
   const texts = useCommercialDocumentTexts();
   const { invoicePage: t, fields } = texts;
   const { data: invoice, error, reload } = useLoad(() => port.get(id), id);
-  const [dialog, setDialog] = useState<"collect" | "return" | null>(null);
+  const [dialog, setDialog] = useState<
+    "collect" | "exempt" | "issue" | "return" | null
+  >(null);
   const issued = invoice !== null && isIssued(invoice) ? invoice : null;
   const eDocument = useEDocument(
     issued,
@@ -100,6 +118,27 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
     issued !== null && !isReturn(issued) && issued.return_state !== "full";
   const canCollect = canReturn && (issued.open_amount ?? 0) > 0;
   const origin = invoice === null ? null : (props.origin?.(invoice) ?? null);
+
+  const draft = invoice?.status === "draft" ? invoice : null;
+  const { count = 0, unsaid = 0 } = draft?.untaxed ?? {};
+  const { exempt, issue } = props.port;
+  /** Issues the draft; one with a line that does not say why it has no VAT is asked first. */
+  const issueDraft = async (
+    row: Row,
+    run: NonNullable<typeof issue>
+  ): Promise<void> => {
+    if (unsaid > 0) {
+      setDialog("issue");
+      return;
+    }
+    try {
+      await run(row, null);
+      toast.success(t.issued);
+      reload();
+    } catch (caught) {
+      toast.error(sentenceOf(caught, t.issueFailed));
+    }
+  };
 
   const print = async (): Promise<void> => {
     try {
@@ -135,6 +174,18 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
                 },
               ]
             : []),
+          ...(exempt !== undefined && count > 0
+            ? [
+                {
+                  id: "exemption",
+                  label: texts.exemption.title,
+                  isWrite: true,
+                  onSelect: () => {
+                    setDialog("exempt");
+                  },
+                },
+              ]
+            : []),
           ...(props.actions?.(invoice) ?? []),
         ];
   const nextStep: RecordNextStep | null =
@@ -146,9 +197,15 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
             setDialog("collect");
           },
         }
-      : invoice === null
-        ? null
-        : (props.nextStep?.(invoice) ?? null);
+      : draft !== null && issue !== undefined
+        ? {
+            label: t.issue,
+            isWrite: true,
+            onClick: () => issueDraft(draft, issue),
+          }
+        : invoice === null
+          ? null
+          : (props.nextStep?.(invoice) ?? null);
   const render = dialog === "collect" ? renderCollect : renderReturn;
   return (
     <>
@@ -229,7 +286,31 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
         ]}
       />
       {eDocument.dialog}
-      {dialog === null || invoice === null
+      {draft?.untaxed !== undefined &&
+      (dialog === "issue" || dialog === "exempt") ? (
+        <ExemptionDialog
+          untaxed={draft.untaxed}
+          {...(dialog === "issue"
+            ? { submitLabel: t.issue, savedMessage: t.issued }
+            : { isByLine: true })}
+          onSubmit={(chosen, lineIds) =>
+            dialog === "issue"
+              ? (issue as NonNullable<typeof issue>)(draft, chosen)
+              : (exempt as NonNullable<typeof exempt>)(draft, chosen, lineIds)
+          }
+          onClose={() => {
+            setDialog(null);
+          }}
+          onDone={() => {
+            setDialog(null);
+            reload();
+          }}
+        />
+      ) : null}
+      {dialog === null ||
+      dialog === "issue" ||
+      dialog === "exempt" ||
+      invoice === null
         ? null
         : render?.({
             invoice,

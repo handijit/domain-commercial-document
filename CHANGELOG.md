@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.28.0] - 2026-12-28
+
+### Added
+
+- "KDV istisna kodu" of a sale without VAT, which a tax document cannot be issued without. `SalesInvoicePage` offers
+  "Faturayı kes" itself once its port has `issue`, and asks for the code first, once, when a line has none; `exempt`
+  writes codes on a draft's lines beforehand, also line by line. No code is suggested.
+- `ExemptionDialog` and `ExemptionField`: the same question for several invoices issued together, and in a program's own
+  form that invoices as it saves.
+- `EXEMPTION_FIELD` (a card's field, there only at 0 %), `EXEMPTION_OPTIONS`, `isExemption` and `untaxedLines`.
+- `finalize` and `createSalesInvoices`'s `issue` take `exemption`: the code goes on the lines without one in the same
+  transaction, and `null` refuses by the field `exemption` (`EXEMPTION_MISSING`) while one is needed. Left out, nothing
+  changes. `exempt` writes it on a draft; `untaxed(ids)` counts the lines of several invoices.
+- `documentRecordService`: the open record has `untaxed`, its lines without VAT.
+
 ## [2.27.0] - 2026-12-27
 
 ### Added

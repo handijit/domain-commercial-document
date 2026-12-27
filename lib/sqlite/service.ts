@@ -48,6 +48,7 @@ import {
 import type { EDocumentInput } from "./e-document";
 import {
   createDraft,
+  exemptDraft,
   issuesOf,
   moveApproval,
   normalizeDraft,
@@ -98,6 +99,16 @@ type CommercialDocumentService = {
     patch: DraftPatch
   ) => CommercialDocument;
   /** Soft-deletes a draft. */
+  /**
+   * Writes GİB's exemption code on a draft's lines without VAT: those given, else those that do
+   * not say why, else all of them.
+   */
+  readonly exempt: (
+    id: string,
+    version: number,
+    code: string,
+    lineIds?: readonly string[]
+  ) => CommercialDocument;
   readonly removeDraft: (id: string, version: number) => void;
   /** Brings a soft-deleted draft back. */
   readonly restoreDraft: (id: string, version: number) => CommercialDocument;
@@ -277,6 +288,8 @@ const createCommercialDocumentService = (
     series: createSeriesApi(ctx),
     createDraft: (input) => createDraft(ctx, input),
     updateDraft: (id, version, patch) => updateDraft(ctx, id, version, patch),
+    exempt: (id, version, code, lineIds) =>
+      exemptDraft(ctx, id, version, code, lineIds),
     removeDraft: (id, version) => {
       removeDraft(ctx, id, version);
     },

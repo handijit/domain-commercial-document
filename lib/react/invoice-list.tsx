@@ -40,6 +40,8 @@ type SalesInvoiceRow = Pick<
   readonly return_state?: SalesInvoiceReturnState;
   /** Its returns, or the invoices a return gives back (`related`); the page links them. */
   readonly related?: readonly RelatedInvoice[];
+  /** Its lines without VAT (`documentRecordService` gives them for the open one). */
+  readonly untaxed?: DocumentRecordRow["untaxed"];
 };
 
 const isReturn = (row: Pick<SalesInvoiceRow, "document_type">): boolean =>

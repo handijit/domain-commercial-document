@@ -56,6 +56,13 @@ export {
   withWithholding,
 } from "./shared/vat-end";
 export type { LineChoice, VatChoice, VatEndOptions } from "./shared/vat-end";
+export {
+  EXEMPTION_FIELD,
+  EXEMPTION_OPTIONS,
+  isExemption,
+  untaxedLines,
+} from "./shared/exemption";
+export type { VatLine } from "./shared/exemption";
 export { eInvoiceIssues, eInvoiceXml } from "./shared/e-invoice/e-invoice";
 export { readReceivedInvoice } from "./shared/e-invoice/received-invoice";
 export { eArchivePortalSheet } from "./shared/e-invoice/e-archive-portal";
@@ -203,4 +210,5 @@ export type {
   RelatedInvoice,
   SalesInvoiceCheck,
   SalesInvoiceReturnState,
+  UntaxedLines,
 } from "./types/records";
