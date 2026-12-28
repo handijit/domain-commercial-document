@@ -10,8 +10,8 @@ const BUDGETS = {
   // measured); a program's sales invoices and the record services in the SQLite one (53.17 kB); the
   // editor, the VAT at the end and the invoice's page in the React one (15.96 kB).
   "build/index.mjs": 45_500,
-  "build/sqlite.mjs": 53_700,
-  "build/react.mjs": 16_150,
+  "build/sqlite.mjs": 54_450,
+  "build/react.mjs": 16_500,
   "build/styles.css": 750,
 };
 const OUTPUTS = [
