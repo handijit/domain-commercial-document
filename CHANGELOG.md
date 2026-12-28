@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.31.0] - 2026-12-28
+
 ### Added
 
 - `commercialDocumentPrintData(document, { company, about })`: the records the document is of (`{ label: "Plaka", value }`)
