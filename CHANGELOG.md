@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.30.0] - 2026-12-28
+
 ### Added
 
 - `SalesInvoicePage` lists what the invoice is of: description, quantity with its unit, unit price and amount. The open
