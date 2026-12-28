@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.31.1] - 2026-12-29
+
 ### Fixed
 
 - The party's telephone is printed the way it is read out (`0532 700 10 01`), not the way it is stored (`+905327001001`); a
