@@ -287,6 +287,8 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
   print: {
     /** The lines' total of a document whose prices include VAT: that row is without it. */
     linesWithoutVat: "{label} (KDV hariç)",
+    /** The lines' own discounts, in a document that has a discount of its own too. */
+    lineDiscounts: "Satır iskontoları",
     /** The subtitle under the document's name: its number. */
     number: "No: {number}",
     /** Stamped on a document that is not final yet, or cancelled. */
@@ -320,6 +322,9 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
       vatRate: "KDV",
       amount: "Tutar",
       excluded: "Hariç",
+      phone: "Telefon",
+      /** What the document is for, in the program's words. */
+      purpose: "Ne için",
       lot: "Lot",
       serial: "Seri",
       lineTotal: "Mal / hizmet toplamı",

@@ -6,6 +6,27 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `commercialDocumentPrintData(document, { company, about })`: the records the document is of (`{ label: "Plaka", value }`)
+  are printed as a box each, one without a value is left out.
+- `purpose` beside it: one line of what the document is for ("Ne için": "34 TIB 45 · IE000002"), not printed when it is not
+  given.
+- The party's telephone is printed when it has one.
+- A sales invoice, quote, proforma and sales order print the company's bank accounts (`{{> payment}}`); a return, a
+  purchase, a dispatch and a receipt do not. An engine that added them to its own template takes them out.
+- `SalesInvoicePage` lists what the lines come to and the discount before the subtotal (`before_discount` of the open
+  record).
+
+### Changed
+
+- The discount of the whole document (`documentDiscount`) is not spread over the lines, on paper and on the page: a line
+  has its own amount, and the breakdown says "İskonto", or "İskonto (%10)" when it was given as a rate. Lines with
+  discounts of their own beside it are "Satır iskontoları" there. The calculation, the e-invoice's file and the portal's
+  sheet are as they were, and a printout that was kept is printed again as it was.
+- "Vergi dairesi / no" and "Adres" are not printed empty on an invoice, a return, a dispatch or a receipt either.
+- The peers `@handijitcom/app-kit` 8.31.1, `@handijitcom/doc-template` 1.9 and `@handijitcom/ui` 4.29.
+
 ## [2.30.0] - 2026-12-28
 
 ### Added

@@ -139,9 +139,10 @@ describe.each([
     const { lines } = printed(made);
     expect(lines.map((each) => each.amount)).toEqual(
       made.lines.map((each) =>
+        // The document's own discount is a row of the breakdown.
         pricesIncludeVat
-          ? each.grossAmount - each.lineDiscount - each.allocatedDiscount
-          : each.baseAmount
+          ? each.grossAmount - each.lineDiscount
+          : each.baseAmount + each.allocatedDiscount
       )
     );
   });
@@ -195,7 +196,7 @@ describe("a document whose prices include VAT", () => {
     expect(made.totals.payable).toBe(tl(6400));
   });
 
-  test("its lines come to what is paid, discounts taken off", () => {
+  test("its lines come to what is paid and the discount of the whole", () => {
     const made = draft(setup(), {
       pricesIncludeVat: true,
       lines: [line(1, 120, { discountRates: [pct(10)] }), line(1, 120)],
@@ -203,7 +204,9 @@ describe("a document whose prices include VAT", () => {
     });
     const { lines } = printed(made);
     expect(lines.map((each) => each.unitPrice)).toEqual([p(120), p(120)]);
-    expect(sum(lines.map((each) => each.amount))).toBe(made.totals.payable);
+    expect(sum(lines.map((each) => each.amount))).toBe(
+      made.totals.payable + tl(22.8)
+    );
     expect(page(made)).toMatch(/%10 <br>\d+,\d\d TL/u);
   });
 
@@ -245,9 +248,9 @@ describe("a document whose prices are without VAT", () => {
   });
 });
 
-test("the columns no line fills are left out; an offer leaves out the party's empty boxes too, an invoice keeps them", () => {
+test("the columns no line fills are left out; and so are the party's empty boxes, on every paper", () => {
   const world = setup();
-  const labels = ["Kod", "İskonto", "Vergi dairesi / no", "Adres"];
+  const labels = ["Kod", "İskonto", "Telefon", "Vergi dairesi / no", "Adres"];
   // A heading or a box's label; the totals' own "İskonto" row is neither.
   const shown = (html: string): string[] =>
     labels.filter(
@@ -274,6 +277,7 @@ test("the columns no line fills are left out; an offer leaves out the party's em
         address: null,
         district: null,
         city: null,
+        phone: null,
         ...party,
       },
     });
@@ -281,9 +285,8 @@ test("the columns no line fills are left out; an offer leaves out the party's em
   const bare = [line(1, 100), line(2, 50, { discountRates: [pct(0)] })];
   expect(shown(one("quote", bare))).toEqual([]);
   expect(cellsPerRow(one("quote", bare))).toEqual([5, 5, 5]);
-  const boxes = ["Vergi dairesi / no", "Adres"];
   for (const type of ["sales_invoice", "sales_return"] as const) {
-    expect(shown(one(type, bare))).toEqual(boxes);
+    expect(shown(one(type, bare))).toEqual([]);
     expect(cellsPerRow(one(type, bare))).toEqual([5, 5, 5]);
   }
 
@@ -293,12 +296,9 @@ test("the columns no line fills are left out; an offer leaves out the party's em
   expect(cellsPerRow(one("quote", coded))).toEqual([6, 6, 6]);
   const discounted = [line(1, 100), line(2, 50, { discountRates: [pct(10)] })];
   expect(shown(one("quote", discounted))).toEqual(["İskonto"]);
-  expect(shown(one("sales_invoice", coded))).toEqual(["Kod", ...boxes]);
+  expect(shown(one("sales_invoice", coded))).toEqual(["Kod"]);
   expect(cellsPerRow(one("sales_invoice", coded))).toEqual([6, 6, 6]);
-  expect(shown(one("sales_invoice", discounted))).toEqual([
-    "İskonto",
-    ...boxes,
-  ]);
+  expect(shown(one("sales_invoice", discounted))).toEqual(["İskonto"]);
   expect(cellsPerRow(one("sales_invoice", discounted))).toEqual([6, 6, 6]);
   expect(shown(one("quote", bare, { taxOffice: "Kadıköy" }))).toEqual([
     "Vergi dairesi / no",
@@ -307,10 +307,127 @@ test("the columns no line fills are left out; an offer leaves out the party's em
     "Vergi dairesi / no",
   ]);
   expect(shown(one("quote", bare, { city: "İzmir" }))).toEqual(["Adres"]);
+  expect(
+    shown(one("sales_invoice", bare, { phone: "0532 111 22 33" }))
+  ).toEqual(["Telefon"]);
 
   const nobody = page({
     ...draft(world, { type: "quote", lines: bare }),
     party: null,
   });
   expect(shown(nobody)).toEqual([]);
+});
+
+// Guard: a discount of the whole document was spread over the lines, whose amounts nobody could
+// recognise as the prices agreed on.
+describe("the discount of the whole document", () => {
+  const discounts = (
+    input: Partial<DraftInput>
+  ): readonly (readonly [string, number])[] =>
+    printed(draft(setup(), input))
+      .breakdown.filter(({ kind }) => kind !== "tax")
+      .map(({ label, amount }) => [label, amount]);
+
+  test("is a row of the totals, with its rate when it was given as one", () => {
+    const lines = [line(1, 100), line(2, 50)];
+    const world = setup();
+    const made = draft(world, {
+      lines,
+      documentDiscount: { rate: pct(10) },
+    });
+    expect(printed(made).lines.map(({ amount }) => amount)).toEqual([
+      10_000, 10_000,
+    ]);
+    const html = page(made);
+    expect(html).not.toContain(">İskonto</th>");
+    expect(html).toContain("<td>İskonto (%10)</td><td>-20,00 TL</td>");
+    expect(discounts({ lines, documentDiscount: { amount: tl(15) } })).toEqual([
+      ["Mal / hizmet toplamı", 20_000],
+      ["İskonto", -1500],
+      ["Genel toplam", 22_200],
+    ]);
+  });
+
+  test("of prices with VAT is off the total without it", () => {
+    expect(
+      discounts({
+        pricesIncludeVat: true,
+        lines: [line(1, 120)],
+        documentDiscount: { rate: pct(10) },
+      })
+    ).toEqual([
+      ["Mal / hizmet toplamı (KDV hariç)", 10_000],
+      ["İskonto (%10)", -1000],
+      ["Genel toplam", 10_800],
+    ]);
+  });
+
+  test("stands apart from what the lines have of their own", () => {
+    expect(
+      discounts({
+        lines: [line(1, 100, { discountRates: [pct(10)] })],
+        documentDiscount: { amount: tl(5) },
+      })
+    ).toEqual([
+      ["Mal / hizmet toplamı", 10_000],
+      ["Satır iskontoları", -1000],
+      ["İskonto", -500],
+      ["Genel toplam", 10_200],
+    ]);
+  });
+});
+
+describe("what a printed document is about", () => {
+  test("is a box each, and one without a value is left out", () => {
+    const made = draft(setup(), { lines: [line(1, 1)] });
+    const data = commercialDocumentPrintData(made, {
+      company: { name: "Usta Oto" },
+      purpose: "Bakım · IE000002",
+      about: [
+        { label: "Plaka", value: "34 ABC 123" },
+        { label: "Araç", value: " " },
+      ],
+    });
+    expect(data.about).toEqual([{ label: "Plaka", value: "34 ABC 123" }]);
+    expect(printed(made).about).toEqual([]);
+    const { html } = renderDocument(
+      commercialDocumentTemplates().invoice.source,
+      data,
+      { title: "Belge", stylesheet: "" }
+    );
+    expect(html).toContain('<span class="hd-field__label">Plaka</span>');
+    expect(html).toContain("34 ABC 123");
+    expect(html).not.toContain("Araç");
+    expect(html).toContain("Ne için");
+    expect(html).toContain("Bakım · IE000002");
+    expect(page(made)).not.toContain("Ne için");
+  });
+});
+
+test("only a paper the business is paid by has its bank accounts", () => {
+  const world = setup();
+  const iban = "TR33 0006 1005 1978 6457 8413 26";
+  const withBank = (type: DraftInput["type"]): boolean => {
+    const made = draft(world, { type, lines: [line(1, 1)] });
+    return renderDocument(
+      commercialDocumentTemplates()[layoutOf(made.role)].source,
+      commercialDocumentPrintData(made, {
+        company: {
+          name: "Usta Oto",
+          bankAccounts: [{ bank: "Ziraat", iban, holder: "Usta Oto" }],
+        } as never,
+      }),
+      { title: "Belge", stylesheet: "" }
+    ).html.includes("8413");
+  };
+  for (const type of ["sales_invoice", "quote", "proforma", "sales_order"])
+    expect([type, withBank(type as never)]).toEqual([type, true]);
+  for (const type of [
+    "sales_return",
+    "sales_dispatch",
+    "purchase_invoice",
+    "purchase_order",
+    "receipt",
+  ])
+    expect([type, withBank(type as never)]).toEqual([type, false]);
 });

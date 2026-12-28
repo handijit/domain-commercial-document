@@ -3,6 +3,7 @@ import type { Kurus } from "@handijitcom/decimal";
 import {
   CommercialDocumentError,
   commercialDocumentError,
+  breakdownRows,
   documentRecordLines,
   isCommercialDocumentError,
   mergeCommercialDocumentTexts,
@@ -216,12 +217,25 @@ const documentRecordService = (
         }),
     ...options.row?.(document),
   });
-  const openRowOf = (document: CommercialDocument) => ({
-    ...rowOf(document),
-    lines: documentRecordLines(document, texts),
-    untaxed: untaxedLines(document.lines),
-    ...options.detail?.(document),
-  });
+  const openRowOf = (document: CommercialDocument) => {
+    const beforeSubtotal = breakdownRows(document, texts).filter(
+      ({ kind }) => kind === "lines" || kind === "discount"
+    );
+    return {
+      ...rowOf(document),
+      lines: documentRecordLines(document, texts),
+      ...(beforeSubtotal.length === 1
+        ? {}
+        : {
+            before_discount: beforeSubtotal.map(({ label, amount }) => ({
+              label,
+              amount,
+            })),
+          }),
+      untaxed: untaxedLines(document.lines),
+      ...options.detail?.(document),
+    };
+  };
   const documentOf = (id: string): CommercialDocument | null => {
     const document = documents.get(id);
     return document !== null && types.includes(document.type) ? document : null;

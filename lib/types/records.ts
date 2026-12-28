@@ -47,6 +47,14 @@ type DocumentRecordRow = {
   readonly finalized_at: string | null;
   /** The open record's only: its lines as its page lists them. */
   readonly lines?: readonly DocumentRecordLine[];
+  /**
+   * The open record's only, when it has a discount: what the lines come to before it and each
+   * discount, signed, without VAT. They add up to `subtotal`.
+   */
+  readonly before_discount?: readonly {
+    readonly label: string;
+    readonly amount: Kurus;
+  }[];
   /** The open record's only: its lines without VAT. */
   readonly untaxed?: UntaxedLines;
 };
@@ -59,7 +67,7 @@ type DocumentRecordLine = {
   /** The unit in words ("adet", "metre"); null when it has none. */
   readonly unit: string | null;
   readonly unit_price: Price4;
-  /** What the line costs after its discounts, on the same basis as the price. */
+  /** What the line costs after its own discounts, on the same basis as the price. */
   readonly amount: Kurus;
   readonly note: string | null;
 };

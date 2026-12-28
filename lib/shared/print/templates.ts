@@ -69,20 +69,22 @@ const commercialDocumentTemplates = (
     labelled(text(label), value, span);
   const when = (condition: string, piece: string): string =>
     `{{#if ${condition}}}${piece}{{/if}}`;
-  const always = (_condition: string, piece: string): string => piece;
-  // The label is a piece of template of its own: a goods receipt names the supplier. An offer's
-  // tax number and address are left out when empty (`when`); the other papers keep the boxes.
-  const headOf = (party: string, filled = always): string => `{{> letterhead}}
+  // The label is a piece of template of its own: a goods receipt names the supplier. A box nobody
+  // filled is not printed on any paper.
+  const headOf = (party: string): string => `{{> letterhead}}
 <div class="hd-boxes">
 ${labelled(party, '{{#if party}}<span class="hd-text">{{party.name}}</span>{{/if}}', " hd-field--2")}
 ${field(l.date, "{{facts.date | day}}{{#if facts.time}} {{facts.time}}{{/if}}")}
-${filled("facts.hasTaxNumber", field(l.taxNumber, `{{#if party}}{{party.taxOffice | default:""}} {{party.taxNumber | default:""}}{{/if}}`))}
-${filled("partyAddress", field(l.address, "{{partyAddress}}", " hd-field--2"))}
+${when("party", when("party.phone", field(l.phone, "{{party.phone}}")))}
+${when("facts.hasTaxNumber", field(l.taxNumber, `{{#if party}}{{party.taxOffice | default:""}} {{party.taxNumber | default:""}}{{/if}}`))}
+${when("partyAddress", field(l.address, "{{partyAddress}}", " hd-field--2"))}
 {{#if facts.dueDate}}${field(l.dueDate, "{{facts.dueDate | day}}")}{{/if}}
 {{#if facts.validUntil}}${field(l.validUntil, "{{facts.validUntil | day}}")}{{/if}}
 {{#if facts.deliveryDate}}${field(l.deliveryDate, "{{facts.deliveryDate | day}}")}{{/if}}
 {{#if facts.revisionNo}}${field(l.revision, "{{facts.revisionNo}}")}{{/if}}
 {{#unless facts.isLira}}${field(l.rate, "{{facts.rate | rate}} {{facts.currency}}")}{{/unless}}
+${when("purpose", field(l.purpose, '<span class="hd-text">{{purpose}}</span>', " hd-field--2"))}
+{{#each about as record}}${labelled("{{record.label}}", '<span class="hd-text">{{record.value}}</span>')}{{/each}}
 </div>`;
   const name = `{{line.name}}{{#if line.option}} ({{line.option}}){{/if}}{{#if line.lotCode}}<br><span class="hd-muted">${text(l.lot)}: {{line.lotCode}}</span>{{/if}}{{#if line.serials}}<br><span class="hd-muted">${text(l.serial)}: <span class="hd-mono">{{line.serials}}</span></span>{{/if}}{{#if line.note}}<br><span class="hd-muted">{{line.note}}</span>{{/if}}`;
   // The code and discount columns are left out when no line fills them.
@@ -106,6 +108,8 @@ ${filled("partyAddress", field(l.address, "{{partyAddress}}", " hd-field--2"))}
 {{#each breakdown as row}}<tr><td>{{row.label}}</td><td>{{row.amount | money:facts.currency}}</td></tr>{{/each}}
 </table>
 </div>`;
+  // The business's bank accounts; the partial draws nothing without one.
+  const payment = when("facts.isPaidToUs", "\n{{> payment}}\n");
   const options = `{{#if options}}
 <table class="hd-table">
 <thead><tr><th>${text(l.options)}</th><th class="num">${text(l.grandTotal)}</th></tr></thead>
@@ -154,6 +158,7 @@ ${field(l.supplierDispatchNumber, '<span class="hd-mono">{{facts.externalRef}}</
         notEDocument,
         pricedLines(),
         totals,
+        payment,
         ...(beforeFooter === undefined ? [] : [beforeFooter]),
       ].join("\n")
     ),
@@ -161,8 +166,7 @@ ${field(l.supplierDispatchNumber, '<span class="hd-mono">{{facts.externalRef}}</
       "offer",
       typeName("quote"),
       "quote",
-      `${pricedLines()}\n${options}\n${totals}`,
-      headOf(text(l.party), when)
+      `${pricedLines()}\n${options}\n${totals}\n${payment}`
     ),
     dispatch: definition(
       "dispatch",

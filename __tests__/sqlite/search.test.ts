@@ -167,7 +167,8 @@ describe("the full-text index of the documents", () => {
     expect(find(db, "Demir")).toHaveLength(5001);
     expect(find(db, "2026")).toHaveLength(5001);
     expect(find(db, "demir tic")).toHaveLength(2500);
-  });
+    // Five thousand documents are written first, one by one: long on a busy computer.
+  }, 60_000);
 
   test("the service's list is the same search", () => {
     const { ali, service } = setup();

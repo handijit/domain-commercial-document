@@ -297,6 +297,20 @@ describe("the invoice's page", () => {
     expect(await accessibilityViolations()).toEqual([]);
   });
 
+  test("says the discount before the subtotal", async () => {
+    await show({
+      before_discount: [
+        { label: "Mal / hizmet toplamı", amount: tl(500) },
+        { label: "İskonto (%20)", amount: tl(-100) },
+      ],
+    });
+    const said = screen.getByText("İskonto (%20)");
+    expect(said.parentElement?.textContent).toContain("-100,00 TL");
+    expect(said.compareDocumentPosition(screen.getByText("Ara toplam"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING
+    );
+  });
+
   test("a return's draft is told from an invoice's, on its page and in the list", async () => {
     const draft = { ...ROW, status: "draft", number: null } as const;
     const back = { ...draft, id: "i2", document_type: "sales_return" };

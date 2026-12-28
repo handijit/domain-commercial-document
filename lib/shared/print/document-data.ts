@@ -34,15 +34,16 @@ type PrintLine = {
   readonly unit: string;
   /**
    * As the document's prices are, with VAT or without it, `discount` and `amount` too:
-   * `quantity × unitPrice − discount` is `amount`. VAT stands in the breakdown only.
+   * `quantity × unitPrice − discount` is `amount`. VAT and the discount of the whole document stand
+   * in the breakdown only.
    */
   readonly unitPrice: Price4;
   readonly discountRates: readonly Pct2[];
-  /** What every discount took off the line, its share of the document's included. */
+  /** What the line's own discounts took off it; the document's is not spread over the lines. */
   readonly discount: Kurus;
   readonly vatRate: Pct2;
   readonly vat: Kurus;
-  /** What the line costs, on the document's own price basis. */
+  /** What the line costs before the document's discount, on the document's own price basis. */
   readonly amount: Kurus;
   readonly total: Kurus;
   readonly lotCode: string | null;
@@ -92,17 +93,30 @@ const unitNameOf = (
   );
 };
 
-/** What a line costs after its discounts, on the document's own price basis. */
-const lineAmountOf = (
-  { pricesIncludeVat }: Pick<CommercialDocument, "pricesIncludeVat">,
-  line: CommercialDocument["lines"][number]
-): Kurus =>
-  pricesIncludeVat
-    ? ((line.grossAmount - line.lineDiscount - line.allocatedDiscount) as Kurus)
-    : line.baseAmount;
+/**
+ * What a line costs after its own discounts, on the document's own price basis. The discount of
+ * the whole document is a row of the breakdown, never spread over the lines.
+ */
+const lineAmountOf = (line: CommercialDocument["lines"][number]): Kurus =>
+  (line.grossAmount - line.lineDiscount) as Kurus;
 
 const isFilled = (value: string | null | undefined): boolean =>
   value !== null && value !== undefined && value.trim() !== "";
+
+/** The record a document is about as a box names it: `{ label: "Plaka", value: "34 ABC 123" }`. */
+type PrintAbout = {
+  readonly label: string;
+  /** Empty when the record does not say: the box is not printed. */
+  readonly value: string;
+};
+
+/** The papers the reader pays the business by: an invoice, and an offer that asks for the money. */
+const PAID_ROLES: readonly DocumentRole[] = [
+  "invoice",
+  "quote",
+  "proforma",
+  "order",
+];
 
 /** What the templates read (`commercialDocumentTemplates`); a program's own template too. */
 type CommercialDocumentPrintData = {
@@ -149,12 +163,18 @@ type CommercialDocumentPrintData = {
     /** Whether a line has a code, and a discount: without one the column is left out. */
     readonly hasCodes: boolean;
     readonly hasDiscounts: boolean;
-    /** Whether the party has a tax office or number: an offer leaves the empty box out. */
+    /** Whether the party has a tax office or number: an empty box is not printed. */
     readonly hasTaxNumber: boolean;
+    /** Whether the reader is to pay it to the business: its bank accounts are printed then. */
+    readonly isPaidToUs: boolean;
   };
   readonly party: Party | null;
   /** The party's address in one line (address, district, city). */
   readonly partyAddress: string;
+  /** What the document is for in one line ("34 TIB 45 · IE000002"), or empty. */
+  readonly purpose: string;
+  /** The records the document is about (a plate and a vehicle, a room), a box each. */
+  readonly about: readonly PrintAbout[];
   readonly shipment: Shipment | null;
   /** An e-Arşiv invoice's internet sale fields, or null. */
   readonly internetSale: InternetSale | null;
@@ -178,6 +198,10 @@ type PrintDataOptions = {
   readonly company: DocumentCompany;
   /** The program's words (`mergeCommercialDocumentTexts`); default the Turkish ones. */
   readonly texts?: CommercialDocumentTexts;
+  /** What the document is for, one line in the program's words; none prints nothing. */
+  readonly purpose?: string;
+  /** The records the document is about, in the order of their boxes; one without a value is left out. */
+  readonly about?: readonly PrintAbout[];
 };
 
 /** The part of a document's print data that changes after it is final (`live` of doc-template). */
@@ -280,7 +304,12 @@ const joinedLines = (lines: readonly PrintLine[]): PrintLine[] => {
  */
 const commercialDocumentPrintData = (
   document: CommercialDocument,
-  { company, texts = COMMERCIAL_DOCUMENT_TEXTS }: PrintDataOptions
+  {
+    company,
+    texts = COMMERCIAL_DOCUMENT_TEXTS,
+    purpose = "",
+    about = [],
+  }: PrintDataOptions
 ): CommercialDocumentPrintData => {
   // A sector package's type is named in the program's texts (`mergeCommercialDocumentTexts`).
   const label = texts.types[document.type] ?? document.type;
@@ -291,7 +320,6 @@ const commercialDocumentPrintData = (
     document.options.map((option) => [option.key, option.name])
   );
   const lines = document.lines.map((line): PrintLine => {
-    const discount = (line.lineDiscount + line.allocatedDiscount) as Kurus;
     return {
       number: line.position,
       code: line.itemCode,
@@ -300,10 +328,10 @@ const commercialDocumentPrintData = (
       unit: unitNameOf(line.unitCode, texts),
       unitPrice: line.unitPrice,
       discountRates: line.discountRates,
-      discount,
+      discount: line.lineDiscount,
       vatRate: line.vatRate,
       vat: line.vatAmount,
-      amount: lineAmountOf(document, line),
+      amount: lineAmountOf(line),
       total: line.lineTotal,
       lotCode: line.lotCode,
       serials:
@@ -389,8 +417,12 @@ const commercialDocumentPrintData = (
       hasTaxNumber:
         party !== null &&
         (isFilled(party.taxOffice) || isFilled(party.taxNumber)),
+      isPaidToUs:
+        document.direction === "sales" && PAID_ROLES.includes(document.role),
       ...live.facts,
     },
+    purpose: purpose.trim(),
+    about: about.filter(({ value }) => isFilled(value)),
     party,
     partyAddress:
       party === null
@@ -422,6 +454,7 @@ export {
   unitNameOf,
 };
 export type {
+  PrintAbout,
   CommercialDocumentLiveData,
   CommercialDocumentPrintData,
   PrintDataOptions,

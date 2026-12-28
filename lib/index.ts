@@ -92,6 +92,7 @@ export {
 export type {
   CommercialDocumentLiveData,
   CommercialDocumentPrintData,
+  PrintAbout,
   PrintDataOptions,
   PrintLine,
   PrintTax,

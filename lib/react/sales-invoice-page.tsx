@@ -450,6 +450,10 @@ const Amounts = ({
   return (
     <TotalsList
       items={[
+        ...(invoice.before_discount ?? []).map(({ label, amount }) => ({
+          term: label,
+          description: money(amount),
+        })),
         { term: fields.subtotal, description: money(invoice.subtotal) },
         { term: fields.vat_total, description: money(invoice.vat_total) },
         ...otherTaxes(true),

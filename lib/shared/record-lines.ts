@@ -20,7 +20,7 @@ const documentRecordLines = (
       quantity: line.quantity,
       unit: unitNameOf(line.unitCode, texts) || null,
       unit_price: line.unitPrice,
-      amount: lineAmountOf(document, line),
+      amount: lineAmountOf(line),
       note: line.note,
     }));
 

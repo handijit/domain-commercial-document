@@ -563,6 +563,39 @@ describe("the open record's lines", () => {
       documentRecordLines(service.get(id) as CommercialDocument)
     ).toMatchObject([{ description: "Montaj", unit: null }]);
   });
+
+  test("say the discount of the whole document before the subtotal, and nothing without one", () => {
+    const { service, ali } = setup();
+    const records = documentRecordService(service, {
+      types: ["sales_invoice"],
+    });
+    const opened = (documentDiscount: { rate: never } | null) =>
+      records.get(
+        service.createDraft({
+          type: "sales_invoice",
+          date: "2026-11-10",
+          accountId: ali,
+          documentDiscount,
+          lines: [
+            {
+              description: "Montaj",
+              quantity: q(1),
+              unitPrice: p(100),
+              vatRate: pct(20),
+            },
+          ],
+        }).id
+      );
+    expect(opened(null)).not.toHaveProperty("before_discount");
+    expect(opened({ rate: pct(10) as never })).toMatchObject({
+      lines: [{ amount: 10_000 }],
+      before_discount: [
+        { label: "Mal / hizmet toplamı", amount: 10_000 },
+        { label: "İskonto (%10)", amount: -1000 },
+      ],
+      subtotal: 9000,
+    });
+  });
 });
 
 describe("documentFields", () => {

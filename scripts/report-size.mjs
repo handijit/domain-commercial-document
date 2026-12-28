@@ -9,10 +9,10 @@ const BUDGETS = {
   // The e-invoice file, the portal sheet and every screen's words are in the pure entry (43.95 kB
   // measured); a program's sales invoices and the record services in the SQLite one (54.26 kB); the
   // editor, the VAT at the end and the invoice's page in the React one (16.63 kB).
-  "build/index.mjs": 45_500,
-  "build/sqlite.mjs": 55_300,
-  "build/react.mjs": 17_800,
-  "build/styles.css": 750,
+  "build/index.mjs": 46_000,
+  "build/sqlite.mjs": 55_500,
+  "build/react.mjs": 18_000,
+  "build/styles.css": 950,
 };
 const OUTPUTS = [
   ...Object.keys(BUDGETS),

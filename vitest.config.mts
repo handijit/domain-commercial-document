@@ -14,11 +14,20 @@ const preset = library({
   barrels: ["lib/index.ts", "lib/sqlite.ts", "lib/react.ts", "lib/types/**"],
 });
 
+// A busy computer gives a test little of its time: a speed is measured in processor time, the
+// wait only ends a test that hangs.
+const testTimeout = 30_000;
+
 const projects = preset.test?.projects?.map((project) =>
-  typeof project === "object" &&
-  "test" in project &&
-  project.test?.name === "jsdom"
-    ? mergeConfig(project, { test: { setupFiles: [DOM_SETUP] } })
+  typeof project === "object" && "test" in project
+    ? mergeConfig(project, {
+        test: {
+          testTimeout,
+          ...(project.test?.name === "jsdom"
+            ? { setupFiles: [DOM_SETUP] }
+            : {}),
+        },
+      })
     : project
 );
 

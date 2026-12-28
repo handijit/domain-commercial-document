@@ -42,6 +42,8 @@ type SalesInvoiceRow = Pick<
   readonly related?: readonly RelatedInvoice[];
   /** Its lines (`documentRecordService` gives them for the open one); the page lists them. */
   readonly lines?: DocumentRecordRow["lines"];
+  /** The lines' total and the discounts before the subtotal (`documentRecordService` gives them). */
+  readonly before_discount?: DocumentRecordRow["before_discount"];
   /** Its lines without VAT (`documentRecordService` gives them for the open one). */
   readonly untaxed?: DocumentRecordRow["untaxed"];
 };

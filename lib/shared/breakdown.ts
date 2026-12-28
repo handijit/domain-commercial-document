@@ -3,7 +3,11 @@ import type { Kurus } from "@handijitcom/decimal";
 import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
 import { findCode, TAX_TYPES } from "@handijitcom/tr-codes";
 
-import type { DocumentTotals, OtherTaxTotal } from "../types/model";
+import type {
+  DocumentDiscount,
+  DocumentTotals,
+  OtherTaxTotal,
+} from "../types/model";
 import { calculateCommercialDocument } from "./calculate";
 import type { CalculationInput } from "./calculate";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "./texts";
@@ -24,6 +28,8 @@ type BreakdownRow = {
 type BreakdownSource = CalculationInput & {
   readonly totals: DocumentTotals;
   readonly taxes: readonly TaxBreakdownRow[];
+  /** A saved document's own discount as it was given: its `documentDiscount` is not kept there. */
+  readonly documentDiscountInput?: DocumentDiscount | null;
 };
 
 /** The words of the rows that are no tax. */
@@ -95,6 +101,31 @@ const taxLabel = (
   ].join(" ");
 };
 
+/** The document's own discount, as a draft or as a saved document says it. */
+const documentDiscountOf = ({
+  documentDiscount,
+  documentDiscountInput,
+}: BreakdownSource): DocumentDiscount | null =>
+  documentDiscountInput ?? documentDiscount ?? null;
+
+/** What the lines come to without VAT, the document's own discount not yet off them. */
+const discountedLinesOf = (source: BreakdownSource): number =>
+  documentDiscountOf(source) === null
+    ? source.totals.subtotal
+    : calculateCommercialDocument({ ...source, documentDiscount: null }).totals
+        .subtotal;
+
+/** The document's own discount as a row names it: "İskonto", or "İskonto (%10)" when it is a rate. */
+const documentDiscountLabel = (
+  source: BreakdownSource,
+  label: string
+): string => {
+  const discount = documentDiscountOf(source);
+  return discount !== null && "rate" in discount
+    ? `${label} (${formatPct(discount.rate)})`
+    : label;
+};
+
 /**
  * What the lines come to without VAT before any discount. Where prices include VAT the document's
  * own `lineTotal` has the VAT in it, which the VAT's row would add once more.
@@ -116,8 +147,8 @@ const linesTotalOf = (source: BreakdownSource): Kurus => {
 };
 
 /**
- * A document's amounts as every list of them has them: the lines without VAT, the discount, each
- * tax, the grand total, and what is withheld from it down to the amount to pay.
+ * A document's amounts as every list of them has them: the lines without VAT, the lines' own
+ * discounts, the discount of the whole document (with its rate when it was given as one), each tax, the grand total, and what is withheld from it down to the amount to pay.
  */
 const breakdownRows = (
   source: BreakdownSource,
@@ -126,7 +157,9 @@ const breakdownRows = (
 ): BreakdownRow[] => {
   const { taxes, totals } = source;
   const lines = linesTotalOf(source);
-  const discount = totals.subtotal - lines;
+  const discounted = discountedLinesOf(source);
+  const ofLines = discounted - lines;
+  const ofDocument = totals.subtotal - discounted;
   const withheld = taxes.filter(isWithheld);
   const row = (
     kind: BreakdownRow["kind"],
@@ -141,9 +174,25 @@ const breakdownRows = (
         : labels.lineTotal,
       lines
     ),
-    ...(discount === 0
+    ...(ofLines === 0
       ? []
-      : [row("discount", labels.discountTotal, discount)]),
+      : [
+          row(
+            "discount",
+            // Two rows of one name would not say which is which.
+            ofDocument === 0 ? labels.discountTotal : texts.print.lineDiscounts,
+            ofLines
+          ),
+        ]),
+    ...(ofDocument === 0
+      ? []
+      : [
+          row(
+            "discount",
+            documentDiscountLabel(source, labels.discountTotal),
+            ofDocument
+          ),
+        ]),
     ...taxes
       .filter((tax) => !isWithheld(tax))
       .map((tax) => row("tax", taxLabel(tax, texts), tax.amount)),
