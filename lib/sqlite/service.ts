@@ -133,10 +133,10 @@ type CommercialDocumentService = {
     version: number,
     options?: FinalizeOptions
   ) => CommercialDocument;
-  /** Cancels a final document by reversal (`iptal_et`). */
+  /** Cancels a final document by reversal (`iptal_et`), today by default; a reason may be given. */
   readonly cancel: (
     id: string,
-    input: { reason: string; date: string }
+    input?: { reason?: string | null; date?: string }
   ) => CommercialDocument;
   /** A draft of another type from final documents, with what is left of their lines. */
   readonly convert: (

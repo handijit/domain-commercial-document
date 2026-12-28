@@ -94,7 +94,7 @@ describe("printed through @handijitcom/doc-template", () => {
     expect(data.lines.map((line) => [line.unit, line.serials])).toEqual([
       ["adet", "S1, S2"],
       ["", null],
-      ["KWH", null],
+      ["kilowatt saat", null],
     ]);
     expect(data.taxes.some((tax) => tax.share === "5/10")).toBe(true);
     expect(data.facts.withheld).toBe(true);

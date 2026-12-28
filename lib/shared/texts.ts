@@ -230,11 +230,12 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     SOURCE_MIXED:
       "Aktarılan belgelerin carisi aynı olmalı; para birimi ve fiyatların KDV dahil ya da hariç oluşu da aktarıldıkları belgedeki gibi olmalı.",
     NOTHING_REMAINING: "Kaynak belgelerde aktarılacak miktar kalmadı.",
+    MORE_THAN_ORDERED:
+      "{line}. satırda siparişten kalan {remaining}, siz {quantity} yazdınız. Fazlası da alınsın mı?",
     QUANTITY_EXCEEDS_REMAINING:
       "{line}. satırın miktarı kaynak satırda kalan miktarı aşıyor (kalan {remaining}).",
     HAS_SUCCESSORS:
       "Bu belgeden düzenlenmiş kesin belgeler var; önce onları iptal edin.",
-    CANCEL_REASON_REQUIRED: "İptal için bir gerekçe yazın.",
     NOT_REVISABLE: "Bu belge türünün sürümü olmaz.",
     REVISION_CLOSED:
       "Sonuçlanmış ya da yeni sürümü olan teklifin sürümü açılamaz.",
@@ -281,6 +282,8 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     eInvoice: "e-Fatura",
   },
   print: {
+    /** The lines' total of a document whose prices include VAT: that row is without it. */
+    linesWithoutVat: "{label} (KDV hariç)",
     /** The subtitle under the document's name: its number. */
     number: "No: {number}",
     /** Stamped on a document that is not final yet, or cancelled. */
@@ -385,6 +388,14 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     amount: "Tutar",
     /** A cell whose text is not a number. */
     notNumber: "Sayı girin (örnek: 12,5).",
+    negative: "Eksi değer girilemez.",
+    discountRange: "İskonto 0 ile 100 arasında olmalı.",
+    tooLarge: "Bu sayı çok büyük.",
+    /** The heading of the column with the button. */
+    actions: "İşlem",
+    /** Removes a line; `removeNamedLine` is its button's full name. */
+    removeLine: "Sil",
+    removeNamedLine: "{line}. satırı sil",
     /** The totals beside the grid. */
     lineTotal: "Mal / hizmet toplamı",
     discountTotal: "İskonto",

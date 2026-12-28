@@ -52,23 +52,36 @@ const page = (document: CommercialDocument): string =>
     { title: "Belge", stylesheet: "" }
   ).html;
 
-test("the VAT cells are named, and nothing else of the page is", () => {
+test("a line has no VAT cell: VAT is in the totals only", () => {
   const world = setup();
-  for (const type of ["sales_invoice", "quote"] as const) {
-    const html = page(
-      draft(world, { type, lines: [line(1, 100), line(2, 50)] })
-    );
-    const cells = html.match(/<t[hd] class="[^"]*hd-vat[^"]*">[^<]*/g) ?? [];
-    expect(cells.map((cell) => cell.replace(/^[^>]*>/, ""))).toEqual([
-      "KDV",
-      "%20",
-      "%20",
-    ]);
-    // Drawn as any other figure of the row: the class says what the cell is.
-    expect(cells.every((cell) => cell.includes('class="num hd-vat"'))).toBe(
-      true
-    );
-  }
+  for (const type of ["sales_invoice", "quote", "proforma"] as const)
+    for (const pricesIncludeVat of [true, false]) {
+      const html = page(
+        draft(world, {
+          type,
+          pricesIncludeVat,
+          lines: [line(1, 100), line(2, 50)],
+        })
+      );
+      expect(html).not.toContain("hd-vat");
+      expect(html).not.toContain(">KDV</th>");
+      expect(html).toContain("<td>KDV %20</td>");
+      // The lines of prices with VAT come to more than the total without it, which says so.
+      expect(html.includes("Mal / hizmet toplamı (KDV hariç)")).toBe(
+        pricesIncludeVat
+      );
+    }
+});
+
+test("a unit is printed by its name, never by a code", () => {
+  const units = ["MTR", "C62", "NIU", "XQZ", "takım", null].map(
+    (unitCode) =>
+      printed(
+        draft(setup(), { lines: [line(1, 1, { unitCode: unitCode as never })] })
+      ).lines[0]?.unit
+  );
+  expect(units).toEqual(["m", "adet", expect.any(String), "", "takım", ""]);
+  expect(units[2]).not.toMatch(/^[A-Z0-9]+$/);
 });
 
 /** How far each line is from adding up, in kuruş, beyond what its rounded price may cause. */
@@ -125,7 +138,11 @@ describe.each([
     // The amount is the saved one; the page's own totals follow from its lines.
     const { lines } = printed(made);
     expect(lines.map((each) => each.amount)).toEqual(
-      made.lines.map((each) => each.baseAmount)
+      made.lines.map((each) =>
+        pricesIncludeVat
+          ? each.grossAmount - each.lineDiscount - each.allocatedDiscount
+          : each.baseAmount
+      )
     );
   });
 
@@ -163,71 +180,41 @@ describe.each([
 });
 
 describe("a document whose prices include VAT", () => {
-  test("prints the hotel's nights without VAT, and saves what it saved", () => {
+  test("prints the hotel's nights as they were agreed, and saves what it saved", () => {
     const made = draft(setup(), {
       pricesIncludeVat: true,
       lines: [line(2, 3200, { vatRate: pct(10) })],
     });
     expect(printed(made).lines[0]).toMatchObject({
-      unitPrice: p(2909.09),
+      unitPrice: p(3200),
       discount: 0,
-      amount: tl(5818.18),
+      amount: tl(6400),
     });
-    expect(page(made)).toContain("2.909,09 TL");
-    expect(page(made)).not.toContain("3.200,00 TL");
-    expect(made.lines[0]?.unitPrice).toBe(p(3200));
+    expect(page(made)).toContain("3.200,00 TL");
+    expect(page(made)).not.toContain("2.909,09 TL");
     expect(made.totals.payable).toBe(tl(6400));
   });
 
-  test("prints the discount without VAT, beside its rate", () => {
+  test("its lines come to what is paid, discounts taken off", () => {
     const made = draft(setup(), {
       pricesIncludeVat: true,
       lines: [line(1, 120, { discountRates: [pct(10)] }), line(1, 120)],
       documentDiscount: { amount: tl(22.8) },
     });
     const { lines } = printed(made);
-    expect(lines.map((each) => each.unitPrice)).toEqual([p(100), p(100)]);
-    expect(sum(lines.map((each) => each.discount + each.amount))).toBe(tl(200));
-    const [first, second] = lines;
+    expect(lines.map((each) => each.unitPrice)).toEqual([p(120), p(120)]);
+    expect(sum(lines.map((each) => each.amount))).toBe(made.totals.payable);
     expect(page(made)).toMatch(/%10 <br>\d+,\d\d TL/u);
-    expect(first?.discount).toBeGreaterThan(second?.discount as number);
-    expect(second?.discount).toBeGreaterThan(0);
   });
 
-  test("a page in a unit without decimals of its own (gold) is worked out to two", () => {
-    const made = draft(setup(), {
-      pricesIncludeVat: true,
-      lines: [line(2, 120)],
-    });
-    expect(printed({ ...made, currency: "XAU" }).lines[0]?.unitPrice).toBe(
-      p(100)
-    );
-  });
-
-  test("a line without a discount leaves its cell empty", () => {
-    const made = draft(setup(), {
-      pricesIncludeVat: true,
-      lines: [line(1, 120)],
-    });
-    expect(page(made)).toContain('100,00 TL</td><td class="num"></td>');
-  });
-
-  test("a price that takes more decimals is rounded to four", () => {
-    const made = draft(setup(), {
-      pricesIncludeVat: true,
-      lines: [line(3000, 1.99)],
-    });
-    expect(printed(made).lines[0]?.unitPrice).toBe(p(1.6583));
-  });
-
-  test("a line outside the offer's price has its price, without VAT", () => {
+  test("a line outside the offer's price has its price and no amount", () => {
     const made = draft(setup(), {
       type: "quote",
       pricesIncludeVat: true,
       lines: [line(1, 120), line(2, 240, { inclusion: "excluded" })],
     });
     expect(printed(made).lines[1]).toMatchObject({
-      unitPrice: p(200),
+      unitPrice: p(240),
       discount: 0,
       amount: 0,
       excluded: true,
@@ -248,23 +235,6 @@ describe("a document whose prices include VAT", () => {
       ],
     });
     expect(excess(made)).toEqual([0, 0]);
-    expect(printed(made).lines.map((each) => each.unitPrice)).toEqual([
-      p(100),
-      p(150),
-    ]);
-  });
-
-  test("a line still without a quantity has a price", () => {
-    const made = draft(setup(), {
-      pricesIncludeVat: true,
-      lines: [line(1, 120)],
-    });
-    const [first] = made.lines;
-    const { lines } = printed({
-      ...made,
-      lines: [{ ...(first as (typeof made.lines)[number]), quantity: q(0) }],
-    });
-    expect(lines[0]?.unitPrice).toBe(p(100));
   });
 });
 
@@ -310,14 +280,14 @@ test("an offer leaves out the columns no line fills and the party's empty boxes;
   };
   const bare = [line(1, 100), line(2, 50, { discountRates: [pct(0)] })];
   expect(shown(one("quote", bare))).toEqual([]);
-  expect(cellsPerRow(one("quote", bare))).toEqual([6, 6, 6]);
+  expect(cellsPerRow(one("quote", bare))).toEqual([5, 5, 5]);
   expect(shown(one("sales_invoice", bare))).toEqual(labels);
-  expect(cellsPerRow(one("sales_invoice", bare))).toEqual([8, 8, 8]);
+  expect(cellsPerRow(one("sales_invoice", bare))).toEqual([7, 7, 7]);
 
   // One line that fills a column, or one half of a box, brings it back.
   const coded = [line(1, 100), line(2, 50, { itemCode: "BLT-1" })];
   expect(shown(one("quote", coded))).toEqual(["Kod"]);
-  expect(cellsPerRow(one("quote", coded))).toEqual([7, 7, 7]);
+  expect(cellsPerRow(one("quote", coded))).toEqual([6, 6, 6]);
   const discounted = [line(1, 100), line(2, 50, { discountRates: [pct(10)] })];
   expect(shown(one("quote", discounted))).toEqual(["İskonto"]);
   expect(shown(one("quote", bare, { taxOffice: "Kadıköy" }))).toEqual([

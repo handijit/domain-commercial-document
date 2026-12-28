@@ -78,7 +78,7 @@ type DocumentRecordOptions = {
   };
   /**
    * The engine's own columns, written over the package's (`open_amount` when the debt comes from
-   * the engine's records, `return_state`). The list may be ordered by them too.
+   * the engine's records). The list may be ordered by them too.
    */
   readonly row?: (
     document: DocumentSummary
@@ -195,6 +195,9 @@ const documentRecordService = (
     withholding_total: document.totals.withholdingTotal,
     payable: document.totals.payable,
     open_amount: document.openAmount,
+    ...(document.returnState === null
+      ? {}
+      : { return_state: document.returnState }),
     note: document.note,
     e_document_number: document.eDocumentNumber,
     e_document_uuid: document.eDocumentUuid,

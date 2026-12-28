@@ -470,7 +470,7 @@ describe("a document whose debt the host posts", () => {
 
 describe("links, close and reopen, references", () => {
   test("a reference between two final documents, once; refusals", () => {
-    const { service, ali } = setup();
+    const { service, ali, events } = setup();
     const a = service.createDraft(invoice(ali));
     const b = service.createDraft(invoice(ali));
     const fa = service.finalize(a.id, a.version);
@@ -495,14 +495,16 @@ describe("links, close and reopen, references", () => {
     expect(() => service.compareRevisions(fa.id, MISSING)).toThrow(
       refusal("NOT_FOUND")
     );
-    expect(() =>
-      service.cancel(fa.id, { reason: " ", date: "2026-11-11" })
-    ).toThrow(refusal("CANCEL_REASON_REQUIRED"));
     // A day that is no calendar day is refused before anything is written.
     expect(() =>
       service.cancel(fa.id, { reason: "x", date: "2026-02-30" })
     ).toThrow(refusal("INVALID_INPUT"));
-    service.cancel(fa.id, { reason: "x", date: "2026-11-11" });
+    // Neither a reason nor a day is asked: it is cancelled today.
+    expect(service.cancel(fa.id)).toMatchObject({
+      status: "cancelled",
+      cancelReason: null,
+    });
+    expect(events.at(-1)).toMatchObject({ reason: "" });
     expect(() =>
       service.cancel(fa.id, { reason: "x", date: "2026-11-11" })
     ).toThrow(refusal("ALREADY_CANCELLED"));

@@ -19,6 +19,7 @@ import {
   validFile,
   valuesOf,
 } from "./support/parties";
+import { invoiceFigures } from "../lib/shared/e-invoice/figures";
 import { p, pct, q, tl } from "./support/units";
 import { setup } from "./support/world";
 import type { World } from "./support/world";
@@ -89,6 +90,31 @@ const extended = (xml: string): number[] => {
     return Number((a * b * 100n * 2n + unit) / (unit * 2n));
   });
 };
+
+describe("a line's figures without VAT", () => {
+  const figuresOf = (change: Partial<DocumentLine>) => {
+    const invoice = issue(setup(), { lines: [line(2, 120)] });
+    return invoiceFigures(
+      {
+        ...invoice,
+        lines: [
+          {
+            ...(invoice.lines[0] as DocumentLine),
+            baseAmount: tl(0),
+            ...change,
+          },
+        ],
+      },
+      2
+    ).lines[0];
+  };
+
+  test("a line still without a quantity, or outside the price, has its price all the same", () => {
+    const alone = { price: { value: 10_000, scale: 2 }, gross: 0, discount: 0 };
+    expect(figuresOf({ quantity: q(0) })).toEqual(alone);
+    expect(figuresOf({ inclusion: "excluded" })).toEqual(alone);
+  });
+});
 
 describe("the file of an invoice whose prices include VAT", () => {
   test("states the document's base, VAT and totals, with a price without VAT", () => {

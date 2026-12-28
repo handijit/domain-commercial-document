@@ -6,6 +6,30 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `accept: ["over_quantity"]` of `finalize` and `convert`: more may be taken in than a purchase order has left. Without it
+  the refusal is `MORE_THAN_ORDERED`, a question with `details.accept`; the order closes as delivered.
+- `returnState` of a document and `return_state` of `documentRecordService`'s rows, so an invoice given back is listed as
+  "İade edildi" without the program working it out.
+- `CommercialDocumentEditor`: a visible "Sil" at the end of each line.
+
+### Changed
+
+- Invoices and offers are printed without a VAT column: VAT stands in the breakdown at the bottom only. A line's `unitPrice`,
+  `discount` and `amount` in the print data are on the document's own price basis; they were always without VAT. Where
+  prices include VAT the first row of the breakdown says "(KDV hariç)". The e-invoice's file and the portal's sheet
+  are the same.
+- `cancel` asks neither a reason nor a day: today by default, and `reason` is empty in its event. The refusal
+  `CANCEL_REASON_REQUIRED` is gone.
+
+### Fixed
+
+- `CommercialDocumentEditor`: a quantity or price below zero, a discount outside 0–100 or a number too large emptied the
+  whole window and lost the invoice; it is now refused in its cell.
+- An invoice whose debt was taken back in the ledger was closed as paid; it stays final with no open amount.
+- A unit's code without a name (`NIU`) was printed; its GİB name is, or nothing.
+
 ## [2.28.0] - 2026-12-28
 
 ### Added

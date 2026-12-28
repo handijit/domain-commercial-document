@@ -3,6 +3,7 @@
 // ten-thousandths of the item's base unit (`Qty4`), unit prices in ten-thousandths of the currency
 // (`Price4`), percentages in hundredths of a percent (`Pct2`), exchange rates in millionths
 // (`Rate6`). Days are `YYYY-MM-DD`, instants ISO 8601 UTC.
+import type { SalesInvoiceReturnState } from "./records";
 import type { Kurus, Pct2, Price4, Qty4, Rate6 } from "@handijitcom/decimal";
 import type {
   OtherTaxInput,
@@ -538,6 +539,8 @@ type CommercialDocument = {
    * for its lines.
    */
   readonly progress: DocumentProgress | null;
+  /** How much of a final invoice was given back by its returns; null for any other document. */
+  readonly returnState: SalesInvoiceReturnState | null;
   readonly finalizedAt: string | null;
   readonly outcome: QuoteOutcome | null;
   readonly closedBy: ClosedBy | null;

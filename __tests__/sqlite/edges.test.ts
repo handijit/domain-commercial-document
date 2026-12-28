@@ -405,9 +405,6 @@ describe("the service's options and ports", () => {
     });
     const posted = world.service.finalize(second.id, second.version);
     expect(() =>
-      bare.cancel(posted.id, { reason: undefined as never, date: "2026-11-11" })
-    ).toThrow(refusal("CANCEL_REASON_REQUIRED"));
-    expect(() =>
       bare.cancel(posted.id, { reason: "x", date: "2026-11-11" })
     ).toThrow(refusal("LEDGER_MISSING"));
   });

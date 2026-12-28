@@ -134,7 +134,13 @@ const breakdownRows = (
     amount: number
   ): BreakdownRow => ({ kind, label, amount: amount as Kurus });
   return [
-    row("lines", labels.lineTotal, lines),
+    row(
+      "lines",
+      source.pricesIncludeVat === true && totals.vatTotal !== 0
+        ? fillText(texts.print.linesWithoutVat, { label: labels.lineTotal })
+        : labels.lineTotal,
+      lines
+    ),
     ...(discount === 0
       ? []
       : [row("discount", labels.discountTotal, discount)]),

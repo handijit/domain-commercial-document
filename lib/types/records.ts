@@ -39,6 +39,8 @@ type DocumentRecordRow = {
    * from its own records writes its own over it.
    */
   readonly open_amount: Kurus | null;
+  /** How much of a final invoice was given back; `invoiceBadge` says it before its money. */
+  readonly return_state?: SalesInvoiceReturnState;
   readonly note: string | null;
   readonly e_document_number: string | null;
   readonly e_document_uuid: string | null;

@@ -244,7 +244,8 @@ statement (`{ sql, params, isNarrow }`, or null when nothing is searchable).
 as a keyboard-filled sheet, the live totals and breakdown, the issues as buttons that take the
 user to their cell or to the host's header (`onHeaderIssue`), and ⌘S to submit. No line asks for its
 VAT: its amount ("Tutar") is before it, and the VAT of the lines together is under them, in
-`VatSection`. `defaultVatRate` is the rate a line without a card starts with (default the general rate of the
+`VatSection`. A value no document takes (a quantity or a price below zero, a discount outside 0–100) is refused in its
+cell, and "Sil" at a line's end removes it. `defaultVatRate` is the rate a line without a card starts with (default the general rate of the
 date), and `rateOf` a card's own rate, for a line whose exemption is taken back. The host's `onChange` keeps
 the whole draft: the lines and `vatCorrections`. A page that has the submit button itself gives `isSubmitHidden` and calls `submit()` on the editor's `ref`. Also
 `useDocumentEditor` (it takes `defaultVatRate`), `IssueList`, `documentTotals`, `columnOf`, `EDITOR_COLUMNS`,
@@ -475,6 +476,11 @@ keeps the data, the letterhead and the template of its first printout (`frozen`)
 afterwards is laid over it (`live`). `commercialDocumentLiveData(document, { texts? })` is that part:
 the cancellation's stamp, in the letterhead's subtitle too, and the recorded e-document's number and
 ETTN.
+
+A printed line has one price, the document's own (`pricesIncludeVat`: with VAT or without it), and
+`quantity × unitPrice − discount` is its `amount`. No line has a VAT column: VAT stands in the breakdown at the
+bottom only, whose first row then says "KDV hariç". The e-invoice's file and the portal's sheet are always without
+VAT, line by line. A unit is printed by its name; a code nobody named is left out.
 
 ```ts
 import {

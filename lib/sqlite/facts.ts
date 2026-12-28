@@ -81,6 +81,8 @@ type Carried = {
   /** Every line of quantity is delivered, or invoiced; false without such a line. */
   readonly delivered: boolean;
   readonly invoiced: boolean;
+  /** Every line of quantity was given back. */
+  readonly returned: boolean;
 };
 
 /** How far the lines of the documents were carried on, each document's together. */
@@ -99,12 +101,14 @@ const carriedAt = (
       counted: number;
       undelivered_lines: number;
       uninvoiced_lines: number;
+      unreturned_lines: number;
     }
   >(
     `SELECT at, SUM(quantity) AS quantity, SUM(delivered) AS delivered, SUM(invoiced) AS invoiced,
         SUM(returned) AS returned, SUM(undelivered) AS undelivered, SUM(quantity > 0) AS counted,
         SUM(quantity > 0 AND delivered < quantity) AS undelivered_lines,
-        SUM(quantity > 0 AND invoiced + undelivered < quantity) AS uninvoiced_lines
+        SUM(quantity > 0 AND invoiced + undelivered < quantity) AS uninvoiced_lines,
+        SUM(quantity > 0 AND returned < quantity) AS unreturned_lines
       FROM (SELECT j.key AS at, l.quantity, COALESCE(p.delivered_quantity, 0) AS delivered,
           COALESCE(p.invoiced_quantity, 0) AS invoiced, COALESCE(p.returned_quantity, 0) AS returned,
           COALESCE((SELECT SUM(e.quantity) FROM commercialdocument_event e
@@ -125,6 +129,7 @@ const carriedAt = (
       },
       delivered: row.counted > 0 && row.undelivered_lines === 0,
       invoiced: row.counted > 0 && row.uninvoiced_lines === 0,
+      returned: row.counted > 0 && row.unreturned_lines === 0,
     };
   return places;
 };
@@ -145,9 +150,9 @@ const convertedAt = (ctx: Context, ids: readonly string[]): Set<number> => {
 };
 
 /**
- * What is open of the movements, null where the ledger knows none (or none is wired). A few are
- * asked of the ledger; for a whole list its open items are read together, where a movement that
- * is not among them is settled.
+ * What is open of the movements, null where the ledger knows none (or none is wired) and where the
+ * debt was taken back: nobody paid it. A few are asked of the ledger; for a whole list its open
+ * items are read together, where a movement that is not among them is settled.
  */
 const openAmountsAt = (
   ctx: Context,
@@ -156,11 +161,15 @@ const openAmountsAt = (
   const ledger = ctx.ledger();
   if (ledger === null) return movementIds.map(() => null);
   if (movementIds.length <= ASKED_OF_LEDGER)
-    return movementIds.map((id) => ledger.get(id as never)?.openAmount ?? null);
-  const places: number[] = movementIds.map(() => 0);
+    return movementIds.map((id) => {
+      const movement = ledger.get(id as never);
+      return movement?.reversedBy === null ? movement.openAmount : null;
+    });
+  const places: (number | null)[] = movementIds.map(() => null);
   for (const { at, open } of ctx.all<At & { open: number }>(
-    `SELECT j.key AS at, o.open_amount AS open FROM json_each(?) j
-      CROSS JOIN party_open_item o WHERE o.movement_id = j.value`,
+    `SELECT j.key AS at, COALESCE(o.open_amount, 0) AS open FROM json_each(?) j
+      CROSS JOIN party_movement m ON m.id = j.value AND m.reversed_by IS NULL
+      LEFT JOIN party_open_item o ON o.movement_id = m.id`,
     JSON.stringify(movementIds)
   ))
     places[at] = open;

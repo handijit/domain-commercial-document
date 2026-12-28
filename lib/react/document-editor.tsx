@@ -1,4 +1,5 @@
 import {
+  fillText,
   formatMoney,
   formatPct,
   formatPrice,
@@ -22,6 +23,7 @@ import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2, Price4, Qty4 } from "@handijitcom/decimal";
 import {
   breakdownRows,
+  calculateCommercialDocument,
   takesSupplierVat,
   vatRatesOn,
 } from "@handijitcom/domain-commercial-document";
@@ -34,6 +36,7 @@ import type {
   DraftInput,
   LineInput,
 } from "@handijitcom/domain-commercial-document";
+import { Button, UISize, UIVariant } from "@handijitcom/ui";
 import { useImperativeHandle, useRef, useState } from "react";
 import type { ReactElement, ReactNode, Ref } from "react";
 
@@ -79,6 +82,9 @@ const documentTotals = (
       : []),
   ];
 };
+
+/** A discount of the whole price. */
+const WHOLE = 10_000;
 
 /** What a host's handler answers: a promise says that its work is not over yet. */
 type Answer = void | Promise<void>;
@@ -221,6 +227,20 @@ const CommercialDocumentEditor = ({
           (code) => texts.print.units[code]?.toLocaleLowerCase("tr") === name
         ) ?? typed.toUpperCase());
   };
+  /** Whether the draft can be worked out with the change: an amount has the most it can hold. */
+  const isCalculable = (row: EditorRow, patch: Partial<LineInput>): boolean => {
+    try {
+      calculateCommercialDocument({
+        ...value,
+        lines: value.lines.map((line, index) =>
+          index === row.index ? { ...line, ...patch } : line
+        ),
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
   const number = (
     key: EditorColumn,
     label: string,
@@ -229,7 +249,9 @@ const CommercialDocumentEditor = ({
     parse: (text: string) => number | null,
     write: (line: LineInput, value: number | null) => Partial<LineInput>,
     empty: number | null,
-    width = "minmax(90px, 1fr)"
+    width = "minmax(90px, 1fr)",
+    refuse: (value: number) => string | null = (typed) =>
+      typed < 0 ? t.negative : null
   ): GridColumn<EditorRow> => ({
     key,
     label,
@@ -239,10 +261,15 @@ const CommercialDocumentEditor = ({
     edit: {
       text: (row) => format(read(row.line)),
       parse: (text, row) => {
-        const parsed = text.trim() === "" ? empty : parse(text);
-        return parsed === null && text.trim() !== ""
-          ? { error: t.notNumber }
-          : { value: write(row.line, parsed) };
+        const isEmpty = text.trim() === "";
+        const parsed = isEmpty ? empty : parse(text);
+        if (parsed === null && !isEmpty) return { error: t.notNumber };
+        const error = parsed === null ? null : refuse(parsed);
+        if (error !== null) return { error };
+        const patch = write(row.line, parsed);
+        return isCalculable(row, patch)
+          ? { value: patch }
+          : { error: t.tooLarge };
       },
     },
   });
@@ -301,7 +328,9 @@ const CommercialDocumentEditor = ({
           discountRates: rate === null ? rest : [rate as Pct2, ...rest],
         };
       },
-      null
+      null,
+      undefined,
+      (rate) => (rate < 0 || rate > WHOLE ? t.discountRange : null)
     ),
     {
       key: "amount",
@@ -317,6 +346,31 @@ const CommercialDocumentEditor = ({
         );
       },
     },
+    ...(isFinal || isReadOnly
+      ? []
+      : [
+          {
+            key: "remove",
+            label: t.actions,
+            width: "72px",
+            align: "end" as const,
+            render: (row: EditorRow) => (
+              <Button
+                type="button"
+                variant={UIVariant.GHOST}
+                size={UISize.SMALL}
+                aria-label={fillText(t.removeNamedLine, {
+                  line: row.index + 1,
+                })}
+                onClick={() => {
+                  editor.removeLine(row.index);
+                }}
+              >
+                {t.removeLine}
+              </Button>
+            ),
+          },
+        ]),
   ];
   const keyOf = (index: number): string =>
     (editor.rows[index] as EditorRow).key;

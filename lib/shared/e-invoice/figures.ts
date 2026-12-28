@@ -5,8 +5,8 @@ import { minorUnitOf } from "@handijitcom/tr-codes";
 import type { CommercialDocument } from "../../types/model";
 import { calculateCommercialDocument } from "../calculate";
 
-// The one place a document's lines are worked out without VAT, for GİB's file, for the portal's sheet
-// and for paper. GİB's invoice states every line without VAT: its price, its discount and its amount. A document
+// The one place a document's lines are worked out without VAT, for GİB's file, and for the portal's
+// sheet. GİB's invoice states every line without VAT: its price, its discount and its amount. A document
 // whose prices include VAT is written from what its calculation gave: the line's base and VAT
 // are the document's to the kuruş, so the totals are what the customer was told; the price
 // without VAT is the shortest decimal that gives the line's amount exactly. The VAT rounded from
@@ -46,15 +46,11 @@ const digitsOf = (currency: string): number | null => {
 /** One unit, in ten-thousandths. */
 const ONE = 10_000 as Qty4;
 
-/**
- * The unit price with the fewest decimals (at least two) that times the quantity is `amount`; with
- * `most` decimals the nearest one, when none of them gives it.
- */
+/** The unit price with the fewest decimals (at least two) that times the quantity is `amount`. */
 const unitPriceOf = (
   amount: number,
   quantity: Qty4,
-  digits: number,
-  most: number
+  digits: number
 ): UnitPrice => {
   const minor = 10n ** BigInt(digits);
   for (let scale = 2; ; scale += 1) {
@@ -65,7 +61,6 @@ const unitPriceOf = (
       BigInt(quantity) * minor
     );
     if (
-      scale === most ||
       divideRounded(value * BigInt(quantity) * minor, unit) === BigInt(amount)
     )
       return { value: Number(value), scale };
@@ -74,12 +69,11 @@ const unitPriceOf = (
 
 /**
  * A document's figures without VAT, as GİB's invoice states them; `digits` is its currency's
- * decimals, `most` those a price may have (default as many as it takes).
+ * decimals.
  */
 const invoiceFigures = (
   document: CommercialDocument,
-  digits: number,
-  most = Number.POSITIVE_INFINITY
+  digits: number
 ): InvoiceFigures => {
   if (!document.pricesIncludeVat)
     return {
@@ -114,8 +108,7 @@ const invoiceFigures = (
         price: unitPriceOf(
           base,
           line.quantity > 0 ? line.quantity : ONE,
-          digits,
-          most
+          digits
         ),
         gross: line.baseAmount,
         discount: 0 as Kurus,
@@ -125,7 +118,7 @@ const invoiceFigures = (
       ? Math.max(line.baseAmount, base)
       : line.baseAmount;
     return {
-      price: unitPriceOf(gross, line.quantity, digits, most),
+      price: unitPriceOf(gross, line.quantity, digits),
       gross: gross as Kurus,
       discount: (gross - line.baseAmount) as Kurus,
     };

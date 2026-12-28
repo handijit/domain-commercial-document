@@ -3,6 +3,7 @@ import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2, Price4, Qty4, Rate6 } from "@handijitcom/decimal";
 import type { DocumentCompany } from "@handijitcom/document-theme";
 import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
+import { findCode, UNIT_CODES } from "@handijitcom/tr-codes";
 
 import type {
   BaseTotals,
@@ -14,17 +15,13 @@ import type {
   QuoteOption,
   Shipment,
 } from "../../types/model";
-import { digitsOf, invoiceFigures } from "../e-invoice/figures";
-import type { LineFigures } from "../e-invoice/figures";
 import { breakdownRows, isWithheld, taxName } from "../breakdown";
 import type { BreakdownRow } from "../breakdown";
 import { COMMERCIAL_DOCUMENT_TEXTS } from "../texts";
 import type { CommercialDocumentTexts } from "../texts";
 
-/** The decimals of a `Price4`. */
 /** GİB's "İstisna Olmayan Diğer": a line without VAT that no exemption covers. */
 const NO_EXEMPTION = "351";
-const PRICE_DECIMALS = 4;
 
 /** A line as a template reads it (`lines[]`). */
 type PrintLine = {
@@ -33,19 +30,19 @@ type PrintLine = {
   readonly code: string | null;
   readonly name: string;
   readonly quantity: Qty4;
-  /** The unit as a page writes it (`adet`, `kg`), or the code. */
+  /** The unit as a page writes it (`adet`, `kg`); empty for a code without a name. */
   readonly unit: string;
   /**
-   * Without VAT, as `amount` is, also where the document's prices include it: `quantity × unitPrice −
-   * discount` is `amount`. A price that takes more than four decimals is rounded to them.
+   * As the document's prices are, with VAT or without it, `discount` and `amount` too:
+   * `quantity × unitPrice − discount` is `amount`. VAT stands in the breakdown only.
    */
   readonly unitPrice: Price4;
   readonly discountRates: readonly Pct2[];
-  /** What every discount took off the line, its share of the document's included, without VAT. */
+  /** What every discount took off the line, its share of the document's included. */
   readonly discount: Kurus;
   readonly vatRate: Pct2;
   readonly vat: Kurus;
-  /** The line's base (`matrah`): what it costs before its taxes. */
+  /** What the line costs, on the document's own price basis. */
   readonly amount: Kurus;
   readonly total: Kurus;
   readonly lotCode: string | null;
@@ -77,6 +74,22 @@ type PrintTax = {
    */
   readonly specialBaseCode?: string;
   readonly outsideVatBase?: Kurus;
+};
+
+/** A code of GİB's list (`NIU`), as opposed to a unit in the user's own words. */
+const UNIT_CODE = /^[A-Z0-9]{2,3}$/;
+
+/** A unit's name for a page: the texts', else GİB's; a code nobody named is not printed. */
+const unitNameOf = (
+  code: string | null,
+  texts: CommercialDocumentTexts
+): string => {
+  if (code === null) return "";
+  return (
+    texts.print.units[code] ??
+    findCode(UNIT_CODES, code)?.name.toLocaleLowerCase("tr") ??
+    (UNIT_CODE.test(code) ? "" : code)
+  );
 };
 
 const isFilled = (value: string | null | undefined): boolean =>
@@ -268,28 +281,22 @@ const commercialDocumentPrintData = (
   const optionName = new Map(
     document.options.map((option) => [option.key, option.name])
   );
-  const figures = invoiceFigures(
-    document,
-    digitsOf(document.currency) ?? 2,
-    PRICE_DECIMALS
-  ).lines;
-  const lines = document.lines.map((line, index): PrintLine => {
-    const { discount, price } = figures[index] as LineFigures;
+  const lines = document.lines.map((line): PrintLine => {
+    const discount = (line.lineDiscount + line.allocatedDiscount) as Kurus;
     return {
       number: line.position,
       code: line.itemCode,
       name: line.description,
       quantity: line.quantity,
-      unit:
-        line.unitCode === null
-          ? ""
-          : (texts.print.units[line.unitCode] ?? line.unitCode),
-      unitPrice: (price.value * 10 ** (PRICE_DECIMALS - price.scale)) as Price4,
+      unit: unitNameOf(line.unitCode, texts),
+      unitPrice: line.unitPrice,
       discountRates: line.discountRates,
       discount,
       vatRate: line.vatRate,
       vat: line.vatAmount,
-      amount: line.baseAmount,
+      amount: document.pricesIncludeVat
+        ? ((line.grossAmount - discount) as Kurus)
+        : line.baseAmount,
       total: line.lineTotal,
       lotCode: line.lotCode,
       serials:

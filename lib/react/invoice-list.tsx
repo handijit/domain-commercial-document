@@ -36,7 +36,7 @@ type SalesInvoiceRow = Pick<
 > & {
   /** The taxes beside VAT, by name (`documentRecordService` gives them). */
   readonly other_taxes?: DocumentRecordRow["other_taxes"];
-  /** How much of it was given back (`createSalesInvoices`'s `returnState`). */
+  /** How much of it was given back (`documentRecordService` gives it). */
   readonly return_state?: SalesInvoiceReturnState;
   /** Its returns, or the invoices a return gives back (`related`); the page links them. */
   readonly related?: readonly RelatedInvoice[];

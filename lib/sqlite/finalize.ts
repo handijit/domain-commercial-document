@@ -1,3 +1,4 @@
+import { todayIso } from "@handijitcom/app-kit";
 import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Qty4 } from "@handijitcom/decimal";
 import {
@@ -25,7 +26,13 @@ import { isDay } from "@handijitcom/domain-tax";
 import type { DocumentLineResult } from "@handijitcom/domain-tax";
 
 import { carriedLines } from "./carry";
-import { checkOpenSource, finalRow, refreshProgress, roleOf } from "./chain";
+import {
+  checkOpenSource,
+  checkRemaining,
+  finalRow,
+  refreshProgress,
+  roleOf,
+} from "./chain";
 import type { Context } from "./context";
 import { calculationOf, draftInputOf, sayExemption } from "./drafts";
 import {
@@ -138,12 +145,14 @@ const heldRest = (
  * The checks of the chain before a document is final: each source line a final, live
  * document's that may still be a source (not closed by hand, not a superseded or rejected
  * quote), of a type that converts into this one, and no source line carried on past what is
- * left of it (all of this document's lines from it together).
+ * left of it (all of this document's lines from it together), unless more came in than was
+ * ordered and the user said so (`checkRemaining`).
  */
 const checkChain = (
   ctx: Context,
   type: DocumentTypeDefinition,
-  lines: readonly LineRow[]
+  lines: readonly LineRow[],
+  accept: readonly string[]
 ): void => {
   // Each source line: what this document asks of it, and its first line's place.
   const asked = new Map<string, { quantity: number; position: number }>();
@@ -193,11 +202,11 @@ const checkChain = (
       type.role,
       sourceType.role
     );
-    if (left !== null && quantity > left)
-      ctx.fail("QUANTITY_EXCEEDS_REMAINING", {
-        line: position,
-        remaining: String(left / 10_000).replace(".", ","),
-      });
+    checkRemaining(ctx, [sourceType, type], accept, {
+      line: position,
+      quantity,
+      left,
+    });
   }
 };
 
@@ -341,6 +350,11 @@ type FinalizeOptions = {
    * the refusal is `EXEMPTION_MISSING` and names the field `exemption`.
    */
   readonly exemption?: string | null;
+  /**
+   * The questions already answered with yes: `over_quantity` takes in more than was ordered
+   * (`MORE_THAN_ORDERED`).
+   */
+  readonly accept?: readonly string[];
 };
 
 /**
@@ -392,7 +406,7 @@ const finalize = (
         [],
         { issues }
       );
-    checkChain(ctx, type, lines);
+    checkChain(ctx, type, lines, options.accept ?? []);
     // The number: a revision keeps its quote's; otherwise the series gives the next one.
     let seriesId: string | null;
     let number: string;
@@ -542,7 +556,7 @@ const finalize = (
 /**
  * Takes a final document back by reversal: cancelled (`iptal_et`) or rejected by its receiver
  * (an e-document's commercial rejection, `reject`). The event is added to its ledger with the
- * reason, its cari posting reversed on `date`, its source lines' progress given back and
+ * reason (a rejection's is required), its cari posting reversed on `date`, its source lines' progress given back and
  * `commercialdocument.cancelled` or `commercialdocument.rejected` raised with the stock lines to reverse. The number is
  * never given again. A document later documents were made from is refused until they are
  * taken back.
@@ -550,7 +564,7 @@ const finalize = (
 const takeBack = (
   ctx: Context,
   id: string,
-  input: { reason: string; date: string },
+  input: { reason?: string | null; date?: string },
   kind: "cancelled" | "rejected"
 ): CommercialDocument =>
   ctx.data.transaction(() => {
@@ -563,11 +577,9 @@ const takeBack = (
     )
       ctx.fail("REJECT_NOT_ALLOWED");
     const reason = (input.reason ?? "").trim();
-    if (reason === "")
-      ctx.fail(
-        kind === "cancelled" ? "CANCEL_REASON_REQUIRED" : "REASON_REQUIRED"
-      );
-    if (!isDay(input.date))
+    if (reason === "" && kind === "rejected") ctx.fail("REASON_REQUIRED");
+    const date = input.date ?? todayIso(ctx.data.now());
+    if (!isDay(date))
       ctx.fail("INVALID_INPUT", {}, [
         { field: "date", message: ctx.texts.validation.date },
       ]);
@@ -594,8 +606,8 @@ const takeBack = (
     ctx.stores.event.insert({
       document_id: id,
       kind,
-      reason,
-      date: input.date,
+      reason: reason === "" ? null : reason,
+      date,
       created_by: ctx.data.actor(),
     });
     if (row.movement_id !== null) {
@@ -603,8 +615,8 @@ const takeBack = (
       const posted = ledger.get(row.movement_id as MovementId);
       if (posted !== null && posted.reversedBy === null)
         ledger.reverse(row.movement_id as MovementId, {
-          date: input.date,
-          reason,
+          date,
+          ...(reason === "" ? {} : { reason }),
         });
     }
     refreshProgress(
@@ -630,7 +642,7 @@ const takeBack = (
 const cancel = (
   ctx: Context,
   id: string,
-  input: { reason: string; date: string }
+  input: { reason?: string | null; date?: string } = {}
 ): CommercialDocument => takeBack(ctx, id, input, "cancelled");
 
 /**

@@ -10,7 +10,7 @@ import { documentRecordService } from "../../lib/sqlite";
 import type { RecordFilterValue } from "../../lib/sqlite/record-list";
 import { multiply } from "../support/many-documents";
 import { fillRandomly } from "../support/random-documents";
-import { product, setup } from "../support/world";
+import { product, refusal, setup } from "../support/world";
 
 // A list works the state out in SQL and reads its page's facts together; a document opened alone
 // is worked out by `resolveState` from its own. Over random documents in every state, each
@@ -275,6 +275,103 @@ describe("the state of a list", () => {
           ? null
           : many.party.ledger.get(movementId as never)?.openAmount
       );
+  });
+});
+
+describe("an invoice nobody paid", () => {
+  const issued = () => {
+    const world = setup();
+    const draft = world.service.createDraft({
+      type: "sales_invoice",
+      date: "2026-11-10",
+      accountId: world.ali,
+      lines: [product("vida", 5)],
+    });
+    return {
+      ...world,
+      invoice: world.service.finalize(draft.id, draft.version),
+    };
+  };
+
+  test("is not closed as paid because its debt was taken back", () => {
+    const { invoice, party, service: own } = issued();
+    party.ledger.reverse(invoice.movementId as never);
+    expect(own.get(invoice.id)).toMatchObject({
+      status: "final",
+      openAmount: null,
+    });
+    expect(own.list({ status: ["closed"] }).total).toBe(0);
+    expect(own.list({ status: ["final"] }).total).toBe(1);
+  });
+
+  test("says how much of it was given back, in a list too", () => {
+    const { invoice, service: own } = issued();
+    const states = () => [
+      own.get(invoice.id)?.returnState,
+      own.list({ types: ["sales_invoice"] }).rows[0]?.returnState,
+    ];
+    expect(states()).toEqual(["none", "none"]);
+    const giveBack = (quantity: number) => {
+      const draft = own.convert([invoice.id], "sales_return", {
+        date: "2026-11-11",
+        lines: [
+          { line: invoice.lines[0]?.id as string, quantity: quantity as never },
+        ],
+      });
+      return own.finalize(draft.id, draft.version);
+    };
+    expect(giveBack(20_000).returnState).toBeNull();
+    expect(states()).toEqual(["partial", "partial"]);
+    const rest = giveBack(30_000);
+    expect(states()).toEqual(["full", "full"]);
+    own.cancel(rest.id);
+    expect(states()).toEqual(["partial", "partial"]);
+  });
+});
+
+describe("more brought than was ordered", () => {
+  test("is asked; the yes lets it in and closes the order", () => {
+    const { service: own, supplier, ali } = setup();
+    const order = (type: string, accountId: string) => {
+      const draft = own.createDraft({
+        type,
+        date: "2026-11-10",
+        accountId,
+        lines: [product("vida", 5)],
+      });
+      return own.finalize(draft.id, draft.version);
+    };
+    const bought = order("purchase_order", supplier);
+    const more = (from: typeof bought, accept?: string[]) =>
+      own.convert([from.id], from.type.replace("order", "dispatch"), {
+        date: "2026-11-11",
+        lines: [
+          { line: from.lines[0]?.id as string, quantity: 70_000 as never },
+        ],
+        ...(accept === undefined ? {} : { accept }),
+      });
+    const question = expect.objectContaining({
+      message:
+        "1. satırda siparişten kalan 5, siz 7 yazdınız. Fazlası da alınsın mı?",
+      details: expect.objectContaining({
+        reason: "MORE_THAN_ORDERED",
+        accept: "over_quantity",
+      }),
+    });
+    expect(() => more(bought)).toThrow(question);
+    const receipt = more(bought, ["over_quantity"]);
+    expect(() => own.finalize(receipt.id, receipt.version)).toThrow(question);
+    own.finalize(receipt.id, receipt.version, { accept: ["over_quantity"] });
+    expect(own.get(bought.id)).toMatchObject({
+      status: "closed",
+      closedBy: "delivered",
+      progress: { delivered: 70_000 },
+    });
+    expect(own.remaining(bought.id, "purchase_dispatch")[0]?.remaining).toBe(0);
+    // Goods that leave are never more than was agreed.
+    expect(() => more(order("sales_order", ali), ["over_quantity"])).toThrow(
+      refusal("QUANTITY_EXCEEDS_REMAINING")
+    );
   });
 });
 

@@ -5,6 +5,7 @@ import {
   remainingOf,
 } from "@handijitcom/domain-commercial-document";
 import type {
+  DocumentTypeDefinition,
   CommercialDocument,
   DocumentLink,
   DocumentRole,
@@ -236,6 +237,9 @@ const carriedSerials = (
   return left.length * 10_000 === quantity ? left : [];
 };
 
+/** The yes to `MORE_THAN_ORDERED`. */
+const OVER_QUANTITY = "over_quantity";
+
 /** Options of `convert`: the new draft's day and anything else its header should differ in. */
 type ConvertOptions = {
   readonly date: string;
@@ -250,6 +254,44 @@ type ConvertOptions = {
     readonly line: string;
     readonly quantity: Qty4;
   }[];
+  /** `over_quantity`: more was brought than was ordered, and the user said so (as `finalize`'s). */
+  readonly accept?: readonly string[];
+};
+
+/**
+ * Refuses a source line carried on past what is left of it. A supplier may bring more than was
+ * ordered: there the refusal is a question (`details.accept`), and its yes lets it in.
+ */
+const checkRemaining = (
+  ctx: Context,
+  [source, target]: readonly [DocumentTypeDefinition, DocumentTypeDefinition],
+  accept: readonly string[],
+  asked: {
+    readonly line: number;
+    readonly quantity: number;
+    readonly left: number | null;
+  }
+): void => {
+  const { left, line, quantity } = asked;
+  if (left === null || quantity <= left) return;
+  const isIncoming =
+    source.direction === "purchase" &&
+    source.role === "order" &&
+    target.role !== "return";
+  if (isIncoming && accept.includes(OVER_QUANTITY)) return;
+  const remaining = String(left / 10_000).replace(".", ",");
+  if (isIncoming)
+    ctx.fail(
+      "MORE_THAN_ORDERED",
+      {
+        line,
+        remaining,
+        quantity: String(quantity / 10_000).replace(".", ","),
+      },
+      [],
+      { accept: OVER_QUANTITY }
+    );
+  ctx.fail("QUANTITY_EXCEEDS_REMAINING", { line, remaining });
 };
 
 /**
@@ -300,11 +342,12 @@ const convert = (
         const quantity = asked === null ? rest : (asked.get(line.id) ?? 0);
         asked?.delete(line.id);
         if (quantity <= 0) return [];
-        if (left !== null && quantity > left)
-          ctx.fail("QUANTITY_EXCEEDS_REMAINING", {
-            line: line.position,
-            remaining: String(left / 10_000).replace(".", ","),
-          });
+        checkRemaining(
+          ctx,
+          [ctx.type(row.type), target],
+          options.accept ?? [],
+          { line: line.position, quantity, left }
+        );
         const copy = withoutId(input.lines[index] as LineInput);
         return [
           {
@@ -494,6 +537,7 @@ const uninvoicedDispatches = (
 
 export {
   checkOpenSource,
+  checkRemaining,
   compareRevisions,
   convert,
   finalRow,

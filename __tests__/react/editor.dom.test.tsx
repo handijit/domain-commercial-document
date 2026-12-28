@@ -126,7 +126,7 @@ describe("the document editor", () => {
     ]);
     // Two at 100 with 10 % off.
     expect(cell(0, 5).textContent).toBe("180,00 TL");
-    expect(cell(0, 6)).toBeNull();
+    expect(cell(0, 6).textContent).toBe("Sil");
   });
 
   test("a line added has the program's VAT rate, then the one chosen at the end", async () => {
@@ -226,6 +226,46 @@ describe("the document editor", () => {
     fireEvent.click(screen.getByRole("button", { name: /Faturayı kes/ }));
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByText("Düzeltilecekler")).toBeTruthy();
+  });
+
+  test.each([
+    [1, "-5", "Eksi değer girilemez."],
+    [3, "-300", "Eksi değer girilemez."],
+    [1, "900000000000", "Bu sayı çok büyük."],
+    [4, "150", "İskonto 0 ile 100 arasında olmalı."],
+    [4, "-10", "İskonto 0 ile 100 arasında olmalı."],
+  ])(
+    "a value no document takes is refused in its cell, and the invoice stays: column %i, %s",
+    async (column, text, message) => {
+      const seen = vi.fn();
+      const lines = [START.lines[0], START.lines[0]].map((line, index) => ({
+        ...(line as LineInput),
+        id: `l${String(index)}`,
+      }));
+      render(<Host seen={seen} start={{ ...START, lines }} />);
+      await type(0, column, text);
+      expect(await screen.findByText(new RegExp(message))).toBeTruthy();
+      expect(seen).not.toHaveBeenCalled();
+      expect(cell(0, 5).textContent).toBe("180,00 TL");
+    }
+  );
+
+  test("a line is removed by its button; a final document has none", () => {
+    const seen = vi.fn();
+    const lines = [
+      START.lines[0] as LineInput,
+      { ...(START.lines[0] as LineInput), id: "l2", description: "Somun" },
+    ];
+    const { unmount } = render(
+      <Host seen={seen} start={{ ...START, lines }} />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "1. satırı sil" }));
+    expect(
+      seen.mock.lastCall?.[0].lines.map((line: LineInput) => line.id)
+    ).toEqual(["l2"]);
+    unmount();
+    render(<Host isFinal />);
+    expect(screen.queryByRole("button", { name: /satırı sil/ })).toBeNull();
   });
 
   test("cells edited from the keyboard; a cell that is no number refused", async () => {

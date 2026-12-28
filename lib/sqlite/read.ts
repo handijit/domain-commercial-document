@@ -21,6 +21,7 @@ import type {
   QuoteOption,
   QuoteOptionInput,
   StoredStatus,
+  SalesInvoiceReturnState,
 } from "@handijitcom/domain-commercial-document";
 import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
 import { compareTr } from "@handijitcom/tr";
@@ -174,6 +175,18 @@ const roleOf = (ctx: Context, type: string): DocumentRole =>
 const isCarried = (role: DocumentRole, status: string): boolean =>
   status === "final" && (role === "order" || role === "dispatch");
 
+/** How much of an invoice was given back; null for any other document. */
+const returnStateOf = (
+  role: DocumentRole,
+  { status }: Pick<DocumentRow, "status">,
+  carried: Carried | undefined
+): SalesInvoiceReturnState | null => {
+  if (role !== "invoice" || status !== "final") return null;
+  // A final invoice has lines, so they were read.
+  const { progress, returned } = carried as Carried;
+  return returned ? "full" : progress.returned > 0 ? "partial" : "none";
+};
+
 /** Whether a tax beside VAT is in a document: a row of a list is read without its breakdown else. */
 const hasOtherTaxes = (row: DocumentRow): boolean =>
   row.otv_total + row.other_tax_total + row.stopaj_total !== 0;
@@ -263,7 +276,13 @@ const chainFactsOf = (
 ) => ({
   carried: readFor(
     rows,
-    (row) => (isCarried(roleOf(ctx, row.type), row.status) ? row.id : null),
+    (row) => {
+      const role = roleOf(ctx, row.type);
+      return isCarried(role, row.status) ||
+        (role === "invoice" && row.status === "final")
+        ? row.id
+        : null;
+    },
     (ids) => {
       const carried = carriedAt(ctx, ids);
       return ids.map((_, at) => carried[at]);
@@ -428,7 +447,10 @@ const documentFrom = (
     taxes: withLines ? taxes : [],
     movementId: row.movement_id,
     openAmount: openAmount as Kurus | null,
-    progress: carried?.progress ?? null,
+    progress: isCarried(role, row.status)
+      ? (carried as Carried).progress
+      : null,
+    returnState: returnStateOf(role, row, carried),
     finalizedAt: row.finalized_at,
     outcome: state.outcome,
     closedBy: state.closedBy,

@@ -183,7 +183,7 @@ type StateFacts = {
   readonly delivered: boolean;
   /** Every line of quantity is invoiced (a dispatch). */
   readonly invoiced: boolean;
-  /** What is unpaid of an invoice's or a return's posting; null when it posted nothing. */
+  /** What is unpaid of an invoice's or a return's posting; null when it posted nothing, or its debt was taken back. */
   readonly openAmount: number | null;
 };
 

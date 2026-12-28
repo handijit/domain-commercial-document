@@ -81,11 +81,12 @@ const stateSql = (ctx: Context): string => {
     WHEN ${isOf(ctx, "order")} AND ${isWhole("COALESCE(p.delivered_quantity, 0)")} THEN 'closed'
     WHEN ${isOf(ctx, "dispatch")} AND ${isWhole(`COALESCE(p.invoiced_quantity, 0) + ${undelivered}`)} THEN 'closed'
     ${
-      // The ledger keeps an open item while something is unpaid.
+      // The ledger keeps an open item while something is unpaid; a debt taken back was not paid.
       ctx.ledger() === null
         ? ""
         : `WHEN ${isOf(ctx, "invoice", "return")} AND s.movement_id IS NOT NULL
-      AND NOT EXISTS (SELECT 1 FROM party_open_item o WHERE o.movement_id = s.movement_id) THEN 'closed'`
+      AND NOT EXISTS (SELECT 1 FROM party_open_item o WHERE o.movement_id = s.movement_id)
+      AND EXISTS (SELECT 1 FROM party_movement m WHERE m.id = s.movement_id AND m.reversed_by IS NULL) THEN 'closed'`
     }
     ELSE 'final' END`;
 };
