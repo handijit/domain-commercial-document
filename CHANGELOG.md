@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.29.0] - 2026-12-28
+
 ### Added
 
 - `accept: ["over_quantity"]` of `finalize` and `convert`: more may be taken in than a purchase order has left. Without it
