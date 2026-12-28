@@ -8,7 +8,8 @@ import { fillRandomly } from "../support/random-documents";
 import { setup } from "../support/world";
 
 // A business of many years: every filter and every order of its list answers at once. What is
-// measured is the statement's own time, the best of a few, so that a busy machine does not count.
+// measured is the processor time of the statement's own thread, the best of a few, so that a busy
+// machine does not count: the time on the wall is several times as long while other suites run.
 
 const DOCUMENTS = 60_000;
 const LIMIT_MS = 300;
@@ -21,9 +22,10 @@ const { service } = world;
 
 const best = (run: () => unknown): number => {
   const times = Array.from({ length: 5 }, () => {
-    const from = performance.now();
+    const from = process.threadCpuUsage();
     run();
-    return performance.now() - from;
+    const { user, system } = process.threadCpuUsage(from);
+    return (user + system) / 1000;
   });
   return Math.min(...times);
 };
