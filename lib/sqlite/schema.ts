@@ -389,6 +389,13 @@ const VAT_CORRECTIONS_STEP = `
 ALTER TABLE commercialdocument_document ADD COLUMN ${JSON_OF("vat_corrections_json", "array")};
 `;
 
+/** Step 10: a quote whose decision was taken back is decided again, so a decision may come twice. */
+const DECIDED_AGAIN_STEP = `
+DROP INDEX commercialdocument_event_once_idx;
+CREATE UNIQUE INDEX commercialdocument_event_once_idx ON commercialdocument_event (document_id, kind)
+  WHERE kind IN ('cancelled', 'superseded', 'export_excluded');
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
@@ -401,6 +408,7 @@ const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   DOCUMENT_SEARCH_SQL,
   AGREED_DELIVERY_STEP,
   VAT_CORRECTIONS_STEP,
+  DECIDED_AGAIN_STEP,
 ]);
 
 /** The version this package's service expects. */

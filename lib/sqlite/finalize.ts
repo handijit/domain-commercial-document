@@ -15,6 +15,7 @@ import type {
   DocumentTypeDefinition,
   HoldReason,
   QuoteDecision,
+  QuoteOutcome,
   StockLine,
 } from "@handijitcom/domain-commercial-document";
 import type {
@@ -35,6 +36,7 @@ import {
 } from "./chain";
 import type { Context } from "./context";
 import { calculationOf, draftInputOf, sayExemption } from "./drafts";
+import { LIVE_FINAL } from "./facts";
 import {
   closedByHand,
   getDocument,
@@ -697,10 +699,37 @@ const setClosed = (
     return document;
   });
 
+/** A quote's decision is taken back unless a newer revision, an order or an invoice stands on it. */
+const checkReopening = (
+  ctx: Context,
+  id: string,
+  outcome: QuoteOutcome | null
+): void => {
+  if (outcome === "superseded") ctx.fail("OUTCOME_NOT_ALLOWED");
+  const made = ctx
+    .all<{ id: string; type: string; number: string }>(
+      `SELECT d.id, d.type, d.number FROM commercialdocument_link k
+         JOIN commercialdocument_document d ON d.id = k.target_id
+        WHERE k.source_id = ? AND k.kind = 'conversion' AND ${LIVE_FINAL}
+        ORDER BY d.finalized_at, d.id`,
+      id
+    )
+    .find(({ type }) => ["order", "invoice"].includes(ctx.type(type).role));
+  if (made !== undefined)
+    ctx.fail(
+      "OUTCOME_IN_USE",
+      {
+        document: `${made.number} numaralı ${ctx.type(made.type).label.toLocaleLowerCase("tr")}`,
+      },
+      [],
+      { documentId: made.id, documentType: made.type, number: made.number }
+    );
+};
+
 /**
  * Records a decision on a final, open quote (`sonuclandi`): accepted, rejected or lost end it,
- * `considering` leaves it open. Accepting a quote with options names the option (its selected
- * one when left out), which its order is made of.
+ * `considering` leaves it open, and opens it again after one of those three. Accepting a quote
+ * with options names the option (its selected one when left out), which its order is made of.
  */
 const setOutcome = (
   ctx: Context,
@@ -712,7 +741,9 @@ const setOutcome = (
   ctx.data.transaction(() => {
     const row = finalRow(ctx, id);
     const current = readDocument(ctx, row, { withLines: false });
-    if (current.role !== "quote" || current.status !== "final")
+    if (outcome === "considering" && current.closedBy === "outcome")
+      checkReopening(ctx, id, current.outcome);
+    else if (current.role !== "quote" || current.status !== "final")
       ctx.fail("OUTCOME_NOT_ALLOWED");
     const keys = toOptions(row).map((each) => each.key);
     const given = option ?? null;

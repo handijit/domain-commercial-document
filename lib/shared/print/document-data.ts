@@ -92,6 +92,15 @@ const unitNameOf = (
   );
 };
 
+/** What a line costs after its discounts, on the document's own price basis. */
+const lineAmountOf = (
+  { pricesIncludeVat }: Pick<CommercialDocument, "pricesIncludeVat">,
+  line: CommercialDocument["lines"][number]
+): Kurus =>
+  pricesIncludeVat
+    ? ((line.grossAmount - line.lineDiscount - line.allocatedDiscount) as Kurus)
+    : line.baseAmount;
+
 const isFilled = (value: string | null | undefined): boolean =>
   value !== null && value !== undefined && value.trim() !== "";
 
@@ -137,7 +146,7 @@ type CommercialDocumentPrintData = {
     readonly isGoodsReceipt: boolean;
     /** Whether a line has a delivery day of its own: without one the column is left out. */
     readonly hasDeliveryDates: boolean;
-    /** Whether a line has a code, and a discount: an offer leaves an empty column out. */
+    /** Whether a line has a code, and a discount: without one the column is left out. */
     readonly hasCodes: boolean;
     readonly hasDiscounts: boolean;
     /** Whether the party has a tax office or number: an offer leaves the empty box out. */
@@ -294,9 +303,7 @@ const commercialDocumentPrintData = (
       discount,
       vatRate: line.vatRate,
       vat: line.vatAmount,
-      amount: document.pricesIncludeVat
-        ? ((line.grossAmount - discount) as Kurus)
-        : line.baseAmount,
+      amount: lineAmountOf(document, line),
       total: line.lineTotal,
       lotCode: line.lotCode,
       serials:
@@ -411,6 +418,8 @@ export {
   dispatchNumberOf,
   commercialDocumentLiveData,
   commercialDocumentPrintData,
+  lineAmountOf,
+  unitNameOf,
 };
 export type {
   CommercialDocumentLiveData,

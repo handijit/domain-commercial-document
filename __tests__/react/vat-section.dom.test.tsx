@@ -7,7 +7,7 @@ import { describe, expect, test, vi } from "vitest";
 import type { CalculationInput, LineInput } from "../../lib/index";
 import { VatSection } from "../../lib/react";
 import type { VatSectionProps } from "../../lib/react";
-import { choose, settle, violationsInBothThemes } from "../support/dom";
+import { choose, settle, accessibilityViolations } from "../support/dom";
 import { p, pct, q, tl } from "../support/units";
 
 const card = (id: string, extra: Partial<LineInput> = {}): LineInput => ({
@@ -88,10 +88,10 @@ describe("the VAT at the end of a document", () => {
     render(<Host lines={[card("a"), card("b")]} />);
     expect(table().textContent).toBe("KDV40,00 TLİstisna ya da tevkifat");
     expect(screen.queryByRole("combobox")).toBeNull();
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
     openReasons();
     expect(screen.getAllByRole("combobox")).toHaveLength(2);
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
     openReasons();
     expect(screen.queryByRole("combobox")).toBeNull();
   });
@@ -183,7 +183,7 @@ describe("the VAT at the end of a document", () => {
     expect(dialog().textContent).toContain(
       "Hesaplanan 20,00 TL, siz 50,00 TL yazdınız. Doğru mu?"
     );
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
     expect(seen).toHaveBeenCalledTimes(1);
     fireEvent.click(within(dialog()).getByRole("button", { name: "Vazgeç" }));
     expect(screen.queryByTestId("vat-doubt")).toBeNull();
@@ -343,7 +343,7 @@ describe("the VAT at the end of a document", () => {
     fireEvent.click(part());
     expect(ratesOf(seen)).toEqual([0, pct(20), 0, 0]);
     expect(screen.getAllByRole("group")).toHaveLength(1);
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
   });
 
   test("without the company's rate, the day's general one; reasons that differ are said to", async () => {

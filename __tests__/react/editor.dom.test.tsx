@@ -22,7 +22,7 @@ import type {
   CommercialDocumentEditorHandle,
   CommercialDocumentEditorProps,
 } from "../../lib/react";
-import { choose, violationsInBothThemes } from "../support/dom";
+import { choose, accessibilityViolations } from "../support/dom";
 import { p, pct, q } from "../support/units";
 
 const invoiceType = BUILT_IN_DOCUMENT_TYPES.find(
@@ -110,7 +110,7 @@ describe("the document editor", () => {
     // The rate is in the breakdown and in the VAT's own table, on no line.
     expect(screen.getByText(/^KDV %/)).toBeTruthy();
     expect(screen.getByRole("region", { name: "KDV" })).toBeTruthy();
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: /Kaydet/ }));
     expect(onSubmit).toHaveBeenCalledWith(START);
   });

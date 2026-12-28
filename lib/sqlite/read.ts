@@ -677,8 +677,16 @@ const listDocuments = (
   }
   const found = documentSearchFilter(ctx, query.search ?? "", "d");
   if (found !== null) {
-    where.push(found.sql);
-    params.push(...found.params);
+    const elsewhere = query.searchIds ?? [];
+    where.push(
+      elsewhere.length === 0
+        ? found.sql
+        : `((${found.sql}) OR d.id IN (SELECT value FROM json_each(?)))`
+    );
+    params.push(
+      ...found.params,
+      ...(elsewhere.length === 0 ? [] : [JSON.stringify(elsewhere)])
+    );
   }
   if (query.holdReason !== undefined) {
     where.push("d.hold_reason = ?");

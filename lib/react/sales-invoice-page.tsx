@@ -1,7 +1,16 @@
-import { fillText, formatDay, formatMoney } from "@handijitcom/app-kit";
+import {
+  fillText,
+  formatDay,
+  formatMoney,
+  formatPrice,
+  formatQuantity,
+} from "@handijitcom/app-kit";
 import { ContentCard, RecordPage } from "@handijitcom/app-kit/react";
 import type { RecordAction, RecordNextStep } from "@handijitcom/app-kit/react";
+import type { DocumentRecordLine } from "@handijitcom/domain-commercial-document";
 import {
+  Alert,
+  DataTable,
   FormGrid,
   FormGridItem,
   ReadOnlyValue,
@@ -11,10 +20,16 @@ import {
 import { useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
-import { useEDocument } from "./e-document";
+import { DraftIssues, useEDocument } from "./e-document";
 import type { EDocumentPort } from "./e-document";
 import { ExemptionDialog } from "./exemption";
-import { invoiceBadge, isIssued, isReturn, partyLink } from "./invoice-list";
+import {
+  invoiceBadge,
+  isIssued,
+  isReturn,
+  numberOf,
+  partyLink,
+} from "./invoice-list";
 import type { SalesInvoiceRow } from "./invoice-list";
 import { useCommercialDocumentTexts } from "./texts-context";
 import { sentenceOf, useLoad } from "./use-load";
@@ -59,6 +74,13 @@ type PageProps<Row extends SalesInvoiceRow> = {
     readonly onOpen?: () => void;
   } | null;
   readonly onOpenParty?: (account: string) => void;
+  /** To the company's details: offered where the e-document is missing some of them. */
+  readonly onOpenCompany?: () => void;
+  /**
+   * What the program has to say about a draft before it is issued ("e-Fatura mükellefi: faturayı
+   * e-Fatura olarak gönderin."), one sentence over its details; null says nothing. It stops nothing.
+   */
+  readonly note?: (invoice: Row) => string | null;
   /** Opens a return, or the invoice a return gives back. */
   readonly onOpenInvoice?: (id: string) => void;
   /** The program's collection dialog: "Tahsil et" is offered while something is unpaid. */
@@ -112,7 +134,8 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
   const eDocument = useEDocument(
     issued,
     props.eInvoice === false ? null : props.port,
-    reload
+    reload,
+    props.onOpenCompany
   );
   const canReturn =
     issued !== null && !isReturn(issued) && issued.return_state !== "full";
@@ -120,6 +143,7 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
   const origin = invoice === null ? null : (props.origin?.(invoice) ?? null);
 
   const draft = invoice?.status === "draft" ? invoice : null;
+  const note = draft === null ? null : (props.note?.(draft) ?? null);
   const { count = 0, unsaid = 0 } = draft?.untaxed ?? {};
   const { exempt, issue } = props.port;
   /** Issues the draft; one with a line that does not say why it has no VAT is asked first. */
@@ -213,7 +237,7 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
         title={
           invoice === null
             ? t.invoice
-            : [invoice.number ?? t.draft, invoice.party_name]
+            : [numberOf(invoice, texts), invoice.party_name]
                 .filter((part) => part !== null)
                 .join(" · ")
         }
@@ -239,6 +263,18 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
             content:
               invoice === null ? null : (
                 <>
+                  {draft === null || props.eInvoice === false ? null : (
+                    <DraftIssues
+                      id={draft.id}
+                      port={props.port}
+                      onOpenCompany={props.onOpenCompany}
+                    />
+                  )}
+                  {note === null ? null : (
+                    <Alert tone="info" testId="draft-note">
+                      {note}
+                    </Alert>
+                  )}
                   <ContentCard>
                     <FormGrid>
                       <Fact
@@ -279,6 +315,14 @@ const InvoicePage = <Row extends SalesInvoiceRow>(
                       </FormGridItem>
                     </FormGrid>
                   </ContentCard>
+                  {invoice.lines === undefined ? null : (
+                    <ContentCard title={t.lines}>
+                      <Lines
+                        lines={invoice.lines}
+                        currency={invoice.currency}
+                      />
+                    </ContentCard>
+                  )}
                   {eDocument.card}
                 </>
               ),
@@ -344,6 +388,51 @@ const Fact = ({
     />
   </FormGridItem>
 );
+
+/** What the invoice is of, its prices as the printout has them; VAT stands in the amounts only. */
+const Lines = ({
+  lines,
+  currency,
+}: {
+  readonly lines: readonly DocumentRecordLine[];
+  readonly currency: string;
+}): ReactElement => {
+  const { invoicePage: t } = useCommercialDocumentTexts();
+  return (
+    <DataTable<DocumentRecordLine>
+      label={t.lines}
+      rows={[...lines]}
+      getRowKey={({ id }) => id}
+      columns={[
+        {
+          key: "description",
+          label: t.description,
+          isAlwaysVisible: true,
+          render: ({ description }) => description,
+        },
+        {
+          key: "quantity",
+          label: t.quantity,
+          align: "end",
+          render: ({ quantity, unit }) =>
+            formatQuantity(quantity, 4, unit ?? undefined),
+        },
+        {
+          key: "unit_price",
+          label: t.unitPrice,
+          align: "end",
+          render: (line) => formatPrice(line.unit_price, currency),
+        },
+        {
+          key: "amount",
+          label: t.amount,
+          align: "end",
+          render: ({ amount }) => formatMoney(amount, currency),
+        },
+      ]}
+    />
+  );
+};
 
 /** The amounts down to the total, and what is left of it when its debt is known. */
 const Amounts = ({

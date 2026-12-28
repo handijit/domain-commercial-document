@@ -11,22 +11,16 @@ const UNMEASURABLE = {
 };
 
 /**
- * The accessibility violations of what is on screen, scanned in the light and the dark theme
- * (`<html data-theme>`): "<rule>: <element>" per offending node, empty when clean.
+ * The accessibility violations of what is on screen: "<rule>: <element>" per offending node, empty
+ * when clean. One scan: the theme changes colours only, which are not judged here.
  */
-const violationsInBothThemes = async (
+const accessibilityViolations = async (
   root: Element = document.body
 ): Promise<string[]> => {
-  const found: string[] = [];
-  for (const theme of ["light", "dark"]) {
-    document.documentElement.setAttribute("data-theme", theme);
-    const result = await axe.run(root, { rules: UNMEASURABLE });
-    for (const violation of result.violations)
-      for (const node of violation.nodes)
-        found.push(`${theme} ${violation.id}: ${node.html}`);
-  }
-  document.documentElement.removeAttribute("data-theme");
-  return found;
+  const { violations } = await axe.run(root, { rules: UNMEASURABLE });
+  return violations.flatMap(({ id, nodes }) =>
+    nodes.map(({ html }) => `${id}: ${html}`)
+  );
 };
 
 /** Lets what a choice or a cell hands on a tick later arrive. */
@@ -51,4 +45,4 @@ const choose = async (field: string, option: string): Promise<void> => {
   await settle();
 };
 
-export { choose, settle, violationsInBothThemes };
+export { choose, settle, accessibilityViolations };

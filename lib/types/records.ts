@@ -1,4 +1,4 @@
-import type { Kurus } from "@handijitcom/decimal";
+import type { Kurus, Price4, Qty4 } from "@handijitcom/decimal";
 
 import type { EInvoiceIssue } from "./e-invoice";
 import type { DocumentStatus, OtherTaxTotal } from "./model";
@@ -45,8 +45,23 @@ type DocumentRecordRow = {
   readonly e_document_number: string | null;
   readonly e_document_uuid: string | null;
   readonly finalized_at: string | null;
+  /** The open record's only: its lines as its page lists them. */
+  readonly lines?: readonly DocumentRecordLine[];
   /** The open record's only: its lines without VAT. */
   readonly untaxed?: UntaxedLines;
+};
+
+/** A line of the open record, as the printout says it: one price, on the document's own VAT basis. */
+type DocumentRecordLine = {
+  readonly id: string;
+  readonly description: string;
+  readonly quantity: Qty4;
+  /** The unit in words ("adet", "metre"); null when it has none. */
+  readonly unit: string | null;
+  readonly unit_price: Price4;
+  /** What the line costs after its discounts, on the same basis as the price. */
+  readonly amount: Kurus;
+  readonly note: string | null;
 };
 
 /** What some lines say of having no VAT (`untaxedLines`). */
@@ -89,6 +104,7 @@ type RelatedInvoice = {
 };
 
 export type {
+  DocumentRecordLine,
   DocumentRecordRow,
   RelatedInvoice,
   SalesInvoiceCheck,

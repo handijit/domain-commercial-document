@@ -6,6 +6,33 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `SalesInvoicePage` lists what the invoice is of: description, quantity with its unit, unit price and amount. The open
+  record of `documentRecordService` carries them (`lines`), so an engine has nothing to add; `documentRecordLines` makes
+  them of a document elsewhere. Prices and amounts are the printout's, VAT stands in the totals only.
+- `setOutcome(id, "considering")` takes an accepted, rejected or lost decision back and the quote is open again. With a
+  live order or invoice made of it the refusal is `OUTCOME_IN_USE`, whose `details` name that document. A quote a newer
+  revision has replaced stays as it is.
+- A draft's page says what the company's and the customer's cards are missing for the e-document before it is issued
+  ("Faturayı kesmeden önce tamamlayın"); `check(id)` answers for a draft too. `SalesInvoicePage` `onOpenCompany` offers
+  "Firma bilgilerini aç" beside it.
+- `documentRecordService` `search(text)`: the ids of the documents the engine's own columns find (a plate), listed beside
+  those the package's search finds; `list({ search, searchIds })` underneath.
+- `SalesInvoicePage` `note(invoice)`: the program's own sentence on a draft, before "Faturayı kes".
+- `invoiceColumns({ rows })` leaves "e-Belge no" out while no invoice on the screen has one.
+- **ŞEMA ADIMI 10** (schema step 10): the index that let each decision be written once no longer holds accepted,
+  rejected and lost, so a quote that was opened again can be decided again. One index is made anew; no record is touched.
+
+### Changed
+
+- The missing details of the company are one sentence instead of one each, and so are the customer's.
+- The e-Belge part of an issued invoice's page is closed until an e-document is recorded.
+- An invoice's "Kod" and "İskonto" columns are printed only when a line fills them, as an offer's.
+- A return's draft is titled "İade taslağı" on its page and in the list.
+- A return of an invoice that is given back whole is refused with "Bu faturanın iadesi zaten kesilmiş."
+  (`NOTHING_TO_RETURN`; it was `NOTHING_REMAINING`).
+
 ## [2.29.0] - 2026-12-28
 
 ### Added

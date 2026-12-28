@@ -261,6 +261,28 @@ describe("issue", () => {
     }
   });
 
+  test("a draft's check says what the cards are missing, never that it is a draft", () => {
+    const { invoices, cards, draft } = open();
+    const { id, version } = draft({ lines: [{ ...LABOUR, unitCode: null }] });
+    const codes = () => invoices.check(id).issues.map(({ code }) => code);
+    expect(invoices.check(id)).toMatchObject({ kind: "earsiv", number: null });
+    expect(codes()).toEqual([]);
+    cards.company = null;
+    cards.contact = { name: "Ayşe" };
+    const before = codes();
+    expect(before).toEqual([
+      "SUPPLIER_TAX_NUMBER",
+      "SUPPLIER_NAME",
+      "SUPPLIER_TAX_OFFICE",
+      "SUPPLIER_ADDRESS",
+      "BUYER_PERSON",
+      "BUYER_ADDRESS",
+    ]);
+    // Once issued the same are missing, and what is wrong with the lines.
+    invoices.issue(id, version);
+    expect(codes()).toEqual([...before, "LINE_UNIT"]);
+  });
+
   test("only a sales invoice or its return", () => {
     const { documents, invoices } = open();
     const quote = documents.createDraft({
@@ -372,6 +394,9 @@ describe("a return", () => {
     expect(ask(second as string, 0)).toThrow(refusal("NOTHING_REMAINING"));
     giveBack(sale.id);
     expect(invoices.returnState(sale.id)).toBe("full");
+    expect(() => invoices.returnDraft(sale.id, { date: "2026-12-20" })).toThrow(
+      "Bu faturanın iadesi zaten kesilmiş."
+    );
   });
 
   test("kept off the ledger with its invoice; alone on it, it would credit again", () => {
@@ -474,11 +499,13 @@ describe("the e-invoice", () => {
     });
   });
 
-  test("a draft without an account and a party says only that it is a draft", () => {
+  test("a draft without a customer says what the customer is missing", () => {
     const { invoices, draft } = open();
     const made = draft({ accountId: null, party: null });
     expect(invoices.check(made.id).issues.map((each) => each.code)).toEqual([
-      "NOT_FINAL",
+      "BUYER_NAME",
+      "BUYER_PERSON",
+      "BUYER_ADDRESS",
     ]);
   });
 

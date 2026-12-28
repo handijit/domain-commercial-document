@@ -26,6 +26,31 @@ import { Clipboard } from "react-bootstrap-icons";
 import { useCommercialDocumentTexts } from "./texts-context";
 import { sentenceOf, useLoad } from "./use-load";
 
+/** The issues as sentences, a card's missing details in one of its own: "Firma bilgisi eksik …". */
+const useIssueSentences = (
+  issues: EArchivePortalSheet["issues"]
+): readonly string[] => {
+  const { eDocumentCard: t, fields } = useCommercialDocumentTexts();
+  const parts: Readonly<Record<string, string | undefined>> = t.parts;
+  const partOf = (code: string, card: string): string | undefined =>
+    code.startsWith(card) ? parts[code.slice(card.length)] : undefined;
+  const cards = [
+    { card: "SUPPLIER_", owner: t.company },
+    { card: "BUYER_", owner: fields.party_name },
+  ].flatMap(({ card, owner }) => {
+    const missing = issues.flatMap(({ code }) => partOf(code, card) ?? []);
+    return missing.length === 0
+      ? []
+      : [fillText(t.incomplete, { owner, parts: missing.join(", ") })];
+  });
+  const others = issues.filter(
+    ({ code }) =>
+      partOf(code, "SUPPLIER_") === undefined &&
+      partOf(code, "BUYER_") === undefined
+  );
+  return [...cards, ...others.map(({ message }) => message)];
+};
+
 /** What keeps the e-invoice from being written, each on its own line. */
 const IssueLines = ({
   issues,
@@ -33,8 +58,8 @@ const IssueLines = ({
   readonly issues: EArchivePortalSheet["issues"];
 }): ReactElement => (
   <ul>
-    {issues.map((issue, index) => (
-      <li key={`${String(index)}:${issue.message}`}>{issue.message}</li>
+    {useIssueSentences(issues).map((sentence, index) => (
+      <li key={`${String(index)}:${sentence}`}>{sentence}</li>
     ))}
   </ul>
 );

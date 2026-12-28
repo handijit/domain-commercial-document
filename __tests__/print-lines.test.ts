@@ -245,7 +245,7 @@ describe("a document whose prices are without VAT", () => {
   });
 });
 
-test("an offer leaves out the columns no line fills and the party's empty boxes; an invoice keeps them (2.24)", () => {
+test("the columns no line fills are left out; an offer leaves out the party's empty boxes too, an invoice keeps them", () => {
   const world = setup();
   const labels = ["Kod", "İskonto", "Vergi dairesi / no", "Adres"];
   // A heading or a box's label; the totals' own "İskonto" row is neither.
@@ -281,8 +281,11 @@ test("an offer leaves out the columns no line fills and the party's empty boxes;
   const bare = [line(1, 100), line(2, 50, { discountRates: [pct(0)] })];
   expect(shown(one("quote", bare))).toEqual([]);
   expect(cellsPerRow(one("quote", bare))).toEqual([5, 5, 5]);
-  expect(shown(one("sales_invoice", bare))).toEqual(labels);
-  expect(cellsPerRow(one("sales_invoice", bare))).toEqual([7, 7, 7]);
+  const boxes = ["Vergi dairesi / no", "Adres"];
+  for (const type of ["sales_invoice", "sales_return"] as const) {
+    expect(shown(one(type, bare))).toEqual(boxes);
+    expect(cellsPerRow(one(type, bare))).toEqual([5, 5, 5]);
+  }
 
   // One line that fills a column, or one half of a box, brings it back.
   const coded = [line(1, 100), line(2, 50, { itemCode: "BLT-1" })];
@@ -290,6 +293,13 @@ test("an offer leaves out the columns no line fills and the party's empty boxes;
   expect(cellsPerRow(one("quote", coded))).toEqual([6, 6, 6]);
   const discounted = [line(1, 100), line(2, 50, { discountRates: [pct(10)] })];
   expect(shown(one("quote", discounted))).toEqual(["İskonto"]);
+  expect(shown(one("sales_invoice", coded))).toEqual(["Kod", ...boxes]);
+  expect(cellsPerRow(one("sales_invoice", coded))).toEqual([6, 6, 6]);
+  expect(shown(one("sales_invoice", discounted))).toEqual([
+    "İskonto",
+    ...boxes,
+  ]);
+  expect(cellsPerRow(one("sales_invoice", discounted))).toEqual([6, 6, 6]);
   expect(shown(one("quote", bare, { taxOffice: "Kadıköy" }))).toEqual([
     "Vergi dairesi / no",
   ]);

@@ -617,6 +617,8 @@ type DocumentQuery = {
   readonly dateTo?: string;
   /** Folded words matched at the start of the number's, the party's and the note's words. */
   readonly search?: string;
+  /** Documents `search` finds whatever their own words are: those a host finds by its own (a plate). */
+  readonly searchIds?: readonly string[];
   /** The record a document was made from: its own origin, or a live line's (a batch invoice). */
   readonly origin?: RecordRef;
   /** The same for any of these records; none (or an empty list) is every document. */

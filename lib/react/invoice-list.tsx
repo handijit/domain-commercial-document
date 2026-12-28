@@ -40,12 +40,21 @@ type SalesInvoiceRow = Pick<
   readonly return_state?: SalesInvoiceReturnState;
   /** Its returns, or the invoices a return gives back (`related`); the page links them. */
   readonly related?: readonly RelatedInvoice[];
+  /** Its lines (`documentRecordService` gives them for the open one); the page lists them. */
+  readonly lines?: DocumentRecordRow["lines"];
   /** Its lines without VAT (`documentRecordService` gives them for the open one). */
   readonly untaxed?: DocumentRecordRow["untaxed"];
 };
 
 const isReturn = (row: Pick<SalesInvoiceRow, "document_type">): boolean =>
   row.document_type === SALES_INVOICE_TYPES[1];
+
+/** Its number, or which draft it is: a return's is told from an invoice's. */
+const numberOf = (
+  row: Pick<SalesInvoiceRow, "document_type" | "number">,
+  { invoicePage }: CommercialDocumentTexts
+): string =>
+  row.number ?? (isReturn(row) ? invoicePage.returnDraft : invoicePage.draft);
 
 /** The states before an invoice is issued, and those that end it; the rest its money says. */
 const STATUS_TONES: Partial<Record<DocumentStatus, StatusTone>> = {
@@ -90,15 +99,18 @@ const invoiceBadge = (
 /**
  * The columns of an invoice list (ui's `DataTable`, app-kit's `ListPage`), each keyed by its
  * record field, so a click on its heading is the list's `sort.field`. `onOpenParty` makes the
- * customer's name a link; `eInvoice: false` leaves the e-document's number out.
+ * customer's name a link; `eInvoice: false` leaves the e-document's number out, and so do `rows`
+ * (those on the screen) of which none has one.
  */
 const invoiceColumns = <Row extends SalesInvoiceRow>({
   onOpenParty,
   eInvoice = true,
+  rows,
   texts = COMMERCIAL_DOCUMENT_TEXTS,
 }: {
   readonly onOpenParty?: (account: string) => void;
   readonly eInvoice?: boolean;
+  readonly rows?: readonly Pick<Row, "e_document_number">[];
   readonly texts?: CommercialDocumentTexts;
 } = {}): DataTableColumn<Row>[] => {
   const { fields, invoicePage } = texts;
@@ -108,9 +120,10 @@ const invoiceColumns = <Row extends SalesInvoiceRow>({
       label: invoicePage.number,
       isAlwaysVisible: true,
       isSortable: true,
-      render: (row) => row.number ?? invoicePage.draft,
+      render: (row) => numberOf(row, texts),
     },
-    ...(eInvoice
+    ...(eInvoice &&
+    (rows === undefined || rows.some((row) => Boolean(row.e_document_number)))
       ? [
           {
             key: "e_document_number",
@@ -174,5 +187,12 @@ const partyLink = (
         onOpenParty(account);
       };
 
-export { invoiceBadge, invoiceColumns, isIssued, isReturn, partyLink };
+export {
+  invoiceBadge,
+  invoiceColumns,
+  isIssued,
+  isReturn,
+  numberOf,
+  partyLink,
+};
 export type { SalesInvoiceRow };

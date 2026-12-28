@@ -24,8 +24,8 @@ Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/docum
 the invoice's says it is not the e-document.
 
 - No runtime dependency of its own: every import is a `@handijitcom` peer.
-- Three entries: pure (`.`, 37.1 kB gzip), SQLite (`/sqlite`, 47.8 kB) and React (`/react`,
-  10.3 kB); ESM and CommonJS with types for both.
+- Three entries: pure (`.`, 44.2 kB gzip), SQLite (`/sqlite`, 54.5 kB) and React (`/react`,
+  17.4 kB); ESM and CommonJS with types for both.
 - 265 tests, 100 % statements, branches, functions and lines; the e-invoice files are checked
   against GİB's own schema and schematron.
 - Node 24+, Electron's main and utility processes, any evergreen browser for the pure and React
@@ -159,7 +159,8 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
   or, given the `seriesId`, from the series of the invoice it gives back.
 - **Quotes:** up to four options priced on their own beside the shared lines, a discussed option
   (`markDiscussed`), a decision (accepted, rejected, considering, lost) with its reason
-  (`setOutcome`), revisions (`revise`, `compareRevisions`), lines outside the price.
+  (`setOutcome`; `considering` takes a decision back while no live order or invoice stands on it),
+  revisions (`revise`, `compareRevisions`), lines outside the price.
 - **Events** (`onEvent`, inside the write's transaction; a throw undoes it):
   `commercialdocument.finalized`, `.cancelled`, `.closed`, `.reopened`, `.rejected`,
   `.undelivered`, `.decided`, with the stock lines to move or reverse.
@@ -187,6 +188,7 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
 | `eArchivePortalSheet(document, options)`                                                                                                                                                                                 | A final sales invoice or return as GİB's e-Arşiv portal form, in its order, each value as typed there ([e-Arşiv portal](#e-arşiv-portal)).                                                                                                                                                                                                                                                                                                                        |
 | `COMMERCIAL_DOCUMENT_TEXTS`, `mergeCommercialDocumentTexts`                                                                                                                                                              | Every Turkish sentence; a program's words over them.                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `EXEMPTION_FIELD`, `EXEMPTION_OPTIONS`, `isExemption(code)`, `untaxedLines(lines)`                                                                                                                                       | The exemption code of a sale without VAT: a card's field, GİB's list, and which lines do not say it ([A sale without VAT](#a-sale-without-vat)).                                                                                                                                                                                                                                                                                                                  |
+| `documentRecordLines(document, texts?)`                                                                                                                                                                                  | The lines as the invoice's page lists them: quantity, unit in words, price and amount on the document's own VAT basis.                                                                                                                                                                                                                                                                                                                                            |
 | `documentFields({ account?, types?, texts? })`, `seriesFields({ types, texts? })`                                                                                                                                        | The fields of the documents' and the number series' records, for engine-kit's `defineRecord` ([Documents and series as records](#documents-and-series-as-records)).                                                                                                                                                                                                                                                                                               |
 | `COMMERCIAL_DOCUMENT_RECORD_TYPES`                                                                                                                                                                                       | The polymorphic record types.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
@@ -223,7 +225,8 @@ its amounts and the party it was issued to.
 | Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                                                                                          |
 
 The schema: `migrateCommercialDocumentSchema(db, { transaction? })` after `migratePartySchema`,
-`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` steps (the seventh indexes the words of the documents there are),
+`COMMERCIAL_DOCUMENT_SCHEMA_VERSION` steps (the seventh indexes the words of the documents there are, the
+tenth lets a quote be decided again),
 `COMMERCIAL_DOCUMENT_MODULE` for an engine's
 chain, `COMMERCIAL_DOCUMENT_TABLES`, `COMMERCIAL_DOCUMENT_SCHEMA_SQL`.
 
@@ -450,7 +453,7 @@ import {
   renderReturn={({ invoice, onClose, onDone }) => <GiveBack … />}
 />;
 
-<DataTable rows={rows} columns={invoiceColumns({ onOpenParty: openCustomer })} … />;
+<DataTable rows={rows} columns={invoiceColumns({ onOpenParty: openCustomer, rows })} … />;
 ```
 
 - "Tahsil et" is the page's next step while something is unpaid, "İade et" is offered until the
@@ -462,7 +465,12 @@ import {
 - With `issue` in the port the page offers "Faturayı kes" on a draft, and with `exempt` "KDV istisna kodu"
   ([A sale without VAT](#a-sale-without-vat)).
 - `eInvoice={false}` leaves the e-Belge part out, and the port needs only `get` and `print`.
+- With e-invoices a draft says what the company's and the customer's cards are missing before it is issued;
+  `onOpenCompany` is the way to the company's details.
+- The invoice's lines are listed when the row has `lines`: `documentRecordService` gives them for the
+  open one, `documentRecordLines(document, texts?)` for a row of the program's own.
 - `invoiceColumns` are keyed by the record's fields, so a heading's click is the list's `sort.field`.
+  Given the `rows` on the screen, "e-Belge no" is a column only when one of them has it.
   `invoiceBadge(row, texts?)` is the state: a draft's or cancelled one's own, then what was given back,
   then its money.
 - The words are `COMMERCIAL_DOCUMENT_TEXTS`' `fields`, `invoiceStatuses`, `invoicePage`,
@@ -658,9 +666,9 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
-| `build/index.mjs`  | 43.47 kB | 45.50 kB |
-| `build/sqlite.mjs` | 53.17 kB | 53.70 kB |
-| `build/react.mjs`  | 15.96 kB | 16.15 kB |
+| `build/index.mjs`  | 44.15 kB | 45.50 kB |
+| `build/sqlite.mjs` | 54.47 kB | 55.30 kB |
+| `build/react.mjs`  | 17.38 kB | 17.80 kB |
 | `build/styles.css` | 0.67 kB  | 0.75 kB  |
 
 ## Contributing

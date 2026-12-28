@@ -171,7 +171,10 @@ type SalesInvoices = {
       }[];
     }
   ) => CommercialDocument;
-  /** What the e-invoice of an invoice or return is, and what is missing for it. */
+  /**
+   * What the e-invoice of an invoice or return is, and what is missing for it. Of a draft, what the
+   * company's and the customer's cards will be missing once it is issued.
+   */
   readonly check: (id: string) => SalesInvoiceCheck;
   /** GİB's UBL-TR file, refused with its issues while something is missing. */
   readonly file: (id: string) => EInvoiceFile;
@@ -443,9 +446,16 @@ const createSalesInvoices = (
     check: (id) => {
       const document = eDocumentOf(id);
       const given = eInvoiceOptionsOf(document);
+      const issues =
+        document.number === null
+          ? eInvoiceIssues(
+              { ...document, storedStatus: "final", status: "final" },
+              given
+            ).filter(({ field }) => /^(buyer|supplier)\./u.test(field))
+          : eInvoiceIssues(document, given);
       return {
         kind: given.buyer.eInvoice ? "efatura" : "earsiv",
-        issues: eInvoiceIssues(document, given),
+        issues,
         number: document.number,
         uuid: document.id.toUpperCase(),
         eDocumentNumber: document.eDocumentNumber,

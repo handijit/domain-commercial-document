@@ -63,6 +63,7 @@ export {
   untaxedLines,
 } from "./shared/exemption";
 export type { VatLine } from "./shared/exemption";
+export { documentRecordLines } from "./shared/record-lines";
 export { eInvoiceIssues, eInvoiceXml } from "./shared/e-invoice/e-invoice";
 export { readReceivedInvoice } from "./shared/e-invoice/received-invoice";
 export { eArchivePortalSheet } from "./shared/e-invoice/e-archive-portal";
@@ -206,6 +207,7 @@ export type {
   Vehicle,
 } from "./types/model";
 export type {
+  DocumentRecordLine,
   DocumentRecordRow,
   RelatedInvoice,
   SalesInvoiceCheck,

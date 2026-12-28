@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { DraftInput } from "../../lib/index";
 import { commercialDocumentPrintData } from "../../lib/index";
+import { migrateCommercialDocumentSchema } from "../../lib/sqlite";
 import { setup, refusal } from "../support/world";
 import { p, pct, q, tl } from "../support/units";
 
@@ -243,9 +244,6 @@ describe("a quote's options", () => {
       decision: "lost",
       decisionReason: "Fiyat",
     });
-    expect(() => service.setOutcome(quote.id, "considering")).toThrow(
-      code("OUTCOME_NOT_ALLOWED")
-    );
     const other = service.createDraft(pvc(ali));
     const second = service.finalize(other.id, other.version);
     service.setOutcome(second.id, "rejected", "Profil tercihi", "A");
@@ -259,6 +257,110 @@ describe("a quote's options", () => {
       rejectedAt: null,
     });
     expect(() => service.revise(second.id)).toThrow(code("REVISION_CLOSED"));
+  });
+
+  test("a decision clicked by mistake is taken back; its event stays", () => {
+    const { service, ali, events } = setup();
+    const quoteOf = (extra: Partial<DraftInput> = {}) => {
+      const draft = service.createDraft(pvc(ali, extra));
+      return service.finalize(draft.id, draft.version);
+    };
+    for (const decision of ["accepted", "rejected", "lost"] as const) {
+      const { id } = quoteOf();
+      service.setOutcome(id, decision, null, "A");
+      expect(service.setOutcome(id, "considering")).toMatchObject({
+        status: "final",
+        outcome: null,
+        decision: "considering",
+        closedBy: null,
+      });
+      expect(service.events(id).map(({ kind }) => kind)).toEqual([
+        decision,
+        "considering",
+      ]);
+      // Decided as before and taken back again: a decision may come twice.
+      service.setOutcome(id, decision, null, "A");
+      service.setOutcome(id, "considering");
+      expect(events.at(-1)).toMatchObject({
+        type: "commercialdocument.decided",
+        outcome: "considering",
+      });
+      // Open again: it is decided anew.
+      expect(service.setOutcome(id, "accepted", null, "B").outcome).toBe(
+        "accepted"
+      );
+    }
+
+    // One past its day is an expired quote again, no longer an accepted one.
+    const past = quoteOf({ validUntil: "2026-11-20" });
+    const listed = () =>
+      service
+        .list({ types: ["quote"], outcome: ["expired"], asOf: "2026-12-01" })
+        .rows.map(({ id }) => id);
+    service.setOutcome(past.id, "rejected");
+    expect(listed()).toEqual([]);
+    service.setOutcome(past.id, "considering");
+    expect(listed()).toEqual([past.id]);
+  });
+
+  test("schema step 10 opens a 2.29 file: its decision stays, is taken back and made again", () => {
+    const { db, service, ali } = setup();
+    // The file as 2.29 left it: the index of step 9, a quote accepted.
+    db.exec(`DROP INDEX commercialdocument_event_once_idx;
+      CREATE UNIQUE INDEX commercialdocument_event_once_idx ON commercialdocument_event (document_id, kind)
+        WHERE kind IN ('cancelled', 'superseded', 'accepted', 'rejected', 'lost', 'export_excluded');
+      UPDATE commercialdocument_schema SET version = 9;`);
+    const draft = service.createDraft(pvc(ali));
+    const { id } = service.finalize(draft.id, draft.version);
+    const accepted = service.setOutcome(id, "accepted", "Uygun", "B");
+    const events = service.events(id);
+
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 9, to: 10 });
+    expect(service.get(id)).toEqual(accepted);
+    expect(service.events(id)).toEqual(events);
+    service.setOutcome(id, "considering");
+    expect(service.setOutcome(id, "accepted", null, "A")).toMatchObject({
+      outcome: "accepted",
+      selectedOption: "A",
+    });
+    // What may come once still does.
+    const once = db
+      .prepare(
+        "SELECT sql FROM sqlite_schema WHERE name = 'commercialdocument_event_once_idx'"
+      )
+      .get() as { sql: string };
+    expect(once.sql).toContain(
+      "('cancelled', 'superseded', 'export_excluded')"
+    );
+  });
+
+  test("a decision with an order or an invoice made of it stands until that is cancelled", () => {
+    const { service, ali } = setup();
+    const draft = service.createDraft(pvc(ali));
+    const { id } = service.finalize(draft.id, draft.version);
+    service.setOutcome(id, "accepted", null, "A");
+    const made = service.convert([id], "sales_order", { date: "2026-11-11" });
+    const order = service.finalize(made.id, made.version);
+    expect(() => service.setOutcome(id, "considering")).toThrow(
+      expect.objectContaining({
+        message: `Bu tekliften ${String(order.number)} numaralı satış siparişi düzenlenmiş; önce onu iptal edin, sonra kararı geri alın.`,
+        code: "BLOCKED",
+        details: {
+          reason: "OUTCOME_IN_USE",
+          documentId: order.id,
+          documentType: "sales_order",
+          number: order.number,
+        },
+      })
+    );
+    service.cancel(order.id, { date: "2026-11-12" });
+    expect(service.setOutcome(id, "considering").status).toBe("final");
+    // A newer revision has taken the quote's place: nothing to decide on the old one.
+    const revision = service.revise(id);
+    service.finalize(revision.id, revision.version);
+    expect(() => service.setOutcome(id, "considering")).toThrow(
+      code("OUTCOME_NOT_ALLOWED")
+    );
   });
 
   test("a revision keeps the options; the comparison matches lines within their option", () => {

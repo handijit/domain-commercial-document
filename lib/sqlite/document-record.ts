@@ -3,6 +3,7 @@ import type { Kurus } from "@handijitcom/decimal";
 import {
   CommercialDocumentError,
   commercialDocumentError,
+  documentRecordLines,
   isCommercialDocumentError,
   mergeCommercialDocumentTexts,
   untaxedLines,
@@ -83,6 +84,11 @@ type DocumentRecordOptions = {
   readonly row?: (
     document: DocumentSummary
   ) => Readonly<Record<string, unknown>>;
+  /**
+   * The ids of the documents the engine's own columns find for what was typed (a plate, a room):
+   * the list's search answers them beside those its own words find.
+   */
+  readonly search?: (text: string) => readonly string[];
   /** Columns of the open record only, which cost too much for every row of a list. */
   readonly detail?: (
     document: CommercialDocument
@@ -212,6 +218,7 @@ const documentRecordService = (
   });
   const openRowOf = (document: CommercialDocument) => ({
     ...rowOf(document),
+    lines: documentRecordLines(document, texts),
     untaxed: untaxedLines(document.lines),
     ...options.detail?.(document),
   });
@@ -260,6 +267,9 @@ const documentRecordService = (
       ...wanted,
       types: asked,
       search,
+      ...(options.search === undefined || search.trim() === ""
+        ? {}
+        : { searchIds: options.search(search.trim()) }),
       status,
       accountIds,
       origins,

@@ -30,8 +30,8 @@ import type {
   SalesInvoicePort,
   SalesInvoiceRow,
 } from "../../lib/react";
-import { violationsInBothThemes } from "../support/dom";
-import { tl } from "../support/units";
+import { accessibilityViolations } from "../support/dom";
+import { p, q, tl } from "../support/units";
 
 const ROW: SalesInvoiceRow = {
   id: "i1",
@@ -208,6 +208,12 @@ describe("the badge and the columns", () => {
     expect(screen.queryByRole("button", { name: "Perakende" })).toBeNull();
     fireEvent.click(button("Ayşe Yılmaz"));
     expect(onOpenParty).toHaveBeenCalledWith("a1");
+    const keysFor = (e_document_number: string | null) =>
+      invoiceColumns({ rows: [ROW, { ...ROW, e_document_number }] }).map(
+        ({ key }) => key
+      );
+    expect(keysFor("GIB2026000000009")).toContain("e_document_number");
+    expect(keysFor(null)).not.toContain("e_document_number");
     expect(invoiceColumns({ eInvoice: false }).map(({ key }) => key)).toEqual([
       "number",
       "date",
@@ -247,6 +253,63 @@ describe("the invoice's page", () => {
     expect(amountOf("Gelir vergisi stopajı")).toMatch(/^-100,00/);
   });
 
+  test("lists what the invoice is of, without a VAT column", async () => {
+    const line = {
+      id: "l1",
+      description: "Kablo",
+      quantity: q(2.5),
+      unit: "m",
+      unit_price: p(120),
+      amount: tl(300),
+      note: null,
+    };
+    await show({
+      lines: [
+        line,
+        {
+          ...line,
+          id: "l2",
+          description: "Montaj",
+          unit: null,
+          quantity: q(1),
+        },
+      ],
+    });
+    const table = within(screen.getByRole("table", { name: "Satırlar" }));
+    const cells = (role: string) =>
+      table.getAllByRole(role).map(({ textContent }) => textContent);
+    expect(cells("columnheader")).toEqual([
+      "Açıklama",
+      "Miktar",
+      "Birim fiyat",
+      "Tutar",
+    ]);
+    expect(cells("cell")).toEqual([
+      "Kablo",
+      "2,5 m",
+      "120,00 TL",
+      "300,00 TL",
+      "Montaj",
+      "1",
+      "120,00 TL",
+      "300,00 TL",
+    ]);
+    expect(await accessibilityViolations()).toEqual([]);
+  });
+
+  test("a return's draft is told from an invoice's, on its page and in the list", async () => {
+    const draft = { ...ROW, status: "draft", number: null } as const;
+    const back = { ...draft, id: "i2", document_type: "sales_return" };
+    await show(back);
+    expect(
+      screen.getByRole("heading", { name: /^İade taslağı · Ayşe Yılmaz/ })
+    ).toBeTruthy();
+    const [number] = invoiceColumns();
+    expect(
+      [draft, back].map((row) => number?.render?.(row, 0 as never))
+    ).toEqual(["Taslak", "İade taslağı"]);
+  });
+
   test("shows the invoice, its links and its amounts; accessible", async () => {
     const onOpen = vi.fn();
     const onOpenParty = vi.fn();
@@ -275,7 +338,7 @@ describe("the invoice's page", () => {
     expect(screen.getByText("KDV tevkifatı").nextSibling?.textContent).toMatch(
       /^-40,00/
     );
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
     await press("Ayşe Yılmaz");
     expect(onOpenParty).toHaveBeenCalledWith("a1");
     await press("F-12");
@@ -498,18 +561,96 @@ describe("the e-Belge part", () => {
 
   test("what is missing is listed and the file waits for it", async () => {
     const issues = [
-      { field: "supplier.name", message: "Ayarlar › Firma'da adı yazın." },
-      { field: "buyer.name", message: "Müşteri kartında adı yazın." },
+      { code: "SUPPLIER_TAX_NUMBER", field: "supplier.taxNumber" },
+      { code: "SUPPLIER_NAME", field: "supplier.name" },
+      { code: "SUPPLIER_TAX_OFFICE", field: "supplier.taxOffice" },
+      { code: "SUPPLIER_ADDRESS", field: "supplier.city" },
+      { code: "BUYER_PERSON", field: "buyer.firstName" },
+      { code: "BUYER_FOREIGN", field: "buyer", message: "Yurt dışı." },
+      { code: "LINE_UNIT", field: "lines", message: "1. satır: birimi yok." },
     ] as unknown as SalesInvoiceCheck["issues"];
     const port = portOf(ROW);
     port.check.mockResolvedValue({ ...CHECK, kind: "efatura", issues });
     await show({}, {}, port);
     const list = within(screen.getByTestId("e-invoice-issues"));
-    expect(list.getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      list.getAllByRole("listitem").map(({ textContent }) => textContent)
+    ).toEqual([
+      "Firma bilgisi eksik ya da hatalı: vergi ya da T.C. kimlik numarası, ad ya da unvan, vergi dairesi, ilçe ve il.",
+      "Müşteri bilgisi eksik ya da hatalı: ad ve soyad.",
+      "Yurt dışı.",
+      "1. satır: birimi yok.",
+    ]);
+    expect(list.queryByRole("button")).toBeNull();
     expect(screen.queryByTestId("e-archive-portal-open")).toBeNull();
     await choose("e-Fatura XML olarak kaydet");
     expect(port.saveFile).not.toHaveBeenCalled();
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
+  });
+
+  test("a draft says it before it is issued, with the way to the company's details", async () => {
+    const port = portOf({ ...ROW, status: "draft", number: null });
+    port.check.mockResolvedValue({
+      ...CHECK,
+      issues: [
+        {
+          code: "SUPPLIER_NAME",
+          field: "supplier.name",
+          line: null,
+          message: "",
+        },
+      ],
+    });
+    const onOpenCompany = vi.fn();
+    const { unmount } = await show({}, { onOpenCompany }, port);
+    const alert = within(screen.getByTestId("draft-issues"));
+    expect(alert.getByText("Faturayı kesmeden önce tamamlayın")).toBeTruthy();
+    expect(
+      alert.getByText("Firma bilgisi eksik ya da hatalı: ad ya da unvan.")
+    ).toBeTruthy();
+    await press("Firma bilgilerini aç");
+    expect(onOpenCompany).toHaveBeenCalled();
+    unmount();
+    port.check.mockResolvedValue(CHECK);
+    await show({}, {}, port);
+    expect(screen.queryByTestId("draft-issues")).toBeNull();
+  });
+
+  test("the program's note is said on a draft only and stops nothing", async () => {
+    const draft = { status: "draft" as const, number: null };
+    const sentence = "Yılmaz Ltd. e-Fatura mükellefi.";
+    const issue = vi.fn(() => Promise.resolve());
+    const port = { ...portOf({ ...ROW, ...draft }), issue };
+    const { unmount } = await show(draft, { note: () => sentence }, port);
+    expect(screen.getByTestId("draft-note").textContent).toBe(sentence);
+    expect(button("Faturayı kes")).toHaveProperty("disabled", false);
+    unmount();
+    const { unmount: next } = await show(draft, { note: () => null }, port);
+    expect(screen.queryByTestId("draft-note")).toBeNull();
+    next();
+    await show({}, { note: () => sentence });
+    expect(screen.queryByTestId("draft-note")).toBeNull();
+  });
+
+  test("the part is closed until an e-document is recorded", async () => {
+    const isClosed = () =>
+      screen.getByTestId("e-document-card").closest("details")?.open === false;
+    const { unmount } = await show();
+    expect(isClosed()).toBe(true);
+    unmount();
+    for (const recorded of [
+      { eDocumentNumber: "GIB2026000000009" },
+      { eDocumentUuid: CHECK.uuid, kind: "efatura" as const },
+    ]) {
+      const port = portOf(ROW);
+      port.check.mockResolvedValue({ ...CHECK, ...recorded });
+      const page = await show({}, {}, port);
+      expect(isClosed()).toBe(false);
+      expect(screen.queryByTestId("e-archive-portal-open") === null).toBe(
+        "kind" in recorded
+      );
+      page.unmount();
+    }
   });
 
   test("a failed check is said and tried again", async () => {
@@ -531,7 +672,7 @@ describe("the e-Belge part", () => {
     expect(
       dialog.getAllByRole("columnheader").map((each) => each.textContent)
     ).toEqual(["DESCRIPTION", "DISCOUNT", "VATRATE", "SPECIALVATBASE"]);
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
     fireEvent.click(dialog.getByRole("button", { name: "PAYABLE kopyala" }));
     await settle();
     expect(writeText).toHaveBeenCalledWith("480,00");
@@ -564,7 +705,9 @@ describe("the e-Belge part", () => {
   test("the portal's form says what is missing, and a failure is tried again", async () => {
     const port = portOf(ROW);
     port.portal.mockRejectedValueOnce(refused()).mockResolvedValue({
-      issues: [{ field: "buyer", message: "Ad eksik." }] as never,
+      issues: [
+        { code: "NOT_FINAL", field: "status", message: "Ad eksik." },
+      ] as never,
       invoice: [],
       buyer: [],
       lines: [],
@@ -623,7 +766,7 @@ describe("the e-Belge part", () => {
     expect(
       screen.getByText(COMMERCIAL_DOCUMENT_TEXTS.eDocumentDialog.failed)
     ).toBeTruthy();
-    expect(await violationsInBothThemes()).toEqual([]);
+    expect(await accessibilityViolations()).toEqual([]);
   });
 
   test("a recorded e-document is shown, and is what the dialog starts from", async () => {

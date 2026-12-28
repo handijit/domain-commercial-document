@@ -8,6 +8,7 @@ import type {
 import {
   Alert,
   Button,
+  Disclosure,
   Field,
   FormGrid,
   FormGridItem,
@@ -61,7 +62,8 @@ type EDocumentPort = {
 const useEDocument = (
   invoice: SalesInvoiceRow | null,
   port: EDocumentPort | null,
-  onRecorded: () => void
+  onRecorded: () => void,
+  onOpenCompany: (() => void) | undefined
 ): {
   readonly save: readonly RecordAction[];
   readonly record: readonly RecordAction[];
@@ -132,6 +134,7 @@ const useEDocument = (
     card: (
       <EDocumentCard
         state={state}
+        onOpenCompany={onOpenCompany}
         onPortal={() => {
           setDialog("portal");
         }}
@@ -164,65 +167,140 @@ const useEDocument = (
   };
 };
 
-/** The kind, the recorded number and ETTN, what the file needs and how the e-document is issued. */
+/** What is missing for the e-document, with the way to the company's details when some are its. */
+const MissingAlert = ({
+  title,
+  issues,
+  onOpenCompany,
+  testId,
+}: {
+  readonly title: string;
+  readonly issues: SalesInvoiceCheck["issues"];
+  readonly onOpenCompany: (() => void) | undefined;
+  readonly testId: string;
+}): ReactElement => {
+  const t = useCommercialDocumentTexts().eDocumentCard;
+  const isCompany = issues.some(({ code }) => code.startsWith("SUPPLIER_"));
+  return (
+    <Alert
+      tone="warning"
+      title={title}
+      testId={testId}
+      action={
+        onOpenCompany !== undefined && isCompany ? (
+          <Button
+            type="button"
+            variant={UIVariant.SECONDARY}
+            size={UISize.MEDIUM}
+            onClick={onOpenCompany}
+          >
+            {t.openCompany}
+          </Button>
+        ) : null
+      }
+    >
+      <IssueLines issues={issues} />
+    </Alert>
+  );
+};
+
+/** What a draft's invoice will be missing for its e-document, while it is still easy to put right. */
+const DraftIssues = ({
+  id,
+  port,
+  onOpenCompany,
+}: {
+  readonly id: string;
+  readonly port: Pick<EDocumentPort, "check">;
+  readonly onOpenCompany: (() => void) | undefined;
+}): ReactElement | null => {
+  const t = useCommercialDocumentTexts().eDocumentCard;
+  const { data } = useLoad(() => port.check(id), id);
+  return data === null || data.issues.length === 0 ? null : (
+    <MissingAlert
+      title={t.beforeIssue}
+      issues={data.issues}
+      onOpenCompany={onOpenCompany}
+      testId="draft-issues"
+    />
+  );
+};
+
+/**
+ * The kind, the recorded number and ETTN, what the file needs and how the e-document is issued. Until
+ * one is recorded it is closed: a business that only prints its invoices reads none of it.
+ */
 const EDocumentCard = ({
   state,
   onPortal,
+  onOpenCompany,
 }: {
   readonly state: SalesInvoiceCheck;
+  readonly onOpenCompany: (() => void) | undefined;
   readonly onPortal: () => void;
 }): ReactElement => {
   const { eDocumentCard: t, fields } = useCommercialDocumentTexts();
+  // GİB's free portal is for e-Arşiv invoices only.
+  const portal =
+    state.kind === "earsiv" ? (
+      <Button
+        type="button"
+        variant={UIVariant.SECONDARY}
+        size={UISize.MEDIUM}
+        onClick={onPortal}
+        testId="e-archive-portal-open"
+      >
+        {t.portal}
+      </Button>
+    ) : null;
+  const facts = (
+    <FormGrid>
+      <FormGridItem span={4}>
+        <ReadOnlyValue label={t.kind} value={t[state.kind]} />
+      </FormGridItem>
+      <FormGridItem span={4}>
+        <ReadOnlyValue
+          label={fields.e_document_number}
+          value={state.eDocumentNumber}
+        />
+      </FormGridItem>
+      <FormGridItem span={4}>
+        <ReadOnlyValue
+          label={fields.e_document_uuid}
+          value={state.eDocumentUuid}
+        />
+      </FormGridItem>
+      {state.issues.length === 0 ? null : (
+        <FormGridItem span={12}>
+          <MissingAlert
+            title={t.issues}
+            issues={state.issues}
+            onOpenCompany={onOpenCompany}
+            testId="e-invoice-issues"
+          />
+        </FormGridItem>
+      )}
+      <FormGridItem span={12}>
+        <Alert tone="info" variant="inline" testId="e-invoice-help">
+          {t.help}
+        </Alert>
+      </FormGridItem>
+    </FormGrid>
+  );
+  if (state.eDocumentNumber === null && state.eDocumentUuid === null)
+    return (
+      <Disclosure summary={t.title} testId="e-document-card">
+        {facts}
+        {portal}
+      </Disclosure>
+    );
   return (
     <ContentCard
       title={t.title}
       testId="e-document-card"
-      // GİB's free portal is for e-Arşiv invoices only.
-      {...(state.kind === "earsiv"
-        ? {
-            actions: (
-              <Button
-                type="button"
-                variant={UIVariant.SECONDARY}
-                size={UISize.MEDIUM}
-                onClick={onPortal}
-                testId="e-archive-portal-open"
-              >
-                {t.portal}
-              </Button>
-            ),
-          }
-        : {})}
+      {...(portal === null ? {} : { actions: portal })}
     >
-      <FormGrid>
-        <FormGridItem span={4}>
-          <ReadOnlyValue label={t.kind} value={t[state.kind]} />
-        </FormGridItem>
-        <FormGridItem span={4}>
-          <ReadOnlyValue
-            label={fields.e_document_number}
-            value={state.eDocumentNumber}
-          />
-        </FormGridItem>
-        <FormGridItem span={4}>
-          <ReadOnlyValue
-            label={fields.e_document_uuid}
-            value={state.eDocumentUuid}
-          />
-        </FormGridItem>
-        {state.issues.length === 0 ? null : (
-          <FormGridItem span={12}>
-            <Alert tone="warning" title={t.issues} testId="e-invoice-issues">
-              <IssueLines issues={state.issues} />
-            </Alert>
-          </FormGridItem>
-        )}
-        <FormGridItem span={12}>
-          <Alert tone="info" variant="inline" testId="e-invoice-help">
-            {t.help}
-          </Alert>
-        </FormGridItem>
-      </FormGrid>
+      {facts}
     </ContentCard>
   );
 };
@@ -330,5 +408,5 @@ const EDocumentDialog = ({
   );
 };
 
-export { useEDocument };
+export { DraftIssues, useEDocument };
 export type { EDocumentNumbers, EDocumentPort };

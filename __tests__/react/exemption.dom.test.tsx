@@ -11,7 +11,7 @@ import {
   SalesInvoicePage,
 } from "../../lib/react";
 import type { SalesInvoicePort, SalesInvoiceRow } from "../../lib/react";
-import { violationsInBothThemes } from "../support/dom";
+import { accessibilityViolations } from "../support/dom";
 import { pct, tl } from "../support/units";
 
 const [FIRST, SECOND] = EXEMPTION_OPTIONS as unknown as [
@@ -120,7 +120,7 @@ test("issuing asks once for the lines without a code, and goes on with it", asyn
   expect(dialog.textContent).toContain("nedeni yazılmamış 2 satıra yazılır.");
   expect(dialog.textContent).not.toContain(FIRST.label);
   expect(screen.queryAllByRole("checkbox")).toEqual([]);
-  expect(await violationsInBothThemes(dialog)).toEqual([]);
+  expect(await accessibilityViolations(dialog)).toEqual([]);
   await press("Faturayı kes");
   expect(dialog.textContent).toContain("KDV istisna kodunu seçin.");
   expect(port.issue).not.toHaveBeenCalled();

@@ -31,6 +31,7 @@ const PURE_EXPORTS = [
   "defineDocumentType",
   "dispatchNumberOf",
   "documentFields",
+  "documentRecordLines",
   "eArchivePortalSheet",
   "eInvoiceIssues",
   "eInvoiceXml",

@@ -364,7 +364,13 @@ const convert = (
       });
     });
     if (asked !== null && asked.size > 0) ctx.fail("LINE_NOT_FOUND");
-    if (lines.length === 0) ctx.fail("NOTHING_REMAINING");
+    if (lines.length === 0)
+      // Given back whole, unless the caller asked for no quantity of what is left.
+      ctx.fail(
+        target.role === "return" && asked === null
+          ? "NOTHING_TO_RETURN"
+          : "NOTHING_REMAINING"
+      );
     const header = draftInputOf(first, []);
     return createDraft(ctx, {
       ...header,

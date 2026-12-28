@@ -230,6 +230,7 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     SOURCE_MIXED:
       "Aktarılan belgelerin carisi aynı olmalı; para birimi ve fiyatların KDV dahil ya da hariç oluşu da aktarıldıkları belgedeki gibi olmalı.",
     NOTHING_REMAINING: "Kaynak belgelerde aktarılacak miktar kalmadı.",
+    NOTHING_TO_RETURN: "Bu faturanın iadesi zaten kesilmiş.",
     MORE_THAN_ORDERED:
       "{line}. satırda siparişten kalan {remaining}, siz {quantity} yazdınız. Fazlası da alınsın mı?",
     QUANTITY_EXCEEDS_REMAINING:
@@ -243,6 +244,8 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     NOT_CLOSABLE: "Bu belge elle kapatılamaz.",
     NOT_CLOSED: "Belge elle kapatılmamış.",
     OUTCOME_NOT_ALLOWED: "Yalnız kesinleşmiş ve açık teklif sonuçlandırılır.",
+    OUTCOME_IN_USE:
+      "Bu tekliften {document} düzenlenmiş; önce onu iptal edin, sonra kararı geri alın.",
     LINK_SELF: "Bir belge kendisine bağlanamaz.",
     ALREADY_REJECTED: "Belge alıcı tarafından reddedilmiş.",
     REJECT_NOT_ALLOWED: "Yalnız fatura ve iade faturası reddedilir.",

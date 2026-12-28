@@ -1,15 +1,17 @@
 import { defineRecord, serviceRecordOps } from "@handijitcom/engine-kit";
 import type { RecordService } from "@handijitcom/engine-kit";
-import { describe, expect, expectTypeOf, test } from "vitest";
+import { describe, expect, expectTypeOf, test, vi } from "vitest";
 
 import {
   COMMERCIAL_DOCUMENT_TEXTS,
+  commercialDocumentPrintData,
   documentFields,
+  documentRecordLines,
   isCommercialDocumentError,
   mergeCommercialDocumentTexts,
   seriesFields,
 } from "../../lib/index";
-import type { DraftInput } from "../../lib/index";
+import type { CommercialDocument, DraftInput } from "../../lib/index";
 import {
   createSalesInvoices,
   documentRecordService,
@@ -252,6 +254,33 @@ describe("the documents as a record", () => {
     ).toEqual([cheap.id]);
   });
 
+  test("a search finds by the engine's own column too, beside the package's words", () => {
+    const plates = new Map<string, string>();
+    const search = vi.fn((text: string) =>
+      [...plates].flatMap(([id, plate]) => (plate.includes(text) ? [id] : []))
+    );
+    const { record, ids, draft, issue } = open({
+      row: ({ id }) => ({ plate: plates.get(id) ?? null }),
+      search,
+    });
+    const first = issue(50);
+    const second = issue(80);
+    const other = draft(10, { note: "34 için" });
+    plates.set(first.id, "34 ABC 123");
+    expect(record.get(first.id)).toMatchObject({ plate: "34 ABC 123" });
+    expect(ids({ search: " 34 ABC " })).toEqual([first.id]);
+    expect(search).toHaveBeenLastCalledWith("34 ABC");
+    expect(ids({ search: "34" }).sort()).toEqual([first.id, other.id].sort());
+    expect(ids({ search: "34", filters: { status: ["draft"] } })).toEqual([
+      other.id,
+    ]);
+    expect(ids({ search: "yok" })).toEqual([]);
+    search.mockClear();
+    expect(ids()).toHaveLength(3);
+    expect(ids({ search: "  " })).toContain(second.id);
+    expect(search).not.toHaveBeenCalled();
+  });
+
   test("by the customer in Turkish order, one without a customer last either way", () => {
     const { service, record, draft } = open();
     const named = (name: string) =>
@@ -457,6 +486,82 @@ describe("the invoices an invoice is linked to", () => {
     );
     expect(messages.join(" ")).toContain("Hasta kartında hastanın adını");
     expect(messages.join(" ")).not.toMatch(/müşteri/i);
+  });
+});
+
+describe("the open record's lines", () => {
+  test.each([true, false])(
+    "say what the printout says; prices with VAT: %s",
+    (pricesIncludeVat) => {
+      const { record, draft, service } = open();
+      const { id } = draft(0, {
+        pricesIncludeVat,
+        lines: [
+          {
+            description: "Kablo",
+            quantity: q(2.5),
+            unitCode: "MTR",
+            unitPrice: p(120),
+            vatRate: pct(20),
+            discountRates: [pct(10)],
+            note: "Siyah",
+          },
+          {
+            description: "Montaj",
+            quantity: q(1),
+            unitPrice: p(50),
+            vatRate: pct(20),
+          },
+        ],
+      });
+      const lines = record.get(id)?.lines;
+      expect(lines).toMatchObject([
+        {
+          description: "Kablo",
+          quantity: q(2.5),
+          unit: "m",
+          unit_price: p(120),
+          amount: 27_000,
+          note: "Siyah",
+        },
+        { description: "Montaj", amount: 5000, note: null },
+      ]);
+      const document = service.get(id) as CommercialDocument;
+      const printed = commercialDocumentPrintData(document, {
+        company: { name: "Usta" },
+      }).lines;
+      expect(lines?.map(({ amount }) => amount)).toEqual(
+        printed.map(({ amount }) => amount)
+      );
+      // A list's row does not carry them.
+      expect(record.list(ask()).rows[0]).not.toHaveProperty("lines");
+    }
+  );
+
+  test("a line without a unit has none; one outside the price is left out", () => {
+    const { service, ali } = open();
+    const { id } = service.createDraft({
+      type: "quote",
+      date: "2026-11-10",
+      accountId: ali,
+      lines: [
+        {
+          description: "Montaj",
+          quantity: q(1),
+          unitCode: null,
+          unitPrice: p(5),
+        },
+        {
+          description: "Nakliye",
+          quantity: q(1),
+          unitPrice: p(9),
+          inclusion: "excluded",
+        },
+      ],
+    });
+    expect(
+      documentRecordLines(service.get(id) as CommercialDocument)
+    ).toMatchObject([{ description: "Montaj", unit: null }]);
   });
 });
 
