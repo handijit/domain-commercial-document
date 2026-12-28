@@ -310,6 +310,13 @@ test("the columns no line fills are left out; and so are the party's empty boxes
   expect(
     shown(one("sales_invoice", bare, { phone: "0532 111 22 33" }))
   ).toEqual(["Telefon"]);
+  // The card keeps "+90532…"; a paper is read by a person. A foreign number stays as it was typed.
+  const stored = one("sales_invoice", bare, { phone: "+905321112233" });
+  expect(stored).toContain("0532 111 22 33");
+  expect(stored).not.toContain("+905321112233");
+  expect(one("sales_invoice", bare, { phone: "+4917612345678" })).toContain(
+    "+4917612345678"
+  );
 
   const nobody = page({
     ...draft(world, { type: "quote", lines: bare }),

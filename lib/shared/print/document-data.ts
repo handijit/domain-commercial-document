@@ -3,6 +3,7 @@ import { BASE_CURRENCY } from "@handijitcom/decimal";
 import type { Kurus, Pct2, Price4, Qty4, Rate6 } from "@handijitcom/decimal";
 import type { DocumentCompany } from "@handijitcom/document-theme";
 import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
+import { formatPhone } from "@handijitcom/tr";
 import { findCode, UNIT_CODES } from "@handijitcom/tr-codes";
 
 import type {
@@ -423,7 +424,10 @@ const commercialDocumentPrintData = (
     },
     purpose: purpose.trim(),
     about: about.filter(({ value }) => isFilled(value)),
-    party,
+    party:
+      party === null
+        ? null
+        : { ...party, phone: formatPhone(party.phone) ?? party.phone },
     partyAddress:
       party === null
         ? ""

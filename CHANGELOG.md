@@ -6,6 +6,11 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The party's telephone is printed the way it is read out (`0532 700 10 01`), not the way it is stored (`+905327001001`); a
+  number that is not a Turkish one is printed as it was typed.
+
 ## [2.31.0] - 2026-12-28
 
 ### Added
