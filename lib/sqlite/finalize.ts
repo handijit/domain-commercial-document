@@ -35,7 +35,14 @@ import {
   roleOf,
 } from "./chain";
 import type { Context } from "./context";
-import { calculationOf, draftInputOf, sayExemption } from "./drafts";
+import {
+  calculationOf,
+  carriedValues,
+  documentAmounts,
+  draftInputOf,
+  lineAmounts,
+  sayExemption,
+} from "./drafts";
 import { LIVE_FINAL } from "./facts";
 import {
   closedByHand,
@@ -449,18 +456,9 @@ const finalize = (
       const result = calculation.result.lines[index] as DocumentLineResult;
       ctx.stores.line.update(line.id, line.version, {
         discount_amount: carried[index]?.discountAmount,
+        ...carriedValues(carried[index]?.carriedDiscount ?? null),
         special_vat_base: carried[index]?.specialVatBase,
-        gross_amount: result.gross,
-        line_discount: result.lineDiscount,
-        allocated_discount: result.allocatedDiscount,
-        base_amount: result.base,
-        otv_amount: result.otv,
-        other_tax_amount: result.otherTax,
-        vat_amount: result.vat,
-        withholding_amount: result.withholding,
-        stopaj_amount: result.stopaj,
-        line_total: result.total,
-        payable_amount: result.payable,
+        ...lineAmounts(result),
         finalized_at: finalizedAt,
       });
     });
@@ -469,25 +467,7 @@ const finalize = (
       series_id: seriesId,
       number,
       scenario: options.scenario ?? row.scenario,
-      line_total: totals.lineTotal,
-      discount_total: totals.discountTotal,
-      document_discount: totals.documentDiscount,
-      subtotal: totals.subtotal,
-      otv_total: totals.otvTotal,
-      other_tax_total: totals.otherTaxTotal,
-      vat_total: totals.vatTotal,
-      withholding_total: totals.withholdingTotal,
-      stopaj_total: totals.stopajTotal,
-      grand_total: totals.grandTotal,
-      payable_amount: totals.payable,
-      subtotal_base: baseTotals.subtotal,
-      otv_total_base: baseTotals.otvTotal,
-      other_tax_total_base: baseTotals.otherTaxTotal,
-      vat_total_base: baseTotals.vatTotal,
-      withholding_total_base: baseTotals.withholdingTotal,
-      stopaj_total_base: baseTotals.stopajTotal,
-      grand_total_base: baseTotals.grandTotal,
-      payable_base: baseTotals.payable,
+      ...documentAmounts(calculation),
       movement_id: movementId,
       finalized_at: finalizedAt,
     });

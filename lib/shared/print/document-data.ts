@@ -94,12 +94,17 @@ const unitNameOf = (
   );
 };
 
+/** What a line's own discounts took off it, without what came from an earlier document's whole. */
+const ownDiscountOf = (line: CommercialDocument["lines"][number]): Kurus =>
+  (line.lineDiscount -
+    Math.min(line.lineDiscount, line.carriedDiscount?.amount ?? 0)) as Kurus;
+
 /**
  * What a line costs after its own discounts, on the document's own price basis. The discount of
- * the whole document is a row of the breakdown, never spread over the lines.
+ * a whole document, this one's or an earlier one's, is a row of the breakdown, never on the lines.
  */
 const lineAmountOf = (line: CommercialDocument["lines"][number]): Kurus =>
-  (line.grossAmount - line.lineDiscount) as Kurus;
+  (line.grossAmount - ownDiscountOf(line)) as Kurus;
 
 const isFilled = (value: string | null | undefined): boolean =>
   value !== null && value !== undefined && value.trim() !== "";
@@ -257,6 +262,27 @@ const commercialDocumentLiveData = (
 };
 
 /**
+ * Which paper of a document is kept, for the `frozen` of doc-template's `createOutputs`: false for
+ * a draft, true for a final document as it was issued. An order whose discount was changed since has
+ * a paper of its own for each discount; the ones printed before stay.
+ */
+const commercialDocumentPaper = ({
+  documentDiscountInput: discount,
+  isDiscountChanged,
+  storedStatus,
+}: Pick<
+  CommercialDocument,
+  "documentDiscountInput" | "isDiscountChanged" | "storedStatus"
+>): boolean | string => {
+  if (storedStatus !== "final") return false;
+  if (!isDiscountChanged) return true;
+  if (discount === null) return "discount-none";
+  return "rate" in discount
+    ? `discount-rate-${String(discount.rate)}`
+    : `discount-amount-${String(discount.amount)}`;
+};
+
+/**
  * A dispatch's lines as its paper lists them: goods that differ in nothing the paper says (the same
  * product of the same lot, shipped box by box) are one row with their quantities added up. The
  * amounts, which this paper does not print, are added up too.
@@ -329,7 +355,7 @@ const commercialDocumentPrintData = (
       unit: unitNameOf(line.unitCode, texts),
       unitPrice: line.unitPrice,
       discountRates: line.discountRates,
-      discount: line.lineDiscount,
+      discount: ownDiscountOf(line),
       vatRate: line.vatRate,
       vat: line.vatAmount,
       amount: lineAmountOf(line),
@@ -453,6 +479,7 @@ const dispatchNumberOf = (
 export {
   dispatchNumberOf,
   commercialDocumentLiveData,
+  commercialDocumentPaper,
   commercialDocumentPrintData,
   lineAmountOf,
   unitNameOf,

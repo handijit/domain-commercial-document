@@ -24,7 +24,7 @@ Printed layouts are `@handijitcom/doc-template` templates in `@handijitcom/docum
 the invoice's says it is not the e-document.
 
 - No runtime dependency of its own: every import is a `@handijitcom` peer.
-- Three entries: pure (`.`, 44.8 kB gzip), SQLite (`/sqlite`, 54.6 kB) and React (`/react`,
+- Three entries: pure (`.`, 45.7 kB gzip), SQLite (`/sqlite`, 56.5 kB) and React (`/react`,
   17.4 kB); ESM and CommonJS with types for both.
 - 265 tests, 100 % statements, branches, functions and lines; the e-invoice files are checked
   against GİB's own schema and schematron.
@@ -146,7 +146,14 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
   document's rate `Rate6`. A document's lira totals are kept at its fixed rate.
 - **The chain:** a line made from a final line (`sourceLineId`) takes what is left of it (an
   order's undelivered quantity, a dispatch's uninvoiced, an invoice's unreturned) and its share of
-  the source's amount discounts, the kuruş remainder on the part that takes the rest.
+  the source's amount discounts, the kuruş remainder on the part that takes the rest. What the source gave
+  on its whole is kept apart (`carriedDiscount: { amount, rate, from }`) and shown under the lines, as the
+  source shows it. It follows the draft's lines; `dropsCarriedDiscount: true` on a draft leaves it out, and no
+  later part takes it instead.
+- **An approved order's discount** may change until it is invoiced: `setDocumentDiscount(id, { amount } | { rate } | null)`
+  answers `{ document, before }`, and `before` given back undoes it. A cancelled, closed or invoiced order and a
+  discount over the order's lines are refused with the reason (`details`). The order's row stays as it was issued; the
+  new amounts are laid over it wherever it is read, and what is made from it carries the new discount.
 - **Special VAT base** (özel matrah, KDV Kanunu madde 23): a line's `specialVatBase`, without VAT and
   after its own discounts, is what its VAT is taken on (what is left of the price after the
   bullion's value or the purchase price), with GİB's code in `exemptionCode` (801–812). The
@@ -181,7 +188,7 @@ uploads to his own integrator ([E-invoice file](#e-invoice-file)).
 | `BUILT_IN_DOCUMENT_TYPES`, `SALES_INVOICE_TYPES`, `defineDocumentType`, `createTypeRegistry`                                                                                                                             | The built-in types (the sales invoice and its return in `SALES_INVOICE_TYPES`) and a sector package's own.                                                                                                                                                                                                                                                                                                                                                       |
 | `formatDocumentNumber`, `parseDocumentNumber`, `isDocumentNumber`, `isSeriesPrefix`, `MAX_RUNNING_NUMBER`                                                                                                                | GİB's 16-character number.                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `progressFieldsOf`, `limitFieldOf`, `remainingOf`, `carriedShares`, `stockLinesOf`, `resolveState`, `compareRevisions`                                                                                                   | The chain's rules and a document's state.                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `commercialDocumentPrintData`, `commercialDocumentLiveData`, `commercialDocumentTemplates`, `layoutOf`, `COMMERCIAL_DOCUMENT_TEMPLATE_KEYS`                                                                              | A document as a template's data, and the `invoice`, `offer`, `dispatch` and `receipt` templates to install in the program's doc-template store. Only the program's company is printed. `commercialDocumentTemplates(texts, { beforeFooter })` prints a piece of template above the invoice's footer (a sentence of the program), its values given beside the print data: `{ ...printData, warranty }` ([Printing a final document](#printing-a-final-document)). |
+| `commercialDocumentPrintData`, `commercialDocumentLiveData`, `commercialDocumentPaper`, `commercialDocumentTemplates`, `layoutOf`, `COMMERCIAL_DOCUMENT_TEMPLATE_KEYS`                                                   | A document as a template's data, and the `invoice`, `offer`, `dispatch` and `receipt` templates to install in the program's doc-template store. Only the program's company is printed. `commercialDocumentTemplates(texts, { beforeFooter })` prints a piece of template above the invoice's footer (a sentence of the program), its values given beside the print data: `{ ...printData, warranty }` ([Printing a final document](#printing-a-final-document)). |
 | `CommercialDocumentError`, `isCommercialDocumentError`, `commercialDocumentError`, `COMMERCIAL_DOCUMENT_REFUSAL_CODES`                                                                                                   | The refusals (see [Refusals](#refusals)).                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `eInvoiceXml(document, options)`, `eInvoiceIssues(document, options)`                                                                                                                                                    | A final sales invoice or return as GİB's UBL-TR e-invoice file, and what stops one ([E-invoice file](#e-invoice-file)).                                                                                                                                                                                                                                                                                                                                          |
 | `readReceivedInvoice(xml, { texts? })`                                                                                                                                                                                   | A received e-Fatura or e-Arşiv invoice's UBL-TR file as a supplier, a number, a day and lines to draft a purchase invoice from; the signature is not checked.                                                                                                                                                                                                                                                                                                    |
@@ -215,14 +222,14 @@ payment plan of `@handijitcom/domain-billing-schedule`), and takes them back whe
 domain-party merges two (`createPartyStore`'s `onAccountMerge`); a final document keeps its number,
 its amounts and the party it was issued to.
 
-| Group    | Operations                                                                                                                                                                                                                                     |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                                                                                           |
-| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                                                                                                                 |
-| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport`, `recordEDocument`, `recordFormNumber`, `recordDispatchNumber`, `recordDeliveryDate` |
-| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                                                                                                        |
-| Reads    | `get`, `list`, `events`, `types`                                                                                                                                                                                                               |
-| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                                                                                          |
+| Group    | Operations                                                                                                                                                                                                                                                            |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Drafts   | `createDraft`, `updateDraft`, `removeDraft`, `restoreDraft`, `calculate`, `validate`, `setHold`, `returnToPreparer`, `markDiscussed`                                                                                                                                  |
+| Approval | `requestApproval`, `approve`, `rejectApproval`                                                                                                                                                                                                                        |
+| Final    | `finalize`, `cancel`, `reject`, `close`, `reopen`, `setOutcome`, `addReference`, `recordSent`, `recordFollowUp`, `recordUndelivered`, `excludeFromExport`, `recordEDocument`, `recordFormNumber`, `recordDispatchNumber`, `recordDeliveryDate`, `setDocumentDiscount` |
+| Chain    | `convert`, `revise`, `compareRevisions`, `remaining`, `links`, `uninvoicedDispatches`, `undelivered`, `rebuildProgress`                                                                                                                                               |
+| Reads    | `get`, `list`, `events`, `types`                                                                                                                                                                                                                                      |
+| Cards    | `series` (`create`, `update`, `remove`, `get`, `list`, `takeOver`, `peekNext`), `vehicles`, `drivers`                                                                                                                                                                 |
 
 The schema: `migrateCommercialDocumentSchema(db, { transaction? })` after `migratePartySchema`,
 `COMMERCIAL_DOCUMENT_SCHEMA_VERSION` steps (the seventh indexes the words of the documents there are, the
@@ -488,12 +495,15 @@ ETTN.
 A printed line has one price, the document's own (`pricesIncludeVat`: with VAT or without it), and
 `quantity × unitPrice − discount` is its `amount`. No line has a VAT column: VAT stands in the breakdown at the
 bottom only, whose first row then says "KDV hariç". The discount of the whole document (`documentDiscount`) stands there
-too, "İskonto" or "İskonto (%10)", and is not spread over the lines; beside it the lines' own are "Satır iskontoları". The e-invoice's file and the portal's sheet are always without
+too, "İskonto" or "İskonto (%10)", and is not spread over the lines; beside it the lines' own are "Satır iskontoları". The discount that came from the quote, proforma or order the document is
+made from stands there the same way; beside one of the document's own it says whose it is ("Tekliften gelen iskonto (%10)").
+Sources with different rates have no rate on the row. The e-invoice's file and the portal's sheet are always without
 VAT, line by line. A unit is printed by its name; a code nobody named is left out.
 
 ```ts
 import {
   commercialDocumentLiveData,
+  commercialDocumentPaper,
   commercialDocumentPrintData,
   commercialDocumentTemplates,
 } from "@handijitcom/domain-commercial-document";
@@ -508,7 +518,7 @@ outputs.register({
     ...commercialDocumentPrintData(documents.get(id), { company }),
     warranty: warrantyOf(id),
   }),
-  frozen: (id) => documents.get(id).storedStatus === "final",
+  frozen: (id) => commercialDocumentPaper(documents.get(id)),
   live: (id) => commercialDocumentLiveData(documents.get(id)),
 });
 
@@ -518,6 +528,9 @@ data.transaction(() => {
   outputs.render({ output: "invoice", record: issued.id });
 });
 ```
+
+`commercialDocumentPaper(document)` is false for a draft and true for a final document. An order whose discount was changed
+since has a paper of its own for each discount, so its next printout says the new one and the earlier ones stay.
 
 Keeping the first printout is the **engine's** step: neither `finalize` nor `createSalesInvoices`'
 `issue` prints, and the package's code takes only types from doc-template. The engine renders the
@@ -670,8 +683,8 @@ this one answer 38,805 random calls of the pure entry and 150 random SQLite scen
 
 | File               | Gzip     | Budget   |
 | ------------------ | -------- | -------- |
-| `build/index.mjs`  | 44.81 kB | 46.00 kB |
-| `build/sqlite.mjs` | 54.56 kB | 55.50 kB |
+| `build/index.mjs`  | 45.73 kB | 46.30 kB |
+| `build/sqlite.mjs` | 56.50 kB | 57.20 kB |
 | `build/react.mjs`  | 17.44 kB | 18.00 kB |
 | `build/styles.css` | 0.67 kB  | 0.95 kB  |
 

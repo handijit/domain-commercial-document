@@ -56,6 +56,7 @@ import {
   toTotals,
   toVatCorrections,
   toVatRounding,
+  withAgreedDiscount,
 } from "./rows";
 
 /** What the receiver did not take of a dispatch line (Σ `despatch_undelivered`). */
@@ -218,9 +219,11 @@ const readFor = <Item, Read>(
 /** The documents as the API gives them, their states worked out from their ledgers and chains. */
 const readDocuments = (
   ctx: Context,
-  rows: readonly DocumentRow[],
+  stored: readonly DocumentRow[],
   { withLines }: { withLines: boolean }
 ): CommercialDocument[] => {
+  const agreed = stored.map(withAgreedDiscount);
+  const rows = agreed.map(({ row }) => row);
   const events = eventsAt(
     ctx,
     rows.map(({ id }) => id)
@@ -257,8 +260,10 @@ const readDocuments = (
       row,
       {
         events: events[at] as EventRow[],
-        lineRows: lines[at] ?? [],
-        taxRows: taxes[at] ?? [],
+        lineRows: (lines[at] ?? []).map((line) =>
+          (agreed[at] as (typeof agreed)[number]).line(line)
+        ),
+        taxRows: agreed[at]?.taxes ?? taxes[at] ?? [],
         carried: carried[at],
         converted: converted[at] === true,
         openAmount: open[at] ?? null,
@@ -425,6 +430,8 @@ const documentFrom = (
     pricesIncludeVat: row.prices_include_vat === 1,
     vatRounding: toVatRounding(row),
     documentDiscountInput: toDiscount(row),
+    isDiscountChanged: row.agreed_discount_json !== null,
+    dropsCarriedDiscount: row.drops_carried_discount === 1,
     vatCorrections: toVatCorrections(row),
     invoiceKind: row.invoice_kind,
     scenario: row.scenario,
@@ -531,12 +538,32 @@ const SORT_COLUMNS: Readonly<
   updatedAt: "updated_at",
 };
 
+/**
+ * The column a document of the list is ordered by. An amount is ordered as it stands now: a final
+ * order's discount may have changed it since, and its JSON is read only where there is one.
+ */
+const sortSql = (by: keyof typeof SORT_COLUMNS): string => {
+  const column = SORT_COLUMNS[by];
+  return AGREED_AMOUNTS.has(by)
+    ? `CASE WHEN d.agreed_discount_json IS NULL THEN d.${column}
+        ELSE COALESCE(d.agreed_discount_json -> 'document' ->> '${column}', d.${column}) END`
+    : `d.${column}`;
+};
+
 /** The orders whose column may be empty; an empty value goes last. */
 const EMPTY_LAST: ReadonlySet<DocumentSortKey> = new Set<DocumentSortKey>([
   "number",
   "dueDate",
   "eDocumentNumber",
   "finalizedAt",
+]);
+
+/** The orders by an amount a changed discount changes. */
+const AGREED_AMOUNTS: ReadonlySet<DocumentSortKey> = new Set<DocumentSortKey>([
+  "subtotal",
+  "vatTotal",
+  "withholdingTotal",
+  "payable",
 ]);
 
 /** Newest first: by day, then number, the drafts of a day (no number) after its documents. */
@@ -753,11 +780,7 @@ const listDocuments = (
     by !== "party" &&
     by !== "status"
   ) {
-    const orderBy = orderSql(
-      "d",
-      sort,
-      by === undefined ? "" : `d.${SORT_COLUMNS[by]}`
-    );
+    const orderBy = orderSql("d", sort, by === undefined ? "" : sortSql(by));
     const isByType =
       types.length > 1 &&
       made.length === 0 &&
@@ -815,7 +838,7 @@ const listDocuments = (
       ? "NULL"
       : by === "party"
         ? "d.party_name"
-        : `d.${SORT_COLUMNS[by]}`;
+        : sortSql(by);
   const orderedBy =
     by === "status"
       ? `CASE ${stateSql(ctx)} ${STATUS_ORDER.map((status, at) => `WHEN '${status}' THEN ${String(at)}`).join(" ")} END`

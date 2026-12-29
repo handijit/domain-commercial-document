@@ -86,6 +86,7 @@ export {
 } from "./shared/numbers";
 export {
   commercialDocumentLiveData,
+  commercialDocumentPaper,
   dispatchNumberOf,
   commercialDocumentPrintData,
 } from "./shared/print/document-data";
@@ -155,6 +156,7 @@ export type {
   ClosedBy,
   CommercialDocument,
   DocumentDirection,
+  CarriedDiscount,
   DocumentDiscount,
   DocumentEventKind,
   DocumentEventRecord,

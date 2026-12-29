@@ -271,6 +271,13 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     DISPATCH_NUMBER_NOT_ALLOWED:
       "İrsaliye numarası yalnız mal çıkışı yapan sevk belgesine yazılır.",
     DELIVERY_DATE_NOT_ALLOWED: "Teslim tarihi yalnız siparişte değişir.",
+    DISCOUNT_NOT_ALLOWED:
+      "İskonto yalnız onaylanmış ve açık siparişte değişir; bu belge {status}.",
+    DISCOUNT_ORDER_ONLY:
+      "Kesinleşmiş belgenin iskontosu değişmez; yalnız siparişte değişir.",
+    DISCOUNT_ORDER_INVOICED:
+      "Bu siparişten {number} numaralı fatura kesilmiş; iskontoyu değiştirmek için önce faturayı iptal edin.",
+    DISCOUNT_TOO_LARGE: "İskonto siparişin tutarını ({limit}) aşamaz.",
     NOT_SALES_INVOICE:
       "Bu işlem yalnız satış faturasında ve satış iade faturasında yapılır.",
     RECORD_NOT_CREATED:
@@ -289,6 +296,15 @@ const COMMERCIAL_DOCUMENT_TEXTS = {
     linesWithoutVat: "{label} (KDV hariç)",
     /** The lines' own discounts, in a document that has a discount of its own too. */
     lineDiscounts: "Satır iskontoları",
+    /** The discount of the document the lines come from, beside one of the document's own. */
+    carriedDiscount: {
+      quote: "Tekliften gelen iskonto",
+      proforma: "Proformadan gelen iskonto",
+      order: "Siparişten gelen iskonto",
+      dispatch: "İrsaliyeden gelen iskonto",
+      invoice: "Faturadan gelen iskonto",
+      other: "Önceki belgelerden gelen iskonto",
+    },
     /** The subtitle under the document's name: its number. */
     number: "No: {number}",
     /** Stamped on a document that is not final yet, or cancelled. */

@@ -243,6 +243,17 @@ type DocumentDiscount =
       readonly rate: Pct2;
     };
 /**
+ * How much of a line's `discountAmount` is its source document's own discount (2.32): a page and a
+ * paper show it under the lines, where the source did, never on the line.
+ */
+type CarriedDiscount = {
+  readonly amount: Kurus;
+  /** The rate the source's discount was given as; null for an amount, or for two together. */
+  readonly rate: Pct2 | null;
+  /** The role of the document it comes from. */
+  readonly from: DocumentRole;
+};
+/**
  * What the supplier's invoice has beside the VAT worked out on the lines of a rate: its own VAT
  * less this one, a few kuruş either way. It was said of the lines as they were: once the rate's
  * base (`base`) is another, it counts no more. It is the paper's, so it goes with no document
@@ -276,6 +287,8 @@ type LineInput = {
    * its share of the source line's amount discounts, whatever is given here.
    */
   readonly discountAmount?: Kurus;
+  /** 2.32: the chain's, as `discountAmount` is: what is given here is not saved. */
+  readonly carriedDiscount?: CarriedDiscount | null;
   readonly vatRate?: Pct2;
   readonly exemptionCode?: string | null;
   /**
@@ -346,6 +359,11 @@ type DraftInput = {
   readonly vatRounding?: VatRounding;
   readonly documentDiscount?: DocumentDiscount | null;
   /**
+   * 2.32: the discount the sources gave on their whole is not carried on to this document. False or
+   * left out: each line has its share of it.
+   */
+  readonly dropsCarriedDiscount?: boolean;
+  /**
    * Where the supplier's VAT is not the one worked out, a rate each; only on a document a
    * supplier wrote (`takesSupplierVat`). A rate no line has is left out.
    */
@@ -395,6 +413,8 @@ type DocumentLine = {
   readonly unitPrice: Price4;
   readonly discountRates: readonly Pct2[];
   readonly discountAmount: Kurus;
+  /** How much of `discountAmount` is the source document's own discount; null for none. */
+  readonly carriedDiscount: CarriedDiscount | null;
   readonly vatRate: Pct2;
   readonly exemptionCode: string | null;
   /** The special VAT base as entered (özel matrah), or null when VAT is on the whole amount. */
@@ -500,6 +520,9 @@ type CommercialDocument = {
   readonly pricesIncludeVat: boolean;
   readonly vatRounding: VatRounding;
   readonly documentDiscountInput: DocumentDiscount | null;
+  /** Whether a final order's discount was changed since (`setDocumentDiscount`). */
+  readonly isDiscountChanged: boolean;
+  readonly dropsCarriedDiscount: boolean;
   /** What the supplier's VAT is beside the one worked out, a rate each; empty for none. */
   readonly vatCorrections: readonly VatCorrection[];
   readonly invoiceKind: string | null;
@@ -881,6 +904,7 @@ type DocumentEventRecord = {
 };
 
 export type {
+  CarriedDiscount,
   AccountEffect,
   BaseTotals,
   ClosedBy,

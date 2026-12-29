@@ -7,12 +7,14 @@ import {
   progressFieldsOf,
 } from "@handijitcom/domain-commercial-document";
 import type {
+  CarriedDiscount,
   DocumentRole,
   LineInput,
 } from "@handijitcom/domain-commercial-document";
 
 import type { Context } from "./context";
 import { LIVE_FINAL } from "./read";
+import { withAgreedDiscount } from "./rows";
 
 // The amount discounts on the chain (engine specification §4.4 rule 16): a line made from a
 // source line carries its share of the source line's amount discounts (its own `discountAmount`
@@ -21,6 +23,11 @@ import { LIVE_FINAL } from "./read";
 // that takes the rest. The parts that came before are tracked: a source line's amount is never
 // given twice and all its parts add up to it exactly. The amount is the chain's, worked out
 // whenever the draft is saved and again at `finalize`, so a part finalized meanwhile is counted.
+//
+// How much of that share its source's document gave on its whole is kept beside it
+// (`carriedDiscount`), so a page and a paper show it under the lines as the source did. A draft may
+// leave that part out (`dropsCarriedDiscount`): its lines keep the source lines' own discounts, and
+// what it left out is not given to a later part.
 //
 // A source line's special VAT base (özel matrah) is shared the same way, from what its VAT was
 // taken on (its document's discount already off it). A conversion fills it in; a return keeps
@@ -31,6 +38,7 @@ import { LIVE_FINAL } from "./read";
 type CarryLine = LineInput & {
   readonly sourceLineId: string | null;
   readonly discountAmount: Kurus;
+  readonly carriedDiscount: CarriedDiscount | null;
   readonly specialVatBase: Kurus | null;
 };
 
@@ -39,18 +47,34 @@ type CarryHeader = {
   readonly date: string;
   readonly currency?: string;
   readonly pricesIncludeVat?: boolean;
+  readonly dropsCarriedDiscount?: boolean;
 };
 
 type SourceRow = {
+  id: string;
   quantity: number;
   discount_amount: number;
+  carried_discount: number;
+  carried_discount_rate: number | null;
   allocated_discount: number;
   special_vat_base: number | null;
   base_amount: number;
   vat_amount: number;
   vat_rate: number;
   prices_include_vat: number;
-  doc_type: string;
+  document_id: string;
+};
+
+/** What is left of a source line for a target role. */
+type SourceLeft = {
+  /** Its amount discounts, its share of its documents' included. */
+  readonly amount: number;
+  /** Of `amount`, what its document, or one before it, gave on its whole. */
+  readonly carried: number;
+  readonly rate: Pct2 | null;
+  readonly role: DocumentRole;
+  readonly special: number | null;
+  readonly quantity: number;
 };
 
 const roleOf = (ctx: Context, type: string): DocumentRole =>
@@ -65,18 +89,25 @@ const leftOf = (
   ctx: Context,
   sourceLineId: string,
   targetRole: DocumentRole
-): { amount: number; special: number | null; quantity: number } => {
+): SourceLeft => {
   // The draft's and finalize's checks found the source line first.
-  const source = ctx.get<SourceRow>(
-    `SELECT l.quantity, l.discount_amount, l.allocated_discount, l.special_vat_base, l.base_amount,
-            l.vat_amount, l.vat_rate, d.prices_include_vat, d.type AS doc_type
-       FROM commercialdocument_line l JOIN commercialdocument_document d ON d.id = l.document_id WHERE l.id = ?`,
+  const stored = ctx.get<SourceRow>(
+    `SELECT id, document_id, quantity, discount_amount, carried_discount, carried_discount_rate,
+            allocated_discount, special_vat_base, base_amount, vat_amount, vat_rate
+       FROM commercialdocument_line WHERE id = ?`,
     sourceLineId
   ) as SourceRow;
-  const sourceRole = roleOf(ctx, source.doc_type);
+  // An order's discount may have changed since it was made final.
+  const agreed = withAgreedDiscount(ctx.documentRow(stored.document_id));
+  const source = agreed.line(stored);
+  const document = agreed.row;
+  const sourceRole = roleOf(ctx, document.type);
   const field = limitFieldOf(targetRole, sourceRole);
+  const own = source.discount_amount - source.carried_discount;
+  const wholeCarried = source.carried_discount + source.allocated_discount;
   let amount = source.discount_amount + source.allocated_discount;
-  const own =
+  let carried = wholeCarried;
+  const base =
     source.special_vat_base === null
       ? null
       : (lineVatBase(
@@ -87,19 +118,22 @@ const leftOf = (
             vatAmount: source.vat_amount as Kurus,
             vatRate: source.vat_rate as Pct2,
           },
-          source.prices_include_vat === 1
+          document.prices_include_vat === 1
         ) as number);
-  const whole = own ?? 0;
-  let special = own;
+  const whole = base ?? 0;
+  let special = base;
   let quantity = source.quantity;
   if (field !== null)
     for (const part of ctx.all<{
       quantity: number;
       discount_amount: number;
+      carried_discount: number;
       special_vat_base: number | null;
       type: string;
+      drops_carried_discount: number;
     }>(
-      `SELECT l.quantity, l.discount_amount, l.special_vat_base, d.type FROM commercialdocument_line l
+      `SELECT l.quantity, l.discount_amount, l.carried_discount, l.special_vat_base, d.type,
+              d.drops_carried_discount FROM commercialdocument_line l
          JOIN commercialdocument_document d ON d.id = l.document_id
         WHERE l.source_line_id = ? AND l.deleted_at IS NULL AND ${LIVE_FINAL}`,
       sourceLineId
@@ -107,7 +141,17 @@ const leftOf = (
       if (
         progressFieldsOf(roleOf(ctx, part.type), sourceRole).includes(field)
       ) {
-        amount -= part.discount_amount;
+        // What a part left out is not another's; one made before the two were told apart has it in
+        // its amount.
+        const leftOut =
+          part.drops_carried_discount === 1
+            ? (carriedShares(wholeCarried, source.quantity, [
+                part.quantity,
+              ])[0] as number)
+            : 0;
+        amount -= part.discount_amount + leftOut;
+        carried -=
+          leftOut + (own === 0 ? part.discount_amount : part.carried_discount);
         // A return has the share given to it; any other part may have a base of its own, so it
         // takes what its quantity is of the source's.
         if (special !== null)
@@ -119,12 +163,26 @@ const leftOf = (
                 ])[0] as number);
         quantity -= part.quantity;
       }
+  const rates = [
+    ...(source.allocated_discount === 0 ? [] : [document.discount_rate]),
+    ...(source.carried_discount === 0 ? [] : [source.carried_discount_rate]),
+  ];
   return {
     amount: Math.max(0, amount),
+    carried: Math.min(Math.max(0, carried), Math.max(0, amount)),
+    rate: (new Set(rates).size === 1 ? rates[0] : null) as Pct2 | null,
+    role: sourceRole,
     special: special === null ? null : Math.max(0, special),
     quantity: Math.max(0, quantity),
   };
 };
+
+/** A line's part of what the documents before it gave on their whole; null for nothing. */
+const carriedOf = (
+  amount: number,
+  { rate, role }: SourceLeft
+): CarriedDiscount | null =>
+  amount === 0 ? null : { amount: amount as Kurus, rate, from: role };
 
 /** A line's amount without its VAT, document discount aside: its special base is at most this. */
 const wholeBaseOf = (header: CarryHeader, line: CarryLine): number =>
@@ -158,7 +216,15 @@ const carriedLines = <Line extends CarryLine>(
   for (const [sourceLineId, indexes] of bySource) {
     const left = leftOf(ctx, sourceLineId, targetRole);
     const parts = indexes.map((index) => (lines[index] as Line).quantity);
-    const discounts = carriedShares(left.amount, left.quantity, parts);
+    const isDropped = header.dropsCarriedDiscount === true;
+    const discounts = carriedShares(
+      isDropped ? left.amount - left.carried : left.amount,
+      left.quantity,
+      parts
+    );
+    const ofDocuments = isDropped
+      ? null
+      : carriedShares(left.carried, left.quantity, parts);
     const bases =
       left.special === null
         ? null
@@ -167,6 +233,10 @@ const carriedLines = <Line extends CarryLine>(
       const line: Line = {
         ...(lines[index] as Line),
         discountAmount: discounts[n] as Kurus,
+        carriedDiscount: carriedOf(
+          Math.min(ofDocuments?.[n] ?? 0, discounts[n] as Kurus),
+          left
+        ),
       };
       carried[index] =
         fill || targetRole === "return"

@@ -160,9 +160,12 @@ const documentTable = {
     vat_corrections_json: { type: "json", nullable: true },
     selected_option: { type: "text", nullable: true },
     lines_version: { type: "integer" },
+    drops_carried_discount: { type: "boolean" },
     // The e-document issued for a final invoice, as the user recorded it (`recordEDocument`):
     // bond columns, the only ones written after the document is final.
     form_number: { type: "text", nullable: true, link: true },
+    // A final order's discount as changed since, with its amounts (`setDocumentDiscount`).
+    agreed_discount_json: { type: "json", nullable: true, link: true },
     agreed_delivery_date: { type: "date", nullable: true, link: true },
     edocument_number: { type: "text", nullable: true, link: true },
     edocument_uuid: { type: "text", nullable: true, link: true },
@@ -218,6 +221,9 @@ const line = {
       specName: "iskonto3_orani",
     },
     discount_amount: kurus("iskonto_tutari"),
+    carried_discount: kurus(),
+    carried_discount_rate: { type: "integer", nullable: true, scale: "pct2" },
+    carried_discount_from: { type: "text", nullable: true },
     vat_rate: { type: "integer", scale: "pct2", specName: "kdv_orani" },
     exemption_code: { type: "text", nullable: true, specName: "istisna_kodu" },
     special_vat_base: {

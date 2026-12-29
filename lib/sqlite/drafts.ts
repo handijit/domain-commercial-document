@@ -12,6 +12,7 @@ import {
   validateDocument,
 } from "@handijitcom/domain-commercial-document";
 import type {
+  CarriedDiscount,
   DocumentCalculation,
   CommercialDocument,
   DocumentIssue,
@@ -81,6 +82,7 @@ type NormalLine = {
   readonly unitPrice: Price4;
   readonly discountRates: readonly Pct2[];
   readonly discountAmount: Kurus;
+  readonly carriedDiscount: CarriedDiscount | null;
   readonly vatRate: Pct2;
   readonly exemptionCode: string | null;
   readonly specialVatBase: Kurus | null;
@@ -285,6 +287,8 @@ const normalizeLine = (ctx: Context, line: LineInput): NormalLine => {
     unitPrice: line.unitPrice ?? info?.unitPrice ?? (0 as Price4),
     discountRates: [...(line.discountRates ?? [])],
     discountAmount: line.discountAmount ?? (0 as Kurus),
+    // The chain's alone (`carriedLines`).
+    carriedDiscount: null,
     vatRate: line.vatRate ?? info?.vatRate ?? (0 as Pct2),
     exemptionCode:
       line.exemptionCode === undefined
@@ -318,6 +322,103 @@ const normalizeLine = (ctx: Context, line: LineInput): NormalLine => {
   };
 };
 
+/** A line's carried discount as it is stored. */
+const carriedValues = (
+  carried: CarriedDiscount | null
+): Record<string, unknown> => ({
+  carried_discount: carried?.amount ?? 0,
+  carried_discount_rate: carried?.rate ?? null,
+  carried_discount_from: carried?.from ?? null,
+});
+
+type LineAmounts = Pick<
+  LineRow,
+  | "gross_amount"
+  | "line_discount"
+  | "allocated_discount"
+  | "base_amount"
+  | "otv_amount"
+  | "other_tax_amount"
+  | "vat_amount"
+  | "withholding_amount"
+  | "stopaj_amount"
+  | "line_total"
+  | "payable_amount"
+>;
+
+type DocumentAmounts = Pick<
+  DocumentRow,
+  | "line_total"
+  | "discount_total"
+  | "document_discount"
+  | "subtotal"
+  | "otv_total"
+  | "other_tax_total"
+  | "vat_total"
+  | "withholding_total"
+  | "stopaj_total"
+  | "grand_total"
+  | "payable_amount"
+  | "subtotal_base"
+  | "otv_total_base"
+  | "other_tax_total_base"
+  | "vat_total_base"
+  | "withholding_total_base"
+  | "stopaj_total_base"
+  | "grand_total_base"
+  | "payable_base"
+>;
+
+/** The amounts the calculation gives a line. */
+const lineAmounts = (result: DocumentLineResult): LineAmounts => ({
+  gross_amount: result.gross,
+  line_discount: result.lineDiscount,
+  allocated_discount: result.allocatedDiscount,
+  base_amount: result.base,
+  otv_amount: result.otv,
+  other_tax_amount: result.otherTax,
+  vat_amount: result.vat,
+  withholding_amount: result.withholding,
+  stopaj_amount: result.stopaj,
+  line_total: result.total,
+  payable_amount: result.payable,
+});
+
+/** The amounts the calculation gives a document, and its lira totals. */
+const documentAmounts = ({
+  totals,
+  baseTotals,
+}: Pick<DocumentCalculation, "baseTotals" | "totals">): DocumentAmounts => ({
+  line_total: totals.lineTotal,
+  discount_total: totals.discountTotal,
+  document_discount: totals.documentDiscount,
+  subtotal: totals.subtotal,
+  otv_total: totals.otvTotal,
+  other_tax_total: totals.otherTaxTotal,
+  vat_total: totals.vatTotal,
+  withholding_total: totals.withholdingTotal,
+  stopaj_total: totals.stopajTotal,
+  grand_total: totals.grandTotal,
+  payable_amount: totals.payable,
+  subtotal_base: baseTotals?.subtotal ?? null,
+  otv_total_base: baseTotals?.otvTotal ?? null,
+  other_tax_total_base: baseTotals?.otherTaxTotal ?? null,
+  vat_total_base: baseTotals?.vatTotal ?? null,
+  withholding_total_base: baseTotals?.withholdingTotal ?? null,
+  stopaj_total_base: baseTotals?.stopajTotal ?? null,
+  grand_total_base: baseTotals?.grandTotal ?? null,
+  payable_base: baseTotals?.payable ?? null,
+});
+
+/** A document's own discount as it is stored. */
+const discountValues = (
+  discount: DocumentDiscount | null
+): Pick<DocumentRow, "discount_amount" | "discount_rate"> => ({
+  discount_amount:
+    discount !== null && "amount" in discount ? discount.amount : null,
+  discount_rate: discount !== null && "rate" in discount ? discount.rate : null,
+});
+
 /** The line rows a draft's lines make: what was entered and what the calculation gave. */
 const lineValues = (
   line: NormalLine,
@@ -339,6 +440,7 @@ const lineValues = (
     discount2_rate: line.discountRates[1] ?? null,
     discount3_rate: line.discountRates[2] ?? null,
     discount_amount: line.discountAmount,
+    ...carriedValues(line.carriedDiscount),
     vat_rate: line.vatRate,
     exemption_code: line.exemptionCode,
     special_vat_base: line.specialVatBase,
@@ -367,17 +469,7 @@ const lineValues = (
     project_id: line.projectId,
     inclusion: line.inclusion,
     option_key: line.option,
-    gross_amount: result.gross,
-    line_discount: result.lineDiscount,
-    allocated_discount: result.allocatedDiscount,
-    base_amount: result.base,
-    otv_amount: result.otv,
-    other_tax_amount: result.otherTax,
-    vat_amount: result.vat,
-    withholding_amount: result.withholding,
-    stopaj_amount: result.stopaj,
-    line_total: result.total,
-    payable_amount: result.payable,
+    ...lineAmounts(result),
   };
 };
 
@@ -415,12 +507,10 @@ const headerValues = (
   calculation: DocumentCalculation
 ): Record<string, unknown> => {
   const currency = draft.currency ?? BASE_CURRENCY;
-  const discount: DocumentDiscount | null = draft.documentDiscount ?? null;
   const shipment = draft.shipment ?? null;
   const options = draft.options ?? [];
   // What the supplier wrote of lines that changed since is not kept.
   const corrections = liveVatCorrections(draft);
-  const { totals, baseTotals } = calculation;
   return {
     date: draft.date,
     time: draft.time ?? null,
@@ -432,10 +522,8 @@ const headerValues = (
     rate_date: currency === BASE_CURRENCY ? null : (draft.rateDate ?? null),
     prices_include_vat: draft.pricesIncludeVat === true ? 1 : 0,
     vat_rounding: draft.vatRounding ?? "line",
-    discount_amount:
-      discount !== null && "amount" in discount ? discount.amount : null,
-    discount_rate:
-      discount !== null && "rate" in discount ? discount.rate : null,
+    ...discountValues(draft.documentDiscount ?? null),
+    drops_carried_discount: draft.dropsCarriedDiscount === true ? 1 : 0,
     invoice_kind: text(draft.invoiceKind),
     scenario: text(draft.scenario),
     valid_until: draft.validUntil ?? null,
@@ -471,25 +559,7 @@ const headerValues = (
           })),
     selected_option: draft.selectedOption ?? null,
     vat_corrections_json: corrections.length === 0 ? null : corrections,
-    line_total: totals.lineTotal,
-    discount_total: totals.discountTotal,
-    document_discount: totals.documentDiscount,
-    subtotal: totals.subtotal,
-    otv_total: totals.otvTotal,
-    other_tax_total: totals.otherTaxTotal,
-    vat_total: totals.vatTotal,
-    withholding_total: totals.withholdingTotal,
-    stopaj_total: totals.stopajTotal,
-    grand_total: totals.grandTotal,
-    payable_amount: totals.payable,
-    subtotal_base: baseTotals?.subtotal ?? null,
-    otv_total_base: baseTotals?.otvTotal ?? null,
-    other_tax_total_base: baseTotals?.otherTaxTotal ?? null,
-    vat_total_base: baseTotals?.vatTotal ?? null,
-    withholding_total_base: baseTotals?.withholdingTotal ?? null,
-    stopaj_total_base: baseTotals?.stopajTotal ?? null,
-    grand_total_base: baseTotals?.grandTotal ?? null,
-    payable_base: baseTotals?.payable ?? null,
+    ...documentAmounts(calculation),
   };
 };
 
@@ -525,6 +595,7 @@ const lineInputOf = (row: LineRow): LineInput => {
     unitPrice: line.unitPrice,
     discountRates: line.discountRates,
     discountAmount: line.discountAmount,
+    carriedDiscount: line.carriedDiscount,
     vatRate: line.vatRate,
     exemptionCode: line.exemptionCode,
     specialVatBase: line.specialVatBase,
@@ -574,6 +645,7 @@ const draftInputOf = (
   pricesIncludeVat: row.prices_include_vat === 1,
   vatRounding: row.vat_rounding as DraftInput["vatRounding"] & string,
   documentDiscount: toDiscount(row),
+  dropsCarriedDiscount: row.drops_carried_discount === 1,
   vatCorrections: toVatCorrections(row),
   invoiceKind: row.invoice_kind,
   scenario: row.scenario,
@@ -927,6 +999,10 @@ const moveApproval = (
   });
 
 export {
+  carriedValues,
+  discountValues,
+  documentAmounts,
+  lineAmounts,
   calculationOf,
   changeableRow,
   createDraft,

@@ -5,6 +5,7 @@ import {
 } from "@handijitcom/domain-commercial-document";
 import type {
   DocumentCalculation,
+  DocumentDiscount,
   CommercialDocument,
   DocumentIssue,
   DocumentEventRecord,
@@ -77,6 +78,8 @@ import {
   setOutcome,
 } from "./finalize";
 import type { FinalizeOptions } from "./finalize";
+import { setDocumentDiscount } from "./order-discount";
+import type { DocumentDiscountChange } from "./order-discount";
 import { getDocument, listDocuments } from "./read";
 import { createSeriesApi } from "./series";
 import type { SeriesApi } from "./series";
@@ -259,6 +262,14 @@ type CommercialDocumentService = {
     date: string | null
   ) => CommercialDocument;
   /**
+   * 2.32: changes the discount of a final, open order without an invoice (null takes it off) and
+   * answers the one before, to undo it with. A draft's is changed with `updateDraft`.
+   */
+  readonly setDocumentDiscount: (
+    id: string,
+    discount: DocumentDiscount | null
+  ) => DocumentDiscountChange;
+  /**
    * Records the number of the printed form a final document was written on; null
    * clears it.
    */
@@ -349,6 +360,8 @@ const createCommercialDocumentService = (
     recordEDocument: (id, input) => recordEDocument(ctx, id, input),
     recordDeliveryDate: (id, date) => recordDeliveryDate(ctx, id, date),
     recordDispatchNumber: (id, number) => recordDispatchNumber(ctx, id, number),
+    setDocumentDiscount: (id, discount) =>
+      setDocumentDiscount(ctx, id, discount),
     recordFormNumber: (id, number) => recordFormNumber(ctx, id, number),
     movePartyAccount: createAccountMerge(data),
   };

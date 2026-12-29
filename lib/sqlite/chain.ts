@@ -358,6 +358,7 @@ const convert = (
             // `draftInputOf` writes both out; the chain's shares replace them below.
             discountAmount: copy.discountAmount as Kurus,
             specialVatBase: copy.specialVatBase as Kurus | null,
+            carriedDiscount: null,
             serialNumbers: carriedSerials(ctx, line, quantity),
           },
         ];
@@ -383,6 +384,7 @@ const convert = (
       note: options.note ?? header.note ?? null,
       // The sources' document discounts carry on in their lines' shares (`carriedLines`).
       documentDiscount: null,
+      dropsCarriedDiscount: false,
       // A supplier's VAT is its own paper's.
       vatCorrections: [],
       invoiceKind:

@@ -4,6 +4,7 @@ import type { TaxBreakdownRow } from "@handijitcom/domain-tax";
 import { findCode, TAX_TYPES } from "@handijitcom/tr-codes";
 
 import type {
+  CarriedDiscount,
   DocumentDiscount,
   DocumentTotals,
   OtherTaxTotal,
@@ -108,12 +109,70 @@ const documentDiscountOf = ({
 }: BreakdownSource): DocumentDiscount | null =>
   documentDiscountInput ?? documentDiscount ?? null;
 
-/** What the lines come to without VAT, the document's own discount not yet off them. */
-const discountedLinesOf = (source: BreakdownSource): number =>
-  documentDiscountOf(source) === null
-    ? source.totals.subtotal
-    : calculateCommercialDocument({ ...source, documentDiscount: null }).totals
-        .subtotal;
+/** The document's own discount and the one its lines brought, neither yet off them. */
+type DiscountedLines = {
+  /** Without VAT, only the lines' own discounts off. */
+  readonly ownOnly: number;
+  /** And what came from the sources' documents. */
+  readonly withCarried: number;
+};
+
+/** What the lines come to without VAT before the discounts of whole documents. */
+const discountedLinesOf = (source: BreakdownSource): DiscountedLines => {
+  const { subtotal } = source.totals;
+  const withCarried =
+    documentDiscountOf(source) === null
+      ? subtotal
+      : calculateCommercialDocument({ ...source, documentDiscount: null })
+          .totals.subtotal;
+  if (carriedDiscountsOf(source).length === 0)
+    return { ownOnly: withCarried, withCarried };
+  const ownOnly = calculateCommercialDocument({
+    ...source,
+    documentDiscount: null,
+    lines: source.lines.map((line) => ({
+      ...line,
+      discountAmount: ((line.discountAmount ?? 0) -
+        (line.carriedDiscount?.amount ?? 0)) as Kurus,
+    })),
+  }).totals.subtotal;
+  return { ownOnly, withCarried };
+};
+
+/** What the lines brought from the discounts of the documents they come from. */
+const carriedDiscountsOf = ({
+  lines,
+}: Pick<BreakdownSource, "lines">): CarriedDiscount[] =>
+  lines.flatMap(({ carriedDiscount }) =>
+    carriedDiscount === null || carriedDiscount === undefined
+      ? []
+      : [carriedDiscount]
+  );
+
+/** The one value of a list; null for several. */
+const onlyOf = <Value>(values: readonly Value[]): Value | null =>
+  new Set(values).size === 1 ? (values[0] as Value) : null;
+
+/**
+ * The carried discount as a row names it: "İskonto (%10)" as the source did, with whose it is when
+ * the document has a discount of its own beside it; no rate where the sources had different ones.
+ */
+const carriedDiscountLabel = (
+  source: BreakdownSource,
+  label: string,
+  texts: CommercialDocumentTexts
+): string => {
+  const carried = carriedDiscountsOf(source);
+  const rate = onlyOf(carried.map((each) => each.rate));
+  const from = onlyOf(carried.map((each) => each.from));
+  const names: Readonly<Partial<Record<string, string>>> =
+    texts.print.carriedDiscount;
+  const name =
+    documentDiscountOf(source) === null
+      ? label
+      : (names[from ?? "other"] ?? texts.print.carriedDiscount.other);
+  return rate === null ? name : `${name} (${formatPct(rate)})`;
+};
 
 /** The document's own discount as a row names it: "İskonto", or "İskonto (%10)" when it is a rate. */
 const documentDiscountLabel = (
@@ -148,7 +207,7 @@ const linesTotalOf = (source: BreakdownSource): Kurus => {
 
 /**
  * A document's amounts as every list of them has them: the lines without VAT, the lines' own
- * discounts, the discount of the whole document (with its rate when it was given as one), each tax, the grand total, and what is withheld from it down to the amount to pay.
+ * discounts, the one that came with them from an earlier document's whole, the discount of the whole document (with its rate when it was given as one), each tax, the grand total, and what is withheld from it down to the amount to pay.
  */
 const breakdownRows = (
   source: BreakdownSource,
@@ -157,9 +216,10 @@ const breakdownRows = (
 ): BreakdownRow[] => {
   const { taxes, totals } = source;
   const lines = linesTotalOf(source);
-  const discounted = discountedLinesOf(source);
-  const ofLines = discounted - lines;
-  const ofDocument = totals.subtotal - discounted;
+  const { ownOnly, withCarried } = discountedLinesOf(source);
+  const ofLines = ownOnly - lines;
+  const ofSources = withCarried - ownOnly;
+  const ofDocument = totals.subtotal - withCarried;
   const withheld = taxes.filter(isWithheld);
   const row = (
     kind: BreakdownRow["kind"],
@@ -180,8 +240,19 @@ const breakdownRows = (
           row(
             "discount",
             // Two rows of one name would not say which is which.
-            ofDocument === 0 ? labels.discountTotal : texts.print.lineDiscounts,
+            ofDocument === 0 && ofSources === 0
+              ? labels.discountTotal
+              : texts.print.lineDiscounts,
             ofLines
+          ),
+        ]),
+    ...(ofSources === 0
+      ? []
+      : [
+          row(
+            "discount",
+            carriedDiscountLabel(source, labels.discountTotal, texts),
+            ofSources
           ),
         ]),
     ...(ofDocument === 0

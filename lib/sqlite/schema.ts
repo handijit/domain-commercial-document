@@ -396,6 +396,20 @@ CREATE UNIQUE INDEX commercialdocument_event_once_idx ON commercialdocument_even
   WHERE kind IN ('cancelled', 'superseded', 'export_excluded');
 `;
 
+/**
+ * Step 11: what of a line's discount its source document gave on its whole, with its rate and whose it
+ * is; a draft that leaves it out; and a final order's discount as changed since, a bond column with
+ * the amounts it makes. What was issued before stays as it was printed.
+ */
+const CARRIED_DISCOUNT_STEP = `
+ALTER TABLE commercialdocument_line ADD COLUMN carried_discount INTEGER NOT NULL DEFAULT 0
+  CHECK (carried_discount >= 0);
+ALTER TABLE commercialdocument_line ADD COLUMN ${PCT("carried_discount_rate")};
+ALTER TABLE commercialdocument_line ADD COLUMN carried_discount_from TEXT;
+ALTER TABLE commercialdocument_document ADD COLUMN ${BOOL("drops_carried_discount")};
+ALTER TABLE commercialdocument_document ADD COLUMN ${JSON_OF("agreed_discount_json", "object")};
+`;
+
 /** The steps, in order: step `n` takes the tables from version `n - 1` to `n`. */
 const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   COMMERCIAL_DOCUMENT_SCHEMA_SQL,
@@ -409,6 +423,7 @@ const COMMERCIAL_DOCUMENT_SCHEMA_STEPS: readonly ModuleStep[] = Object.freeze([
   AGREED_DELIVERY_STEP,
   VAT_CORRECTIONS_STEP,
   DECIDED_AGAIN_STEP,
+  CARRIED_DISCOUNT_STEP,
 ]);
 
 /** The version this package's service expects. */

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { breakdownRows } from "../../lib/index";
 import type {
   CommercialDocument,
   DocumentDiscount,
@@ -23,6 +24,29 @@ const totalOf = (
   documents: readonly CommercialDocument[],
   pick: (document: CommercialDocument) => number
 ): number => documents.reduce((sum, document) => sum + pick(document), 0);
+
+/** What the documents' lines were given of the discount of the order as a whole. */
+const carriedIn = (documents: readonly CommercialDocument[]): number =>
+  totalOf(documents, ({ lines }) =>
+    lines.reduce(
+      (sum, { carriedDiscount }) => sum + (carriedDiscount?.amount ?? 0),
+      0
+    )
+  );
+
+/** The rows under the lines add up to the grand total, the discount brought along among them. */
+const checkRows = (document: CommercialDocument): void => {
+  const rows = breakdownRows(document);
+  const total = rows.findIndex(({ kind }) => kind === "total");
+  expect(
+    rows.slice(0, total).reduce((sum, { amount }) => sum + amount, 0)
+  ).toBe(document.totals.grandTotal);
+  expect(
+    rows
+      .filter(({ kind }) => kind === "discount")
+      .reduce((sum, { amount }) => sum - amount, 0)
+  ).toBe(document.totals.discountTotal);
+};
 
 const lineCount = (documents: readonly CommercialDocument[]): number =>
   totalOf(documents, (document) => document.lines.length);
@@ -99,8 +123,12 @@ const scenario = (seed: number): void => {
     expect(
       totalOf(delivered, (each) => each.totals.subtotal)
     ).toBeLessThanOrEqual(order.totals.subtotal);
+    expect(carriedIn(delivered)).toBeLessThanOrEqual(
+      order.totals.documentDiscount
+    );
   }
   const delivered = [...dispatches, ...invoices];
+  expect(carriedIn(delivered)).toBe(order.totals.documentDiscount);
   expect(totalOf(delivered, (each) => each.totals.discountTotal)).toBe(
     order.totals.discountTotal
   );
@@ -131,6 +159,9 @@ const scenario = (seed: number): void => {
   expect(totalOf(invoices, (each) => each.totals.subtotal)).toBe(
     order.totals.subtotal
   );
+  expect(carriedIn(invoices)).toBe(order.totals.documentDiscount);
+  for (const document of [order, ...dispatches, ...invoices])
+    checkRows(document);
   const slack = Math.ceil((lineCount(invoices) + order.lines.length) / 2);
   const invoiced = fx.balanceOf(fx.ali);
   expect(invoiced).toBe(totalOf(invoices, (each) => each.totals.payable));

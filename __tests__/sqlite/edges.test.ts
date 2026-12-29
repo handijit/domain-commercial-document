@@ -589,6 +589,6 @@ describe("a draft's other fields", () => {
     const { db, data } = setup();
     expect(
       migrateCommercialDocumentSchema(db, { transaction: data.transaction })
-    ).toEqual({ from: 10, to: 10 });
+    ).toEqual({ from: 11, to: 11 });
   });
 });

@@ -4,6 +4,7 @@ import type {
   DocumentDiscount,
   DocumentLine,
   DocumentLink,
+  DocumentRole,
   DocumentTotals,
   FixIssue,
   InternetSale,
@@ -122,6 +123,8 @@ type DocumentRow = {
   vat_corrections_json: string | null;
   selected_option: string | null;
   lines_version: number;
+  drops_carried_discount: number;
+  agreed_discount_json: string | null;
   edocument_number: string | null;
   edocument_uuid: string | null;
 };
@@ -142,6 +145,9 @@ type LineRow = {
   discount2_rate: number | null;
   discount3_rate: number | null;
   discount_amount: number;
+  carried_discount: number;
+  carried_discount_rate: number | null;
+  carried_discount_from: string | null;
   vat_rate: number;
   exemption_code: string | null;
   special_vat_base: number | null;
@@ -204,6 +210,35 @@ type LinkRow = {
   created_at: string;
 };
 
+/**
+ * What a final order's discount as changed since makes of its rows: the columns that differ, laid
+ * over the stored ones, and its breakdown.
+ */
+type AgreedDiscount = {
+  readonly document: Partial<DocumentRow>;
+  readonly lines: Readonly<Record<string, Partial<LineRow>>>;
+  readonly taxes: readonly TaxRow[];
+};
+
+/** A document's row and its lines' as they stand now: an order's changed discount over them. */
+const withAgreedDiscount = (
+  row: DocumentRow
+): {
+  readonly row: DocumentRow;
+  readonly line: <Line extends { id: string }>(line: Line) => Line;
+  /** The breakdown it makes; null for the stored one. */
+  readonly taxes: readonly TaxRow[] | null;
+} => {
+  if (row.agreed_discount_json === null)
+    return { row, line: (line) => line, taxes: null };
+  const agreed = JSON.parse(row.agreed_discount_json) as AgreedDiscount;
+  return {
+    row: { ...row, ...agreed.document },
+    line: (line) => ({ ...line, ...agreed.lines[line.id] }),
+    taxes: agreed.taxes,
+  };
+};
+
 const ref = (type: string | null, id: string | null): RecordRef | null =>
   type === null || id === null ? null : { type, id };
 
@@ -260,6 +295,14 @@ const toLine = (row: LineRow): DocumentLine => ({
     .filter((rate): rate is number => rate !== null)
     .map((rate) => rate as Pct2),
   discountAmount: row.discount_amount as Kurus,
+  carriedDiscount:
+    row.carried_discount === 0
+      ? null
+      : {
+          amount: row.carried_discount as Kurus,
+          rate: row.carried_discount_rate as Pct2 | null,
+          from: row.carried_discount_from as DocumentRole,
+        },
   vatRate: row.vat_rate as Pct2,
   exemptionCode: row.exemption_code,
   specialVatBase: row.special_vat_base as Kurus | null,
@@ -400,6 +443,7 @@ const toVatRounding = (row: DocumentRow): VatRounding =>
   row.vat_rounding as VatRounding;
 
 export {
+  withAgreedDiscount,
   ref,
   toBaseTotals,
   toDiscount,
@@ -417,4 +461,11 @@ export {
   toVatCorrections,
   toVatRounding,
 };
-export type { DocumentRow, LineRow, LinkRow, SeriesRow, TaxRow };
+export type {
+  AgreedDiscount,
+  DocumentRow,
+  LineRow,
+  LinkRow,
+  SeriesRow,
+  TaxRow,
+};

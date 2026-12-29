@@ -314,8 +314,14 @@ describe("a quote's options", () => {
     const { id } = service.finalize(draft.id, draft.version);
     const accepted = service.setOutcome(id, "accepted", "Uygun", "B");
     const events = service.events(id);
+    // Nor had it the columns of step 11.
+    db.exec(`ALTER TABLE commercialdocument_line DROP COLUMN carried_discount;
+      ALTER TABLE commercialdocument_line DROP COLUMN carried_discount_rate;
+      ALTER TABLE commercialdocument_line DROP COLUMN carried_discount_from;
+      ALTER TABLE commercialdocument_document DROP COLUMN drops_carried_discount;
+      ALTER TABLE commercialdocument_document DROP COLUMN agreed_discount_json;`);
 
-    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 9, to: 10 });
+    expect(migrateCommercialDocumentSchema(db)).toEqual({ from: 9, to: 11 });
     expect(service.get(id)).toEqual(accepted);
     expect(service.events(id)).toEqual(events);
     service.setOutcome(id, "considering");

@@ -8,6 +8,7 @@ export type { CardApi, CardQuery, DriverApi, VehicleApi } from "./sqlite/cards";
 export type { ConvertOptions, UninvoicedQuery } from "./sqlite/chain";
 export type { CommercialDocumentServiceOptions } from "./sqlite/context";
 export type { EDocumentInput } from "./sqlite/e-document";
+export type { DocumentDiscountChange } from "./sqlite/order-discount";
 export type { UndeliveredInput, UndeliveredQuery } from "./sqlite/events";
 export type { FinalizeOptions } from "./sqlite/finalize";
 export type {

@@ -6,6 +6,24 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `documents.setDocumentDiscount(id, { amount } | { rate } | null)`: the discount of a final, open order without an invoice
+  changes, its totals and VAT with it; the answer's `before` undoes it. A cancelled, closed or invoiced order and a
+  discount over its lines are refused with the reason in `details`. The document says `isDiscountChanged`.
+- `commercialDocumentPaper(document)`, the `frozen` of an output: an order has a paper of its own for each discount.
+- A line's `carriedDiscount: { amount, rate, from }`: how much of its `discountAmount` its source document gave on its whole.
+- `dropsCarriedDiscount` on a draft leaves that discount out; no later part takes it instead.
+
+### Changed
+
+- The discount of a quote, a proforma or an order stands under the lines of what is made from it, as it does on the source:
+  "İskonto (%10)", or "Tekliften gelen iskonto (%10)" beside one of the document's own. It was printed line by line. No total,
+  VAT or e-invoice changes, and a document issued before is printed as it was.
+- Schema step 11: columns only.
+- The list ordered by an amount takes 3 to 4 ms longer with 60,000 documents (about 20 ms before): every row is asked
+  whether its discount changed, in the table's last column. The other orders and filters take what they took.
+
 ## [2.31.1] - 2026-12-29
 
 ### Fixed
