@@ -6,6 +6,8 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.32.0] - 2026-12-28
+
 ### Added
 
 - `documents.setDocumentDiscount(id, { amount } | { rate } | null)`: the discount of a final, open order without an invoice
