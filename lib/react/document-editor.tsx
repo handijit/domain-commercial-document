@@ -214,7 +214,7 @@ const CommercialDocumentEditor = ({
     const key = columnOf(issue.field);
     if (key === null) {
       root.current
-        ?.querySelector<HTMLElement>("[data-vat-choice] button")
+        ?.querySelector<HTMLElement>('[data-vat-choice] [role="combobox"]')
         ?.focus();
       return;
     }

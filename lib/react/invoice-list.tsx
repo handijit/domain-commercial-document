@@ -142,7 +142,9 @@ const invoiceColumns = <Row extends SalesInvoiceRow>({
       render: (row) => formatDay(row.date),
     },
     {
+      // A long name takes a second line: the amounts after it stay in sight at 1280 pixels.
       key: "party_name",
+      isWrapped: true,
       label: fields.party_name,
       isSortable: true,
       render: (row) => (

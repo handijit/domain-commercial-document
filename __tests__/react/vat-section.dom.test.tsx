@@ -372,7 +372,8 @@ describe("the VAT at the end of a document", () => {
       />
     );
     expect(
-      screen.getByRole("combobox", { name: /KDV istisnası/ }).textContent
+      screen.getByRole<HTMLInputElement>("combobox", { name: /KDV istisnası/ })
+        .placeholder
     ).toContain("Satırlara göre");
   });
 
@@ -383,7 +384,9 @@ describe("the VAT at the end of a document", () => {
     expect(screen.queryByRole("combobox")).toBeNull();
     unmount();
     render(<Host isSupplier lines={[zero("301")]} />);
-    expect(screen.getByRole("combobox").textContent).toContain("301");
+    expect(screen.getByRole<HTMLInputElement>("combobox").value).toContain(
+      "301"
+    );
   });
 
   test("a paper that is no invoice offers no reason but shows a line's own; nothing changes on a final one", () => {
@@ -403,6 +406,6 @@ describe("the VAT at the end of a document", () => {
     expect(within(table()).queryByRole("button", { name: /Oran/ })).toBeNull();
     const shown = screen.getAllByRole("combobox");
     expect(shown).toHaveLength(1);
-    expect((shown[0] as HTMLButtonElement).disabled).toBe(true);
+    expect((shown[0] as HTMLInputElement).disabled).toBe(true);
   });
 });

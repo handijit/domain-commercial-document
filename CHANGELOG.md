@@ -6,6 +6,18 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.32.2] - 2027-01-02
+
+### Changed
+
+- Requires `@handijitcom/ui` 4.36.3.
+
+### Fixed
+
+- `invoiceColumns`: a long customer name takes a second line, so "Kalan" no longer leaves a window of 1280 pixels.
+- `CommercialDocumentEditor`: pressing an issue of the VAT puts the focus on "KDV istisnası"; it did nothing with the
+  combobox one types in.
+
 ## [2.32.1] - 2027-01-02
 
 ### Fixed

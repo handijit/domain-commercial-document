@@ -208,6 +208,10 @@ describe("the badge and the columns", () => {
     expect(screen.queryByRole("button", { name: "Perakende" })).toBeNull();
     fireEvent.click(button("Ayşe Yılmaz"));
     expect(onOpenParty).toHaveBeenCalledWith("a1");
+    // A long name gives way to the amounts after it.
+    expect(button("Ayşe Yılmaz").closest("td")?.className).toContain(
+      "cell--wrapped"
+    );
     const keysFor = (e_document_number: string | null) =>
       invoiceColumns({ rows: [ROW, { ...ROW, e_document_number }] }).map(
         ({ key }) => key

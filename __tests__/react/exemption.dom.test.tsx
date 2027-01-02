@@ -1,7 +1,7 @@
 import { ProgramRefusalError } from "@handijitcom/app-kit";
 import { AppKitProvider } from "@handijitcom/app-kit/react";
 import { ToastHub } from "@handijitcom/ui";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
 import { EXEMPTION_OPTIONS, untaxedLines } from "../../lib/index";
@@ -195,7 +195,10 @@ test("a draft's lines take their codes one by one", async () => {
 test("one wrong code is opened as it is, over its lines", async () => {
   await show({ untaxed: untaxed(FIRST.value) });
   await openExemption();
-  expect(screen.getByTestId(DIALOG).textContent).toContain(FIRST.label);
+  expect(
+    within(screen.getByTestId(DIALOG)).getByRole<HTMLInputElement>("combobox")
+      .value
+  ).toContain(FIRST.label);
   expect(screen.queryAllByRole("checkbox")).toEqual([]);
   await press("Vazgeç");
   expect(screen.queryByTestId(DIALOG)).toBeNull();
