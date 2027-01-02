@@ -340,6 +340,35 @@ describe("the document editor", () => {
     expect(document.querySelectorAll('[data-cell$=":0"]')).toHaveLength(1);
   });
 
+  test("a document without a line leads to where one is added", async () => {
+    const onHeaderIssue = vi.fn();
+    const empty = { ...START, lines: [] };
+    const missing = () =>
+      within(screen.getByRole("region", { name: "Düzeltilecekler" })).getByRole(
+        "button",
+        { name: /en az bir satır/ }
+      );
+    const opened = vi.fn();
+    const { unmount } = render(
+      <Host
+        start={empty}
+        onHeaderIssue={onHeaderIssue}
+        addForm={<input aria-label="Ürün ara" onClick={opened} />}
+      />
+    );
+    fireEvent.click(missing());
+    expect(document.activeElement).toBe(screen.getByLabelText("Ürün ara"));
+    expect(opened).toHaveBeenCalledOnce();
+    unmount();
+    // Without a form of the host's a line is added, as "Satır ekle" does.
+    render(<Host start={empty} onHeaderIssue={onHeaderIssue} />);
+    fireEvent.click(missing());
+    expect(
+      await screen.findByText(/1\. satır: Satıra bir açıklama/)
+    ).toBeTruthy();
+    expect(onHeaderIssue).not.toHaveBeenCalled();
+  });
+
   /** A handler whose answer comes when the test says so. */
   const waiting = () => {
     const answers: (() => void)[] = [];

@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.32.1] - 2027-01-02
+
+### Fixed
+
+- `CommercialDocumentEditor`: pressing "Belgeye en az bir satır girin." did nothing. It opens the host's `addForm` at its
+  first field, or adds a line where there is none; `onHeaderIssue` is no longer called for it.
+
 ## [2.32.0] - 2026-12-28
 
 ### Added

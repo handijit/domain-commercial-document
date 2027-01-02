@@ -129,7 +129,7 @@ type CommercialDocumentEditorProps = {
   readonly header?: ReactNode;
   /**
    * Takes the user to a header field (`date`, `accountId`, `party.name`…) for an issue of the
-   * header: the host's form owns those fields.
+   * header: the host's form owns those fields. A missing line is the editor's own (2.32.1).
    */
   readonly onHeaderIssue?: (issue: DocumentIssue) => void;
   /**
@@ -191,12 +191,22 @@ const CommercialDocumentEditor = ({
   const defaultVatRate = givenRate ?? (vatRatesOn(value.date)[0] as Pct2);
   const editor = useDocumentEditor({ value, onChange, type, defaultVatRate });
   const root = useRef<HTMLDivElement>(null);
+  const adder = useRef<HTMLDivElement>(null);
   // A draft that may be kept unfinished is no mistake until its issuing is tried.
   const [isTried, setIsTried] = useState(false);
   const isChecked = onSaveDraft === undefined || isTried;
   const isReadOnly = useReadOnly() !== null;
   const currency = value.currency ?? BASE_CURRENCY;
   const select = (issue: DocumentIssue): void => {
+    // A document without a line leads to where one is added.
+    if (issue.code === "LINES_REQUIRED") {
+      const control =
+        adder.current?.querySelector<HTMLElement>("input, button");
+      if (control == null) editor.addLine();
+      control?.focus();
+      control?.click();
+      return;
+    }
     if (issue.line === null) {
       onHeaderIssue?.(issue);
       return;
@@ -450,7 +460,15 @@ const CommercialDocumentEditor = ({
           );
         }}
         onAddLine={editor.addLine}
-        {...(addForm === undefined ? {} : { addForm })}
+        {...(addForm === undefined
+          ? {}
+          : {
+              addForm: (
+                <div ref={adder} style={{ display: "contents" }}>
+                  {addForm}
+                </div>
+              ),
+            })}
         onRemoveLine={(row) => {
           editor.removeLine(row.index);
         }}
